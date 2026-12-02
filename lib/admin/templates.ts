@@ -38,4 +38,5 @@ export const TEMPLATES: Record<TemplateId, { label: string; assets: PrivAssets }
   "priv-en5": { label: "Visual do priv-en5", assets: en5 },
   "priv-en6": { label: "Visual do priv-en6", assets: en6 },
   "priv-en8": { label: "Visual do priv-en8", assets: en6 },
+  "priv-en9": { label: "Visual do priv-en9", assets: en5 },
 }

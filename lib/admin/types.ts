@@ -6,7 +6,7 @@ export type OfferPrice = {
   oldUsd?: number
 }
 
-export type TemplateId = "priv-en5" | "priv-en6" | "priv-en8"
+export type TemplateId = "priv-en5" | "priv-en6" | "priv-en8" | "priv-en9"
 
 export type SalesPage = {
   slug: string

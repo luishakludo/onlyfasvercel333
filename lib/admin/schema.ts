@@ -44,7 +44,7 @@ export const salesPageSchema = z.object({
   name: z.string().trim().min(1).max(60),
   active: z.boolean(),
   builtin: z.boolean(),
-  template: z.enum(["priv-en5", "priv-en6", "priv-en8"]),
+  template: z.enum(["priv-en5", "priv-en6", "priv-en8", "priv-en9"]),
   prices: z.object({ vip: offerPrice, basic: offerPrice, exclusive: offerPrice }),
   deliveryLink: telegramOrHttps,
   deliveryLinkBasic: telegramOrHttps,

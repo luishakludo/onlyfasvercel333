@@ -28,6 +28,7 @@ export const BUILTIN_PAGES: SalesPage[] = [
   builtinPage("priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
   builtinPage("priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
   builtinPage("priv-en8", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
+  builtinPage("priv-en9", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
 ]
 
 const builtinRedirector = (slug: string, brUrl: string, intlUrl: string): Redirector => ({
@@ -47,6 +48,7 @@ export const BUILTIN_REDIRECTORS: Redirector[] = [
   builtinRedirector("chat4", "https://t.me/isabelaalbinabot", "/priv-en8"),
   builtinRedirector("natally", "https://t.me/albinaruivabot", "/priv-en5"),
   builtinRedirector("natally2", "https://t.me/natallyazedabot", "/priv-en5"),
+  builtinRedirector("natally3", "https://t.me/natallysunbot", "/priv-en9"),
   builtinRedirector("nayane", "https://t.me/negaalbinabot", "/priv-en4"),
 ]
 
