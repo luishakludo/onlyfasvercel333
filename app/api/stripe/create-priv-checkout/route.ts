@@ -2,6 +2,9 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { getStripe } from "@/lib/stripe/server"
 import { currencyConfig, type DisplayCurrency } from "@/lib/priv-localization"
+import { DISCOUNT_PRICES_USD } from "@/lib/admin/defaults"
+import { getSalesPage } from "@/lib/admin/store"
+import { pagePath, type OfferKey } from "@/lib/admin/types"
 
 const requestSchema = z.object({
   offerId: z.enum([
@@ -15,25 +18,17 @@ const requestSchema = z.object({
   ]),
   currency: z.enum(["USD", "BRL", "CLP", "EUR", "GBP", "INR", "MXN", "CNY"]),
   locale: z.enum(["en", "es", "pt", "hi", "zh"]).optional(),
-  deliveryProduct: z.enum(["priv-en5", "priv-en6", "priv-en8"]),
+  deliveryProduct: z.string().regex(/^[a-z0-9-]{2,40}$/),
   requestId: z.string().regex(/^[a-zA-Z0-9_-]{16,100}$/),
 })
 
-const offerPricesUsd: Record<string, number> = {
-  "priv-vip": 15,
-  "priv-basic": 9.6,
-  "priv-exclusive": 13.9,
-  "priv-vip-discount": 5,
-  "priv-basic-discount": 2.99,
-  "priv-exclusive-discount": 6,
-  "priv-exit-vip": 3,
+const mainOfferKeys: Record<string, OfferKey> = {
+  "priv-vip": "vip",
+  "priv-basic": "basic",
+  "priv-exclusive": "exclusive",
 }
 
-const fixedMainPrices: Record<string, Record<"USD" | "BRL" | "EUR" | "GBP", number>> = {
-  "priv-vip": { USD: 15, BRL: 20, EUR: 15, GBP: 15 },
-  "priv-basic": { USD: 9.6, BRL: 9.6, EUR: 9.6, GBP: 9.6 },
-  "priv-exclusive": { USD: 13.9, BRL: 18, EUR: 13.9, GBP: 13.9 },
-}
+const sameAsUsd = new Set(["USD", "EUR", "GBP"])
 
   const productNames: Record<string, string> = {
     "priv-vip": "Acesso a conteúdo digital",
@@ -53,16 +48,29 @@ export async function POST(request: Request) {
     }
 
     const { offerId, currency, locale, deliveryProduct, requestId } = parsed.data
+    const page = await getSalesPage(deliveryProduct)
+    if (!page || !page.active) {
+      return NextResponse.json({ error: "Página não encontrada." }, { status: 404 })
+    }
+
     const stripe = getStripe()
-    const basePriceUsd = offerPricesUsd[offerId]
-    const fixedMainPrice = fixedMainPrices[offerId]?.[currency as "USD" | "BRL" | "EUR" | "GBP"]
+    const mainKey = mainOfferKeys[offerId]
+    const mainPrice = mainKey ? page.prices[mainKey] : undefined
+    const basePriceUsd = mainPrice ? mainPrice.usd : DISCOUNT_PRICES_USD[offerId]
+    const fixedMainPrice = mainPrice
+      ? currency === "BRL" ? mainPrice.brl : sameAsUsd.has(currency) ? mainPrice.usd : undefined
+      : undefined
     const amount = currency === "CLP"
       ? Math.round(basePriceUsd * currencyConfig.CLP.rate)
       : fixedMainPrice !== undefined
         ? Math.round(fixedMainPrice * 100)
         : Math.round(basePriceUsd * currencyConfig[currency as DisplayCurrency].rate * 100)
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return NextResponse.json({ error: "Preço inválido." }, { status: 400 })
+    }
     const checkoutLocale = locale && locale !== "hi" ? locale : "auto"
     const origin = new URL(request.url).origin
+    const country = (request.headers.get("x-vercel-ip-country") ?? "").toUpperCase().slice(0, 2)
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       line_items: [{
@@ -74,10 +82,10 @@ export async function POST(request: Request) {
         },
       }],
       success_url: `${origin}/entrega?product=${deliveryProduct}&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/${deliveryProduct}?checkout=cancelled`,
+      cancel_url: `${origin}${pagePath(page)}?checkout=cancelled`,
       locale: checkoutLocale,
-      metadata: { offerId, deliveryProduct },
-      payment_intent_data: { metadata: { offerId, deliveryProduct } },
+      metadata: { offerId, deliveryProduct, country },
+      payment_intent_data: { metadata: { offerId, deliveryProduct, country } },
     }, { idempotencyKey: `priv-checkout-${requestId}` })
 
     if (!session.url) {

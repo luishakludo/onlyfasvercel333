@@ -7,7 +7,7 @@ const requestSchema = z.object({
   paymentMethod: z.enum(["card", "klarna"]),
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(160),
-  deliveryProduct: z.enum(["priv-en5", "priv-en6", "priv-en8"]),
+  deliveryProduct: z.enum(["priv-en5", "priv-en6", "priv-en8", "priv-en9"]),
 })
 
 const NITRO_API_URL = "https://api.nitropagamento.app"

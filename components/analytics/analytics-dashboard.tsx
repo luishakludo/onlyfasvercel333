@@ -7,7 +7,7 @@ const navItems = ["Visão geral", "Páginas", "Redirecionadores", "Funil de conv
 const metrics = [
   ["Visitantes únicos", "0", UsersThree], ["Visualizações", "0", Eye], ["Redirecionamentos", "0", ArrowsClockwise], ["Telegram", "0", TelegramLogo], ["Cliques nos planos", "0", CursorClick], ["Checkouts", "0", ShoppingCart], ["Vendas aprovadas", "0", CheckCircle], ["Faturamento", "R$ 0,00", Money],
 ]
-const pages = ["priv-en5", "priv-en6", "priv-en8"]
+const pages = ["priv-en5", "priv-en6", "priv-en8", "priv-en9"]
 const redirectors = ["chat1", "chat2", "natally", "natally2"]
 const countries = ["Portugal", "Espanha", "Estados Unidos", "Reino Unido", "França", "Itália", "Alemanha", "Brasil"]
 

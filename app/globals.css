@@ -430,3 +430,36 @@ button.skeu-tab[data-state="active"],
   .analytics-empty-small p { font-size: 12px; font-weight: 700; color: #71809a; }
   .analytics-empty-small span { margin-top: 5px; max-width: 190px; font-size: 11px; line-height: 1.45; }
 }
+
+.painel {
+  --background: #f7f9fc;
+  --foreground: #10233f;
+  --card: #ffffff;
+  --card-foreground: #10233f;
+  --popover: #ffffff;
+  --popover-foreground: #10233f;
+  --primary: #1769e0;
+  --primary-foreground: #ffffff;
+  --secondary: #eef3f9;
+  --secondary-foreground: #10233f;
+  --muted: #f1f5f9;
+  --muted-foreground: #71809a;
+  --accent: #eaf2ff;
+  --accent-foreground: #1769e0;
+  --destructive: #d15d67;
+  --border: #e6edf5;
+  --input: #dfe7f1;
+  --ring: #1769e0;
+  --chart-1: #1769e0;
+  --chart-2: #0f9eae;
+  color-scheme: light;
+}
+
+/* Paleta do painel /admin (aditivo, não afeta o resto do site) */
+@theme inline {
+  --color-sand: #ece6da;
+  --color-cream: #f8f4ec;
+  --color-ink: #2a2620;
+  --color-jade: #2f7d69;
+  --color-honey: #d9992e;
+}

@@ -1,13 +1,7 @@
-import { headers } from "next/headers"
-import { redirect } from "next/navigation"
+import { runRedirector } from "@/lib/admin/redirect"
 
-export default async function NayanePage() {
-  const requestHeaders = await headers()
-  const country = (requestHeaders.get("x-vercel-ip-country") || "").toUpperCase()
+export const dynamic = "force-dynamic"
 
-  if (country === "BR") {
-    redirect("https://t.me/negaalbinabot")
-  }
-
-  redirect("/priv-en4")
+export default async function NayaneRedirectPage() {
+  return runRedirector("nayane")
 }
