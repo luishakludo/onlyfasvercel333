@@ -1,0 +1,61 @@
+import type { OfferKey, OfferPrice, PainelConfig, Redirector, SalesPage } from "./types"
+
+export const DEFAULT_PRICES: Record<OfferKey, OfferPrice> = {
+  vip: { usd: 15, brl: 20, oldUsd: 49.99 },
+  basic: { usd: 9.6, brl: 9.6 },
+  exclusive: { usd: 13.9, brl: 18 },
+}
+
+export const DISCOUNT_PRICES_USD: Record<string, number> = {
+  "priv-vip-discount": 5,
+  "priv-basic-discount": 2.99,
+  "priv-exclusive-discount": 6,
+  "priv-exit-vip": 3,
+}
+
+const builtinPage = (slug: SalesPage["template"], deliveryLink: string, deliveryLinkBasic: string): SalesPage => ({
+  slug,
+  name: slug,
+  active: true,
+  builtin: true,
+  template: slug,
+  prices: structuredClone(DEFAULT_PRICES),
+  deliveryLink,
+  deliveryLinkBasic,
+})
+
+export const BUILTIN_PAGES: SalesPage[] = [
+  builtinPage("priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
+  builtinPage("priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
+  builtinPage("priv-en8", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
+]
+
+const builtinRedirector = (slug: string, brUrl: string, intlUrl: string): Redirector => ({
+  slug,
+  name: slug,
+  active: true,
+  builtin: true,
+  brUrl,
+  intlUrl,
+})
+
+export const BUILTIN_REDIRECTORS: Redirector[] = [
+  builtinRedirector("chat", "https://t.me/pretinhageovannabot", "/en"),
+  builtinRedirector("chat1", "https://t.me/natyprivbot", "/priv-en5"),
+  builtinRedirector("chat2", "https://t.me/beatrizalbinabot", "/priv-en6"),
+  builtinRedirector("chat3", "https://t.me/isabelaalbinabot", "/priv-en6"),
+  builtinRedirector("chat4", "https://t.me/isabelaalbinabot", "/priv-en8"),
+  builtinRedirector("natally", "https://t.me/albinaruivabot", "/priv-en5"),
+  builtinRedirector("natally2", "https://t.me/natallyazedabot", "/priv-en5"),
+  builtinRedirector("nayane", "https://t.me/negaalbinabot", "/priv-en4"),
+]
+
+export const BUILTIN_REDIRECTOR_SLUGS = BUILTIN_REDIRECTORS.map((r) => r.slug)
+export const BUILTIN_PAGE_SLUGS = BUILTIN_PAGES.map((p) => p.slug)
+
+export function defaultConfig(): PainelConfig {
+  return {
+    pages: structuredClone(BUILTIN_PAGES),
+    redirectors: structuredClone(BUILTIN_REDIRECTORS),
+  }
+}

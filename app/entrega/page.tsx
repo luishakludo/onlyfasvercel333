@@ -1,5 +1,9 @@
 import type { Metadata } from "next"
+import { after } from "next/server"
 import { getStripe } from "@/lib/stripe/server"
+import { getSalesPage, recordSaleFromSession } from "@/lib/painel/store"
+
+export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: "Pagamento aprovado | Acesso liberado",
@@ -43,21 +47,27 @@ export default async function EntregaPage({
 }) {
   const { product, session_id: sessionId, payment_intent: paymentIntentId } = await searchParams
   let accessUrl: string | undefined
+  const page = product ? await getSalesPage(product).catch(() => null) : null
+  const linkFor = (offerId: string) =>
+    page
+      ? offerId.startsWith("priv-basic") ? page.deliveryLinkBasic || page.deliveryLink : page.deliveryLink
+      : product ? accessLinks[product]?.[offerId] : undefined
 
-  if (product && accessLinks[product]) {
+  if (product && (page || accessLinks[product])) {
     try {
       if (paymentIntentId) {
         const intent = await getStripe().paymentIntents.retrieve(paymentIntentId)
         const offerId = intent.metadata?.offerId
         if (intent.status === "succeeded" && intent.metadata?.deliveryProduct === product && offerId) {
-          accessUrl = accessLinks[product][offerId]
+          accessUrl = linkFor(offerId)
         }
       } else if (sessionId) {
         const session = await getStripe().checkout.sessions.retrieve(sessionId)
         const offerId = session.metadata?.offerId
         const deliveryProduct = session.metadata?.deliveryProduct
         if (session.mode === "payment" && session.payment_status === "paid" && deliveryProduct === product && offerId) {
-          accessUrl = accessLinks[product][offerId]
+          accessUrl = linkFor(offerId)
+          after(() => recordSaleFromSession(session).catch(() => {}))
         }
       }
     } catch (error) {

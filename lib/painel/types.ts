@@ -1,0 +1,109 @@
+export type OfferKey = "vip" | "basic" | "exclusive"
+
+export type OfferPrice = {
+  usd: number
+  brl: number
+  oldUsd?: number
+}
+
+export type TemplateId = "priv-en5" | "priv-en6" | "priv-en8"
+
+export type SalesPage = {
+  slug: string
+  name: string
+  active: boolean
+  builtin: boolean
+  template: TemplateId
+  prices: Record<OfferKey, OfferPrice>
+  deliveryLink: string
+  deliveryLinkBasic: string
+}
+
+export type Redirector = {
+  slug: string
+  name: string
+  active: boolean
+  builtin: boolean
+  brUrl: string
+  intlUrl: string
+}
+
+export type PainelConfig = {
+  pages: SalesPage[]
+  redirectors: Redirector[]
+}
+
+export type EventType = "visit" | "view" | "click" | "checkout" | "sale"
+
+export type PainelEvent = {
+  t: string
+  type: EventType
+  kind: "page" | "redirect"
+  target: string
+  country: string
+  offer?: string
+  amount?: number
+  currency?: string
+  dest?: "br" | "intl"
+}
+
+export type MetricsRange = "today" | "7d" | "30d" | "all"
+
+export type PageMetrics = {
+  slug: string
+  name: string
+  path: string
+  views: number
+  clicks: number
+  checkouts: number
+  sales: number
+  revenueUsd: number
+  offers: Record<string, number>
+}
+
+export type RedirectorMetrics = {
+  slug: string
+  name: string
+  path: string
+  visits: number
+  br: number
+  intl: number
+  topCountries: { country: string; count: number }[]
+}
+
+export type MetricsResponse = {
+  range: MetricsRange
+  totals: {
+    visits: number
+    views: number
+    clicks: number
+    checkouts: number
+    sales: number
+    revenueUsd: number
+  }
+  series: { label: string; acessos: number; vendas: number }[]
+  pages: PageMetrics[]
+  redirectors: RedirectorMetrics[]
+  countries: { country: string; acessos: number; vendas: number }[]
+  recentSales: { t: string; target: string; offer: string; amount: number; currency: string; country: string }[]
+}
+
+export const OFFER_KEYS: OfferKey[] = ["vip", "basic", "exclusive"]
+
+export const OFFER_LABELS: Record<string, string> = {
+  "priv-vip": "VIP",
+  "priv-basic": "Básico",
+  "priv-exclusive": "Exclusivo",
+  "priv-vip-discount": "VIP (desconto)",
+  "priv-basic-discount": "Básico (desconto)",
+  "priv-exclusive-discount": "Exclusivo (desconto)",
+  "priv-exit-vip": "VIP (saída)",
+}
+
+export function pagePath(page: Pick<SalesPage, "slug" | "builtin">) {
+  return page.builtin ? `/${page.slug}` : `/p/${page.slug}`
+}
+
+export function redirectorPath(r: Pick<Redirector, "slug" | "builtin">) {
+  return r.builtin ? `/${r.slug}` : `/r/${r.slug}`
+}

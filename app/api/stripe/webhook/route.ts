@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import type Stripe from "stripe"
 import { getStripe } from "@/lib/stripe/server"
+import { recordSaleFromSession } from "@/lib/painel/store"
 
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature")
@@ -22,6 +23,11 @@ export async function POST(request: Request) {
         const object = event.data.object as Stripe.Invoice | Stripe.Checkout.Session
         const paymentStatus = "payment_status" in object ? object.payment_status : object.status
         if (event.type.startsWith("checkout.session") && paymentStatus !== "paid") break
+        if (event.type.startsWith("checkout.session")) {
+          await recordSaleFromSession(object as Stripe.Checkout.Session).catch((error) => {
+            console.error("[stripe-webhook] falha ao registrar venda", error instanceof Error ? error.message : "unknown")
+          })
+        }
         console.log("[stripe-webhook] pagamento confirmado", {
           eventId: event.id,
           eventType: event.type,
