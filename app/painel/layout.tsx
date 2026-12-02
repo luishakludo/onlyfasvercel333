@@ -6,5 +6,5 @@ export const metadata: Metadata = {
 }
 
 export default function PainelLayout({ children }: { children: React.ReactNode }) {
-  return <div className="painel min-h-dvh bg-background font-sans text-foreground">{children}</div>
+  return <div className="painel analytics-app min-h-dvh font-sans text-[#10233f]">{children}</div>
 }

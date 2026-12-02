@@ -1,52 +1,107 @@
 "use client"
 
+import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { BarChart3, LogOut, SlidersHorizontal } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ChartLineUp, SignOut, SlidersHorizontal } from "@phosphor-icons/react"
 import { ControlPanel } from "./control-panel"
 import { MetricsDashboard } from "./metrics-dashboard"
 
+type Tab = "metricas" | "controle"
+
+const NAV = [
+  { id: "metricas" as const, label: "Métricas", icon: ChartLineUp },
+  { id: "controle" as const, label: "Controle", icon: SlidersHorizontal },
+]
+
 export function PainelShell() {
   const router = useRouter()
+  const [tab, setTab] = useState<Tab>("metricas")
 
   async function logout() {
     await fetch("/api/painel/login", { method: "DELETE" }).catch(() => null)
     router.refresh()
   }
 
+  const current = NAV.find((item) => item.id === tab)
+
   return (
-    <Tabs defaultValue="metricas" className="flex min-h-dvh flex-col gap-0">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
-            <span className="font-semibold">Painel</span>
+    <div className="flex min-h-dvh">
+      <aside className="analytics-sidebar sticky top-0 hidden h-dvh w-[238px] shrink-0 flex-col px-4 py-5 lg:flex">
+        <div className="mb-8 flex items-center gap-3 px-2">
+          <div className="analytics-logo">K</div>
+          <div>
+            <p className="text-[15px] font-bold tracking-tight">Kane Analytics</p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#71809a]">Control center</p>
           </div>
-          <TabsList>
-            <TabsTrigger value="metricas" className="gap-2">
-              <BarChart3 className="size-4" aria-hidden="true" />
-              Métricas
-            </TabsTrigger>
-            <TabsTrigger value="controle" className="gap-2">
-              <SlidersHorizontal className="size-4" aria-hidden="true" />
-              Controle
-            </TabsTrigger>
-          </TabsList>
-          <Button variant="ghost" size="sm" onClick={logout} className="gap-2">
-            <LogOut className="size-4" aria-hidden="true" />
-            Sair
-          </Button>
         </div>
-      </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-        <TabsContent value="metricas">
-          <MetricsDashboard />
-        </TabsContent>
-        <TabsContent value="controle">
-          <ControlPanel />
-        </TabsContent>
-      </main>
-    </Tabs>
+        <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#8c9ab0]">Workspace</p>
+        <nav className="flex flex-col gap-1" aria-label="Seções do painel">
+          {NAV.map((item) => {
+            const active = tab === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                aria-current={active ? "page" : undefined}
+                className={`analytics-nav w-full text-left ${active ? "analytics-nav-active" : ""}`}
+              >
+                <item.icon weight={active ? "fill" : "regular"} />
+                {item.label}
+              </button>
+            )
+          })}
+        </nav>
+        <div className="mt-auto flex flex-col gap-1 border-t border-[#e7edf5] pt-4">
+          <button type="button" onClick={logout} className="analytics-nav w-full text-left">
+            <SignOut />
+            Sair
+          </button>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="analytics-header flex items-center justify-between px-5 py-4 lg:px-9">
+          <div className="flex items-center gap-3 lg:hidden">
+            <div className="analytics-logo size-9 text-sm">K</div>
+            <span className="font-bold">Kane Analytics</span>
+          </div>
+          <div className="hidden text-sm text-[#8390a4] lg:block">
+            Centro de controle <span className="mx-2">/</span>
+            <span className="font-semibold text-[#10233f]">{current?.label}</span>
+          </div>
+          <button type="button" onClick={logout} className="analytics-period lg:hidden">
+            Sair
+          </button>
+        </header>
+
+        <nav
+          className="flex gap-1 overflow-x-auto border-b border-[#e7edf5] px-4 py-2 lg:hidden"
+          aria-label="Seções do painel"
+        >
+          {NAV.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold ${
+                tab === item.id ? "bg-[#eaf2ff] text-[#1769e0]" : "text-[#71809a]"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-9 lg:py-8">
+          <div hidden={tab !== "metricas"}>
+            <MetricsDashboard />
+          </div>
+          <div hidden={tab !== "controle"}>
+            <ControlPanel />
+          </div>
+        </main>
+      </div>
+    </div>
   )
 }
