@@ -23,7 +23,11 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    if (typeof window !== "undefined" && sessionStorage.getItem(SESSION_KEY) === "1") {
+    // Em desenvolvimento (preview) o painel abre sem senha; em produção a senha continua obrigatória.
+    if (
+      process.env.NODE_ENV !== "production" ||
+      (typeof window !== "undefined" && sessionStorage.getItem(SESSION_KEY) === "1")
+    ) {
       setUnlocked(true)
     }
     setReady(true)
