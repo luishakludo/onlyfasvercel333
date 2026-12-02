@@ -2,14 +2,14 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ChartLineUp, SignOut, SlidersHorizontal } from "@phosphor-icons/react"
+import { SignOut, SlidersHorizontal, SquaresFour } from "@phosphor-icons/react"
 import { ControlPanel } from "./control-panel"
 import { MetricsDashboard } from "./metrics-dashboard"
 
 type Tab = "metricas" | "controle"
 
 const NAV = [
-  { id: "metricas" as const, label: "Métricas", icon: ChartLineUp },
+  { id: "metricas" as const, label: "Visão geral", icon: SquaresFour },
   { id: "controle" as const, label: "Controle", icon: SlidersHorizontal },
 ]
 
@@ -57,6 +57,13 @@ export function PainelShell() {
             <SignOut />
             Sair
           </button>
+          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-[#f5f8fc] p-3">
+            <div className="flex size-9 items-center justify-center rounded-full bg-[#10233f] text-sm font-bold text-[#ffffff]">AD</div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold">Administrador</p>
+              <p className="truncate text-[10px] text-[#8390a4]">Acesso total</p>
+            </div>
+          </div>
         </div>
       </aside>
 
