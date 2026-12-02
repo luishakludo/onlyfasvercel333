@@ -2,9 +2,9 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { getStripe } from "@/lib/stripe/server"
 import { currencyConfig, type DisplayCurrency } from "@/lib/priv-localization"
-import { DISCOUNT_PRICES_USD } from "@/lib/painel/defaults"
-import { getSalesPage } from "@/lib/painel/store"
-import { pagePath, type OfferKey } from "@/lib/painel/types"
+import { DISCOUNT_PRICES_USD } from "@/lib/admin/defaults"
+import { getSalesPage } from "@/lib/admin/store"
+import { pagePath, type OfferKey } from "@/lib/admin/types"
 
 const requestSchema = z.object({
   offerId: z.enum([

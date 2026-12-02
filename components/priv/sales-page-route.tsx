@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
-import { getSalesPage } from "@/lib/painel/store"
-import { TEMPLATES } from "@/lib/painel/templates"
+import { getSalesPage } from "@/lib/admin/store"
+import { TEMPLATES } from "@/lib/admin/templates"
 import PrivSalesPage from "./priv-sales-page"
 
 export async function SalesPageRoute({ slug }: { slug: string }) {

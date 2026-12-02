@@ -1,4 +1,4 @@
-import { runRedirector } from "@/lib/painel/redirect"
+import { runRedirector } from "@/lib/admin/redirect"
 
 export const dynamic = "force-dynamic"
 

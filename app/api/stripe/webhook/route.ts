@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import type Stripe from "stripe"
 import { getStripe } from "@/lib/stripe/server"
-import { recordSaleFromSession } from "@/lib/painel/store"
+import { recordSaleFromSession } from "@/lib/admin/store"
 
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature")

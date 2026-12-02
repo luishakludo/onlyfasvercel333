@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
-import { BUILTIN_REDIRECTOR_SLUGS } from "@/lib/painel/defaults"
-import { runRedirector } from "@/lib/painel/redirect"
+import { BUILTIN_REDIRECTOR_SLUGS } from "@/lib/admin/defaults"
+import { runRedirector } from "@/lib/admin/redirect"
 
 export const dynamic = "force-dynamic"
 

@@ -3,8 +3,8 @@
 import useSWR from "swr"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { chineseTranslation, currencyConfig, hindiTranslation, localizedUi, resolvePrivLocalization, type DisplayCurrency, type PrivLocale } from "@/lib/priv-localization"
-import type { PrivAssets } from "@/lib/painel/templates"
-import type { OfferKey, OfferPrice } from "@/lib/painel/types"
+import type { PrivAssets } from "@/lib/admin/templates"
+import type { OfferKey, OfferPrice } from "@/lib/admin/types"
 
 const translations = {
   en: {
@@ -57,8 +57,8 @@ const fetcher = (url: string) => fetch(url).then((response) => response.json())
 
 function track(type: "view" | "click" | "checkout", target: string, offer?: string) {
   const body = JSON.stringify({ type, target, offer })
-  if (navigator.sendBeacon?.("/api/painel/track", new Blob([body], { type: "application/json" }))) return
-  void fetch("/api/painel/track", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {})
+  if (navigator.sendBeacon?.("/api/admin/track", new Blob([body], { type: "application/json" }))) return
+  void fetch("/api/admin/track", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {})
 }
 
 type PrivSalesPageProps = {

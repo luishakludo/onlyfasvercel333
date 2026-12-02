@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { after } from "next/server"
 import { getStripe } from "@/lib/stripe/server"
-import { getSalesPage, recordSaleFromSession } from "@/lib/painel/store"
+import { getSalesPage, recordSaleFromSession } from "@/lib/admin/store"
 
 export const dynamic = "force-dynamic"
 

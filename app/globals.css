@@ -454,3 +454,12 @@ button.skeu-tab[data-state="active"],
   --chart-2: #0f9eae;
   color-scheme: light;
 }
+
+/* Paleta do painel /admin (aditivo, não afeta o resto do site) */
+@theme inline {
+  --color-sand: #ece6da;
+  --color-cream: #f8f4ec;
+  --color-ink: #2a2620;
+  --color-jade: #2f7d69;
+  --color-honey: #d9992e;
+}
