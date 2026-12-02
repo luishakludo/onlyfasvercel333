@@ -25,6 +25,11 @@ export function LoginForm() {
     setLoading(false)
     if (res?.ok) {
       router.refresh()
+      setLoading(true)
+      setTimeout(() => {
+        setLoading(false)
+        setError("Senha correta, mas o navegador bloqueou o login dentro do preview. Abra o painel em uma nova aba.")
+      }, 2500)
       return
     }
     const data = await res?.json().catch(() => null)
@@ -53,7 +58,12 @@ export function LoginForm() {
           />
           {error && (
             <p role="alert" className="text-sm text-destructive">
-              {error}
+              {error}{" "}
+              {error.includes("nova aba") && (
+                <a href="/painel" target="_blank" rel="noopener noreferrer" className="font-medium underline">
+                  Abrir em nova aba
+                </a>
+              )}
             </p>
           )}
         </div>

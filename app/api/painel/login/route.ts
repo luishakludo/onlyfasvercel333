@@ -19,6 +19,7 @@ export async function POST(request: Request) {
     httpOnly: true,
     secure: true,
     sameSite: "none",
+    partitioned: true,
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   })
@@ -27,6 +28,6 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   const response = NextResponse.json({ ok: true })
-  response.cookies.set(PAINEL_COOKIE, "", { httpOnly: true, secure: true, sameSite: "none", path: "/", maxAge: 0 })
+  response.cookies.set(PAINEL_COOKIE, "", { httpOnly: true, secure: true, sameSite: "none", partitioned: true, path: "/", maxAge: 0 })
   return response
 }
