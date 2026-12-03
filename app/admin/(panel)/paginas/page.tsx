@@ -1,5 +1,5 @@
-import { PagesControl } from "@/components/admin/pages-control"
+import { redirect } from "next/navigation"
 
 export default function AdminPagesPage() {
-  return <PagesControl />
+  redirect("/admin/controle")
 }

@@ -2,22 +2,17 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { ChartColumn, FileText, LayoutDashboard, LogOut, Shuffle } from "lucide-react"
+import { ChartColumn, CircleDollarSign, LayoutDashboard, LogOut, SlidersHorizontal } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const NAV = [
   {
-    group: "Métricas",
+    group: "Painel",
     items: [
       { href: "/admin", label: "Visão geral", short: "Geral", icon: LayoutDashboard },
       { href: "/admin/metricas", label: "Métricas", short: "Métricas", icon: ChartColumn },
-    ],
-  },
-  {
-    group: "Controle do site",
-    items: [
-      { href: "/admin/paginas", label: "Páginas de venda", short: "Páginas", icon: FileText },
-      { href: "/admin/redirecionadores", label: "Redirecionadores", short: "Links", icon: Shuffle },
+      { href: "/admin/faturamento", label: "Faturamento", short: "Faturamento", icon: CircleDollarSign },
+      { href: "/admin/controle", label: "Controle", short: "Controle", icon: SlidersHorizontal },
     ],
   },
 ]

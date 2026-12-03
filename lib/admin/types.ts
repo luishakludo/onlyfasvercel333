@@ -33,7 +33,7 @@ export type AdminConfig = {
   redirectors: Redirector[]
 }
 
-export type EventType = "visit" | "view" | "click" | "checkout" | "sale"
+export type EventType = "visit" | "view" | "click" | "checkout" | "sale" | "back"
 
 export type AdminEvent = {
   t: string
@@ -45,6 +45,7 @@ export type AdminEvent = {
   amount?: number
   currency?: string
   dest?: "br" | "intl"
+  source?: "shark"
 }
 
 export type MetricsRange = "today" | "7d" | "30d" | "all"
@@ -58,6 +59,7 @@ export type PageMetrics = {
   checkouts: number
   sales: number
   revenueUsd: number
+  backs: number
   offers: Record<string, number>
 }
 
@@ -78,14 +80,19 @@ export type MetricsResponse = {
     views: number
     clicks: number
     checkouts: number
+    backs: number
     sales: number
     revenueUsd: number
+    sharkSales: number
+    sharkRevenueBrl: number
   }
-  series: { label: string; acessos: number; vendas: number }[]
+  series: { label: string; acessos: number; vendas: number; faturamento: number; shark: number }[]
+  recentShark: { t: string; plan: string; amount: number; currency: string }[]
+  backRedirects: { target: string; count: number }[]
   pages: PageMetrics[]
   redirectors: RedirectorMetrics[]
-  countries: { country: string; acessos: number; vendas: number }[]
-  recentSales: { t: string; target: string; offer: string; amount: number; currency: string; country: string }[]
+  countries: { country: string; acessos: number; vendas: number; faturamento: number }[]
+  recentSales: { t: string; target: string; offer: string; amount: number; amountUsd: number; currency: string; country: string }[]
 }
 
 export const OFFER_KEYS: OfferKey[] = ["vip", "basic", "exclusive"]

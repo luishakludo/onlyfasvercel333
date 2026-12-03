@@ -1,5 +1,5 @@
-import { RedirectorsControl } from "@/components/admin/redirectors-control"
+import { redirect } from "next/navigation"
 
 export default function AdminRedirectorsPage() {
-  return <RedirectorsControl />
+  redirect("/admin/controle")
 }
