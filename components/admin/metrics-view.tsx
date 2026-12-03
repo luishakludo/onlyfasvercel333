@@ -75,42 +75,50 @@ export function MetricsView() {
 
       {error ? <ErrorNote>{error.message}</ErrorNote> : null}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon={Users} label="Acessos nos links" value={totals ? formatInt(totals.visits) : "—"} sub="Passaram pelos redirecionadores" />
-        <Kpi icon={Eye} label="Visualizações" value={totals ? formatInt(totals.views) : "—"} sub="Páginas de venda abertas" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <Kpi
+          hero
+          accent="honey"
+          icon={BadgeDollarSign}
+          label="Faturamento"
+          value={totals ? formatUsd(totals.revenueUsd) : null}
+          sub="Convertido para dólar"
+          className="col-span-2 lg:col-span-1"
+        />
+        <Kpi
+          hero
+          accent="honey"
+          icon={ShoppingCart}
+          label="Vendas"
+          value={totals ? formatInt(totals.sales) : null}
+          sub={totals ? `${formatInt(totals.checkouts)} checkouts iniciados` : undefined}
+        />
+        <Kpi
+          hero
+          accent="jade"
+          icon={TrendingUp}
+          label="Conversão"
+          value={totals ? formatPct(totals.sales, totals.checkouts) : null}
+          sub="Vendas sobre checkouts"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 [&>:last-child]:col-span-2 lg:[&>:last-child]:col-span-1">
+        <Kpi icon={Users} label="Acessos nos links" value={totals ? formatInt(totals.visits) : null} sub="Pelos redirecionadores" />
+        <Kpi icon={Eye} label="Visualizações" value={totals ? formatInt(totals.views) : null} sub="Páginas abertas" />
         <Kpi
           icon={MousePointerClick}
           label="Cliques em comprar"
-          value={totals ? formatInt(totals.clicks) : "—"}
+          value={totals ? formatInt(totals.clicks) : null}
           sub={totals ? `${formatPct(totals.clicks, totals.views)} das visualizações` : undefined}
         />
         <Kpi
           icon={ShoppingCart}
           label="Checkouts iniciados"
-          value={totals ? formatInt(totals.checkouts) : "—"}
+          value={totals ? formatInt(totals.checkouts) : null}
           sub={totals ? `${formatPct(totals.checkouts, totals.clicks)} dos cliques` : undefined}
         />
-        <Kpi
-          icon={BadgeDollarSign}
-          label="Vendas"
-          value={totals ? formatInt(totals.sales) : "—"}
-          sub={totals ? `${formatPct(totals.sales, totals.checkouts)} dos checkouts` : undefined}
-          accent="honey"
-        />
-        <Kpi icon={BadgeDollarSign} label="Faturamento" value={totals ? formatUsd(totals.revenueUsd) : "—"} sub="Convertido para dólar" accent="honey" />
-        <Kpi
-          icon={Undo2}
-          label="Back redirect"
-          value={totals ? formatInt(totals.backs) : "—"}
-          sub="Pessoas que voltaram e foram redirecionadas"
-        />
-        <Kpi
-          icon={TrendingUp}
-          label="Conversão"
-          value={totals ? formatPct(totals.sales, totals.checkouts) : "—"}
-          sub="Vendas sobre checkouts iniciados"
-          accent="honey"
-        />
+        <Kpi icon={Undo2} label="Back redirect" value={totals ? formatInt(totals.backs) : null} sub="Voltaram e foram redirecionadas" />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -152,9 +160,15 @@ export function MetricsView() {
 
 function Stat({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className="clay-inset flex flex-col gap-0.5 px-3 py-2.5">
-      <span className="text-sm text-ink/60">{label}</span>
-      <span className={strong ? "font-display text-lg font-bold text-jade tabular-nums" : "font-display text-lg font-bold tabular-nums"}>
+    <div className="clay-inset flex min-w-0 flex-col gap-0.5 px-3 py-2.5">
+      <span className="truncate text-sm text-ink/60">{label}</span>
+      <span
+        className={
+          strong
+            ? "font-display truncate text-lg font-bold text-jade tabular-nums"
+            : "font-display truncate text-lg font-bold tabular-nums"
+        }
+      >
         {value}
       </span>
     </div>
@@ -192,15 +206,17 @@ function PagesTab({
                 {focusedSlug === page.slug ? "Ver tudo" : "Só esta"}
               </button>
             </header>
+            <div className="grid grid-cols-[0.8fr_1fr_1.35fr] gap-2">
+              <Stat label="Vendas" value={formatInt(page.sales)} strong />
+              <Stat label="Conversão" value={formatPct(page.sales, page.checkouts)} strong />
+              <Stat label="Faturamento" value={formatUsd(page.revenueUsd)} strong />
+            </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <Stat label="Visualizações" value={formatInt(page.views)} />
               <Stat label="Cliques" value={formatInt(page.clicks)} />
               <Stat label="Taxa de clique" value={formatPct(page.clicks, page.views)} />
               <Stat label="Checkouts" value={formatInt(page.checkouts)} />
               <Stat label="Back redirect" value={formatInt(page.backs)} />
-              <Stat label="Conversão" value={formatPct(page.sales, page.checkouts)} strong />
-              <Stat label="Vendas" value={formatInt(page.sales)} strong />
-              <Stat label="Faturamento" value={formatUsd(page.revenueUsd)} strong />
             </div>
             <div className="flex flex-col gap-2">
               <p className="text-sm font-semibold text-ink/70">Vendas por plano</p>

@@ -1,12 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import { BadgeDollarSign, Eye, RefreshCw, Users } from "lucide-react"
+import { BadgeDollarSign, Eye, Landmark, RefreshCw, ShoppingCart, TrendingUp, Users } from "lucide-react"
 import type { MetricsRange } from "@/lib/admin/types"
 import { ErrorNote } from "./clay"
-import { formatInt, formatPct, formatUsd } from "./format"
+import { formatInt, formatMoney, formatPct, formatUsd } from "./format"
 import { ActivityChart, Kpi, Panel, RangeTabs, RecentSales } from "./metric-parts"
 import { useMetrics } from "./use-admin-data"
+
+const salesText = (count: number) => `${formatInt(count)} ${count === 1 ? "venda aprovada" : "vendas aprovadas"}`
 
 export function OverviewView() {
   const [range, setRange] = useState<MetricsRange>("today")
@@ -30,17 +32,41 @@ export function OverviewView() {
 
       {error ? <ErrorNote>{error.message}</ErrorNote> : null}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon={Users} label="Acessos" value={totals ? formatInt(totals.visits) : "—"} sub="Nos links" />
-        <Kpi icon={Eye} label="Visualizações" value={totals ? formatInt(totals.views) : "—"} sub="Páginas abertas" />
+      <div className="grid gap-3 sm:grid-cols-2">
         <Kpi
+          hero
+          accent="honey"
           icon={BadgeDollarSign}
-          label="Vendas"
-          value={totals ? formatInt(totals.sales) : "—"}
-          sub={totals ? `${formatPct(totals.sales, totals.checkouts)} dos checkouts` : undefined}
+          label="Faturamento Stripe"
+          value={totals ? formatUsd(totals.revenueUsd) : null}
+          sub={totals ? salesText(totals.sales) : undefined}
+        />
+        <Kpi
+          hero
+          accent="jade"
+          icon={Landmark}
+          label="Faturamento Shark"
+          value={totals ? formatMoney(totals.sharkRevenueBrl, "BRL") : null}
+          sub={totals ? salesText(totals.sharkSales) : undefined}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi icon={Users} label="Acessos" value={totals ? formatInt(totals.visits) : null} sub="Nos links" />
+        <Kpi icon={Eye} label="Visualizações" value={totals ? formatInt(totals.views) : null} sub="Páginas abertas" />
+        <Kpi
+          icon={ShoppingCart}
+          label="Checkouts"
+          value={totals ? formatInt(totals.checkouts) : null}
+          sub={totals ? `${formatPct(totals.checkouts, totals.clicks)} dos cliques` : undefined}
+        />
+        <Kpi
+          icon={TrendingUp}
+          label="Conversão"
+          value={totals ? formatPct(totals.sales, totals.checkouts) : null}
+          sub="Vendas sobre checkouts"
           accent="honey"
         />
-        <Kpi icon={BadgeDollarSign} label="Faturamento" value={totals ? formatUsd(totals.revenueUsd) : "—"} accent="honey" />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
