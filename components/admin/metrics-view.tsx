@@ -94,7 +94,7 @@ export function MetricsView() {
           icon={BadgeDollarSign}
           label="Vendas"
           value={totals ? formatInt(totals.sales) : "—"}
-          sub={totals ? `${formatPct(totals.sales, totals.views)} de conversão` : undefined}
+          sub={totals ? `${formatPct(totals.sales, totals.checkouts)} dos checkouts` : undefined}
           accent="honey"
         />
         <Kpi icon={BadgeDollarSign} label="Faturamento" value={totals ? formatUsd(totals.revenueUsd) : "—"} sub="Convertido para dólar" accent="honey" />
@@ -107,8 +107,8 @@ export function MetricsView() {
         <Kpi
           icon={TrendingUp}
           label="Conversão"
-          value={totals ? formatPct(totals.sales, totals.views) : "—"}
-          sub="Vendas sobre visualizações"
+          value={totals ? formatPct(totals.sales, totals.checkouts) : "—"}
+          sub="Vendas sobre checkouts iniciados"
           accent="honey"
         />
       </div>
@@ -198,7 +198,7 @@ function PagesTab({
               <Stat label="Taxa de clique" value={formatPct(page.clicks, page.views)} />
               <Stat label="Checkouts" value={formatInt(page.checkouts)} />
               <Stat label="Back redirect" value={formatInt(page.backs)} />
-              <Stat label="Conversão" value={formatPct(page.sales, page.views)} strong />
+              <Stat label="Conversão" value={formatPct(page.sales, page.checkouts)} strong />
               <Stat label="Vendas" value={formatInt(page.sales)} strong />
               <Stat label="Faturamento" value={formatUsd(page.revenueUsd)} strong />
             </div>

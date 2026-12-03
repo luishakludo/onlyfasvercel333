@@ -37,7 +37,7 @@ export function OverviewView() {
           icon={BadgeDollarSign}
           label="Vendas"
           value={totals ? formatInt(totals.sales) : "—"}
-          sub={totals ? `${formatPct(totals.sales, totals.views)} de conversão` : undefined}
+          sub={totals ? `${formatPct(totals.sales, totals.checkouts)} dos checkouts` : undefined}
           accent="honey"
         />
         <Kpi icon={BadgeDollarSign} label="Faturamento" value={totals ? formatUsd(totals.revenueUsd) : "—"} accent="honey" />
