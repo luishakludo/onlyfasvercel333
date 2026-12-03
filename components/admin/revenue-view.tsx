@@ -2,24 +2,33 @@
 
 import { useMemo, useState } from "react"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import { BadgeDollarSign, CalendarCheck, Receipt, RefreshCw, Trophy } from "lucide-react"
+import { BadgeDollarSign, CalendarCheck, Landmark, Receipt, RefreshCw, Trophy } from "lucide-react"
 import type { MetricsRange } from "@/lib/admin/types"
 import { EmptyNote, ErrorNote } from "./clay"
-import { countryName, formatInt, formatUsd } from "./format"
+import { countryName, formatDateTime, formatInt, formatMoney, formatUsd } from "./format"
 import { Kpi, Panel, RangeTabs, RecentSales } from "./metric-parts"
 import { useMetrics } from "./use-admin-data"
 
-function RevenueChart({ series }: { series: { label: string; faturamento: number }[] }) {
-  if (!series.some((point) => point.faturamento > 0)) return <EmptyNote>Ainda não há faturamento neste período.</EmptyNote>
+type ChartProps = {
+  series: { label: string; faturamento: number; shark: number }[]
+  dataKey: "faturamento" | "shark"
+  color: string
+  currency: "USD" | "BRL"
+  emptyText: string
+}
+
+function RevenueChart({ series, dataKey, color, currency, emptyText }: ChartProps) {
+  if (!series.some((point) => point[dataKey] > 0)) return <EmptyNote>{emptyText}</EmptyNote>
+  const gradientId = `admin-${dataKey}`
 
   return (
-    <div className="h-64 w-full" role="img" aria-label="Gráfico de faturamento em dólar ao longo do período">
+    <div className="h-64 w-full" role="img" aria-label={`Gráfico de faturamento em ${currency === "USD" ? "dólar" : "real"} ao longo do período`}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={series} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
           <defs>
-            <linearGradient id="admin-faturamento" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#d9992e" stopOpacity={0.45} />
-              <stop offset="100%" stopColor="#d9992e" stopOpacity={0.02} />
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity={0.45} />
+              <stop offset="100%" stopColor={color} stopOpacity={0.02} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="rgba(42,38,32,0.08)" />
@@ -34,11 +43,11 @@ function RevenueChart({ series }: { series: { label: string; faturamento: number
           <YAxis
             tickLine={false}
             axisLine={false}
-            tickFormatter={(value: number) => `$${value}`}
+            tickFormatter={(value: number) => `${currency === "USD" ? "$" : "R$"}${value}`}
             tick={{ fontSize: 12, fill: "rgba(42,38,32,0.6)" }}
           />
           <Tooltip
-            formatter={(value: number) => [formatUsd(value), "Faturamento"]}
+            formatter={(value: number) => [formatMoney(value, currency), "Faturamento"]}
             contentStyle={{
               background: "#fcfaf5",
               border: "1px solid rgba(255,255,255,0.8)",
@@ -47,7 +56,7 @@ function RevenueChart({ series }: { series: { label: string; faturamento: number
               fontSize: 14,
             }}
           />
-          <Area type="monotone" dataKey="faturamento" stroke="#d9992e" strokeWidth={2.5} fill="url(#admin-faturamento)" />
+          <Area type="monotone" dataKey={dataKey} stroke={color} strokeWidth={2.5} fill={`url(#${gradientId})`} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -83,6 +92,57 @@ function ShareList({
     </ul>
   )
 }
+
+function SourceCard({
+  icon: Icon,
+  tone,
+  label,
+  hint,
+  value,
+  sales,
+}: {
+  icon: typeof BadgeDollarSign
+  tone: "honey" | "jade"
+  label: string
+  hint: string
+  value: string
+  sales: string
+}) {
+  return (
+    <section className="clay flex min-w-0 flex-col gap-3 p-5 sm:p-6" aria-label={label}>
+      <div className="flex items-center gap-3">
+        <span className="clay-chip shrink-0">
+          <Icon className={tone === "honey" ? "size-[18px] text-honey" : "size-[18px] text-jade"} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-ink/80">{label}</p>
+          <p className="text-xs text-ink/55">{hint}</p>
+        </div>
+      </div>
+      <p className="font-display text-4xl leading-none font-bold tabular-nums text-balance sm:text-5xl">{value}</p>
+      <p className="text-sm text-ink/60">{sales}</p>
+    </section>
+  )
+}
+
+function SharkSales({ sales }: { sales: { t: string; plan: string; amount: number; currency: string }[] }) {
+  if (sales.length === 0) return <EmptyNote>Nenhuma venda da Shark neste período.</EmptyNote>
+  return (
+    <ul className="flex flex-col gap-2">
+      {sales.map((sale, index) => (
+        <li key={`${sale.t}-${index}`} className="clay-inset flex items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold">{sale.plan || "Shark"}</p>
+            <p className="truncate text-sm text-ink/60">{formatDateTime(sale.t)} · Brasil</p>
+          </div>
+          <p className="shrink-0 font-bold tabular-nums text-jade">{formatMoney(sale.amount, sale.currency)}</p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const salesLabel = (count: number) => `${formatInt(count)} ${count === 1 ? "venda aprovada" : "vendas aprovadas"} no período`
 
 export function RevenueView() {
   const [range, setRange] = useState<MetricsRange>("30d")
@@ -127,12 +187,14 @@ export function RevenueView() {
     [data],
   )
 
+  const series = data?.series ?? []
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display hidden text-3xl font-bold lg:block">Faturamento</h2>
-          <p className="text-sm text-ink/60 lg:mt-1">Quanto o site faturou, tudo somado em dólar.</p>
+          <p className="text-sm text-ink/60 lg:mt-1">Stripe (dólar, fora do país) e Shark (real, Brasil) separados.</p>
         </div>
         <div className="flex items-center gap-2">
           <RangeTabs value={range} onChange={setRange} />
@@ -144,26 +206,30 @@ export function RevenueView() {
 
       {error ? <ErrorNote>{error.message}</ErrorNote> : null}
 
-      <section className="clay flex flex-col gap-3 p-5 sm:p-6" aria-label="Faturamento total">
-        <div className="flex items-center gap-3">
-          <span className="clay-chip shrink-0">
-            <BadgeDollarSign className="size-[18px] text-honey" aria-hidden="true" />
-          </span>
-          <p className="text-sm font-semibold text-ink/65">Faturamento total</p>
-        </div>
-        <p className="font-display text-5xl leading-none font-bold tabular-nums text-balance sm:text-6xl">
-          {totals ? formatUsd(totals.revenueUsd) : "—"}
-        </p>
-        <p className="text-sm text-ink/60">
-          {totals ? `${formatInt(totals.sales)} ${totals.sales === 1 ? "venda aprovada" : "vendas aprovadas"} no período` : "Carregando..."}
-        </p>
-      </section>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <SourceCard
+          icon={BadgeDollarSign}
+          tone="honey"
+          label="Stripe"
+          hint="Fora do país, em dólar"
+          value={totals ? formatUsd(totals.revenueUsd) : "—"}
+          sales={totals ? salesLabel(totals.sales) : "Carregando..."}
+        />
+        <SourceCard
+          icon={Landmark}
+          tone="jade"
+          label="Shark"
+          hint="Brasil, em real"
+          value={totals ? formatMoney(totals.sharkRevenueBrl, "BRL") : "—"}
+          sales={totals ? salesLabel(totals.sharkSales) : "Carregando..."}
+        />
+      </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <Kpi icon={Receipt} label="Ticket médio" value={totals ? formatUsd(average) : "—"} sub="Por venda" accent="honey" />
+        <Kpi icon={Receipt} label="Ticket médio Stripe" value={totals ? formatUsd(average) : "—"} sub="Por venda" accent="honey" />
         <Kpi
           icon={CalendarCheck}
-          label="Melhor período"
+          label="Melhor período Stripe"
           value={bestPeriod ? formatUsd(bestPeriod.faturamento) : "—"}
           sub={bestPeriod ? `Em ${bestPeriod.label}` : "Sem vendas ainda"}
           accent="honey"
@@ -176,22 +242,39 @@ export function RevenueView() {
         />
       </div>
 
-      <Panel title="Faturamento no tempo" description="Quanto entrou em dólar ao longo do período.">
-        {isLoading ? <div className="clay-inset h-64 animate-pulse" /> : <RevenueChart series={data?.series ?? []} />}
+      <Panel title="Stripe no tempo" description="Quanto entrou em dólar ao longo do período.">
+        {isLoading ? (
+          <div className="clay-inset h-64 animate-pulse" />
+        ) : (
+          <RevenueChart series={series} dataKey="faturamento" color="#d9992e" currency="USD" emptyText="Ainda não há faturamento da Stripe neste período." />
+        )}
+      </Panel>
+
+      <Panel title="Shark no tempo" description="Quanto entrou em real, vindo da Shark.">
+        {isLoading ? (
+          <div className="clay-inset h-64 animate-pulse" />
+        ) : (
+          <RevenueChart series={series} dataKey="shark" color="#2f7f68" currency="BRL" emptyText="Ainda não há faturamento da Shark neste período." />
+        )}
       </Panel>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Panel title="Por página de venda" description="Qual página mais fatura.">
+        <Panel title="Por página de venda" description="Qual página mais fatura na Stripe.">
           <ShareList rows={pageRows} emptyText="Nenhuma página vendeu neste período." />
         </Panel>
-        <Panel title="Por país" description="De onde vem o dinheiro.">
+        <Panel title="Por país" description="De onde vem o dinheiro da Stripe.">
           <ShareList rows={countryRows} emptyText="Nenhuma venda por país neste período." />
         </Panel>
       </div>
 
-      <Panel title="Últimas vendas" description="As compras mais recentes aprovadas.">
-        <RecentSales sales={data?.recentSales ?? []} inUsd />
-      </Panel>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Últimas vendas Stripe" description="As compras mais recentes aprovadas.">
+          <RecentSales sales={data?.recentSales ?? []} inUsd />
+        </Panel>
+        <Panel title="Últimas vendas Shark" description="Chegam pelo webhook da Shark.">
+          <SharkSales sales={data?.recentShark ?? []} />
+        </Panel>
+      </div>
     </div>
   )
 }

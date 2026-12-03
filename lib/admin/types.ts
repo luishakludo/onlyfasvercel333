@@ -45,6 +45,7 @@ export type AdminEvent = {
   amount?: number
   currency?: string
   dest?: "br" | "intl"
+  source?: "shark"
 }
 
 export type MetricsRange = "today" | "7d" | "30d" | "all"
@@ -80,8 +81,11 @@ export type MetricsResponse = {
     checkouts: number
     sales: number
     revenueUsd: number
+    sharkSales: number
+    sharkRevenueBrl: number
   }
-  series: { label: string; acessos: number; vendas: number; faturamento: number }[]
+  series: { label: string; acessos: number; vendas: number; faturamento: number; shark: number }[]
+  recentShark: { t: string; plan: string; amount: number; currency: string }[]
   pages: PageMetrics[]
   redirectors: RedirectorMetrics[]
   countries: { country: string; acessos: number; vendas: number; faturamento: number }[]

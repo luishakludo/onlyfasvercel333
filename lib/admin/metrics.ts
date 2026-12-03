@@ -27,10 +27,19 @@ export function toUsd(amount = 0, currency = "USD") {
   return amount / rate
 }
 
+function toBrl(amount = 0, currency = "BRL") {
+  const cur = currency.toUpperCase()
+  if (cur === "BRL") return amount
+  return toUsd(amount, cur) * currencyConfig.BRL.rate
+}
+
+const emptyBucket = () => ({ acessos: 0, vendas: 0, faturamento: 0, shark: 0 })
+
 export function aggregate(events: AdminEvent[], config: AdminConfig, range: MetricsRange, target: string): MetricsResponse {
   const filtered = target === "all" ? events : events.filter((e) => `${e.kind}:${e.target}` === target)
 
-  const totals = { visits: 0, views: 0, clicks: 0, checkouts: 0, sales: 0, revenueUsd: 0 }
+  const totals = { visits: 0, views: 0, clicks: 0, checkouts: 0, sales: 0, revenueUsd: 0, sharkSales: 0, sharkRevenueBrl: 0 }
+  const recentShark: MetricsResponse["recentShark"] = []
   const pageMap = new Map(
     config.pages.map((p) => [
       p.slug,
@@ -44,22 +53,32 @@ export function aggregate(events: AdminEvent[], config: AdminConfig, range: Metr
     ]),
   )
   const countries = new Map<string, { acessos: number; vendas: number; faturamento: number }>()
-  const series = new Map<string, { acessos: number; vendas: number; faturamento: number }>()
+  const series = new Map<string, ReturnType<typeof emptyBucket>>()
 
   if (range === "today") {
-    for (let h = 0; h < 24; h++) series.set(`${String(h).padStart(2, "0")}h`, { acessos: 0, vendas: 0, faturamento: 0 })
+    for (let h = 0; h < 24; h++) series.set(`${String(h).padStart(2, "0")}h`, emptyBucket())
   } else if (range !== "all") {
     const start = new Date(rangeStart(range)!).getTime()
     const days = range === "7d" ? 7 : 30
-    for (let d = 0; d < days; d++) series.set(brDateKey(new Date(start + d * DAY_MS).toISOString()), { acessos: 0, vendas: 0, faturamento: 0 })
+    for (let d = 0; d < days; d++) series.set(brDateKey(new Date(start + d * DAY_MS).toISOString()), emptyBucket())
   }
 
   const recentSales: MetricsResponse["recentSales"] = []
 
   for (const e of filtered) {
     const bucketKey = range === "today" ? `${String(brHour(e.t)).padStart(2, "0")}h` : brDateKey(e.t)
-    const bucket = series.get(bucketKey) ?? { acessos: 0, vendas: 0, faturamento: 0 }
+    const bucket = series.get(bucketKey) ?? emptyBucket()
     series.set(bucketKey, bucket)
+
+    // Shark sales are in reais and live apart from the Stripe/dollar numbers and the funnel.
+    if (e.type === "sale" && e.source === "shark") {
+      const brl = toBrl(e.amount, e.currency)
+      totals.sharkSales++
+      totals.sharkRevenueBrl += brl
+      bucket.shark += brl
+      recentShark.push({ t: e.t, plan: e.offer ?? "", amount: brl, currency: "BRL" })
+      continue
+    }
 
     const country = e.country || "??"
     const c = countries.get(country) ?? { acessos: 0, vendas: 0, faturamento: 0 }
@@ -141,5 +160,6 @@ export function aggregate(events: AdminEvent[], config: AdminConfig, range: Metr
       .sort((a, b) => b.acessos - a.acessos)
       .slice(0, 15),
     recentSales: recentSales.sort((a, b) => b.t.localeCompare(a.t)).slice(0, 12),
+    recentShark: recentShark.sort((a, b) => b.t.localeCompare(a.t)).slice(0, 12),
   }
 }
