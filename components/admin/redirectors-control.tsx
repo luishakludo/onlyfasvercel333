@@ -1,12 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { ChevronDown, ExternalLink, Plus, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { pagePath, redirectorPath, type Redirector } from "@/lib/admin/types"
+import { pagePath, redirectorPath, type Redirector, type SalesPage } from "@/lib/admin/types"
 import { ClaySwitch, EmptyNote, ErrorNote, Field } from "./clay"
-import { SaveBar } from "./save-bar"
-import { useConfigEditor } from "./use-config-editor"
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,39}$/
 
@@ -20,76 +18,50 @@ function slugify(value: string) {
     .slice(0, 40)
 }
 
-export function RedirectorsControl() {
-  const editor = useConfigEditor("redirectors")
-  const { draft, setDraft, config } = editor
-  const [justSaved, setJustSaved] = useState(false)
+export function RedirectorsPanel({
+  redirectors,
+  pages,
+  onChange,
+}: {
+  redirectors: Redirector[]
+  pages: SalesPage[]
+  onChange: (redirectors: Redirector[]) => void
+}) {
   const [newSlug, setNewSlug] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (editor.savedAt) {
-      setJustSaved(true)
-      const timer = setTimeout(() => setJustSaved(false), 4000)
-      return () => clearTimeout(timer)
-    }
-  }, [editor.savedAt])
-
-  if (editor.loadError) return <ErrorNote>{editor.loadError.message}</ErrorNote>
-  if (!draft || !config) return <div className="clay-inset h-48 animate-pulse" />
-
-  const usedSlugs = new Set([...draft.map((item) => item.slug), ...config.pages.map((page) => page.slug)])
-  const internalPaths = config.pages.map((page) => pagePath(page))
+  const usedSlugs = new Set([...redirectors.map((item) => item.slug), ...pages.map((page) => page.slug)])
 
   const update = (slug: string, patch: Partial<Redirector>) =>
-    setDraft(draft.map((item) => (item.slug === slug ? { ...item, ...patch } : item)))
+    onChange(redirectors.map((item) => (item.slug === slug ? { ...item, ...patch } : item)))
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h2 className="font-display hidden text-3xl font-bold lg:block">Redirecionadores</h2>
-        <p className="text-sm text-ink/60 text-pretty lg:mt-1">
-          Cada link manda quem é do Brasil para um destino e quem é de fora para outro. Depois de mexer, toque em Salvar.
-        </p>
-      </div>
-
+    <div className="flex flex-col gap-4">
       <NewRedirectorForm
         usedSlugs={usedSlugs}
         onAdd={(item) => {
-          setDraft([...draft, item])
+          onChange([...redirectors, item])
           setNewSlug(item.slug)
         }}
       />
 
       <datalist id="internal-paths">
-        {internalPaths.map((path) => (
-          <option key={path} value={path} />
+        {pages.map((page) => (
+          <option key={page.slug} value={pagePath(page)} />
         ))}
       </datalist>
 
-      {draft.length === 0 ? (
+      {redirectors.length === 0 ? (
         <EmptyNote>Nenhum redirecionador cadastrado.</EmptyNote>
       ) : (
-        <div className="flex flex-col gap-4">
-          {draft.map((item) => (
-            <RedirectorCard
-              key={item.slug}
-              item={item}
-              defaultOpen={item.slug === newSlug}
-              onChange={(patch) => update(item.slug, patch)}
-              onRemove={() => setDraft(draft.filter((other) => other.slug !== item.slug))}
-            />
-          ))}
-        </div>
+        redirectors.map((item) => (
+          <RedirectorCard
+            key={item.slug}
+            item={item}
+            defaultOpen={item.slug === newSlug}
+            onChange={(patch) => update(item.slug, patch)}
+            onRemove={() => onChange(redirectors.filter((other) => other.slug !== item.slug))}
+          />
+        ))
       )}
-
-      <SaveBar
-        dirty={editor.dirty}
-        saving={editor.saving}
-        error={editor.saveError}
-        justSaved={justSaved}
-        onSave={editor.save}
-        onDiscard={editor.discard}
-      />
     </div>
   )
 }

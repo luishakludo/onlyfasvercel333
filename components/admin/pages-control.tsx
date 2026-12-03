@@ -1,14 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { ChevronDown, ExternalLink, Plus, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { BUILTIN_PAGES, DEFAULT_PRICES } from "@/lib/admin/defaults"
 import { TEMPLATES } from "@/lib/admin/templates"
-import { OFFER_KEYS, pagePath, type AdminConfig, type OfferKey, type OfferPrice, type SalesPage, type TemplateId } from "@/lib/admin/types"
+import { OFFER_KEYS, pagePath, type OfferKey, type OfferPrice, type SalesPage, type TemplateId } from "@/lib/admin/types"
 import { ClaySwitch, EmptyNote, ErrorNote, Field, NumberInput } from "./clay"
-import { SaveBar } from "./save-bar"
-import { useConfigEditor } from "./use-config-editor"
 
 const OFFER_NAMES: Record<OfferKey, string> = { vip: "VIP", basic: "Básico", exclusive: "Exclusivo" }
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,39}$/
@@ -23,76 +21,52 @@ function slugify(value: string) {
     .slice(0, 40)
 }
 
-export function PagesControl() {
-  const editor = useConfigEditor("pages")
-  const { draft, setDraft, config } = editor
-  const [justSaved, setJustSaved] = useState(false)
+export function PagesPanel({
+  pages,
+  otherSlugs,
+  onChange,
+}: {
+  pages: SalesPage[]
+  otherSlugs: string[]
+  onChange: (pages: SalesPage[]) => void
+}) {
   const [newSlug, setNewSlug] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (editor.savedAt) {
-      setJustSaved(true)
-      const timer = setTimeout(() => setJustSaved(false), 4000)
-      return () => clearTimeout(timer)
-    }
-  }, [editor.savedAt])
-
-  if (editor.loadError) return <ErrorNote>{editor.loadError.message}</ErrorNote>
-  if (!draft || !config) return <div className="clay-inset h-48 animate-pulse" />
-
-  const usedSlugs = new Set([...draft.map((page) => page.slug), ...config.redirectors.map((redirector) => redirector.slug)])
+  const usedSlugs = new Set([...pages.map((page) => page.slug), ...otherSlugs])
 
   const updatePage = (slug: string, patch: Partial<SalesPage>) =>
-    setDraft(draft.map((page) => (page.slug === slug ? { ...page, ...patch } : page)))
+    onChange(pages.map((page) => (page.slug === slug ? { ...page, ...patch } : page)))
 
   const updatePrice = (slug: string, offer: OfferKey, patch: Partial<OfferPrice>) =>
-    setDraft(
-      draft.map((page) =>
+    onChange(
+      pages.map((page) =>
         page.slug === slug ? { ...page, prices: { ...page.prices, [offer]: { ...page.prices[offer], ...patch } } } : page,
       ),
     )
 
-  const addPage = (page: SalesPage) => {
-    setDraft([...draft, page])
-    setNewSlug(page.slug)
-  }
-
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h2 className="font-display hidden text-3xl font-bold lg:block">Páginas de venda</h2>
-        <p className="text-sm text-ink/60 text-pretty lg:mt-1">
-          Mude preços, links de entrega e deixe cada página no ar ou fora do ar. Depois de mexer, toque em Salvar.
-        </p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <NewPageForm
+        usedSlugs={usedSlugs}
+        onAdd={(page) => {
+          onChange([...pages, page])
+          setNewSlug(page.slug)
+        }}
+      />
 
-      <NewPageForm usedSlugs={usedSlugs} onAdd={addPage} />
-
-      {draft.length === 0 ? (
+      {pages.length === 0 ? (
         <EmptyNote>Nenhuma página cadastrada.</EmptyNote>
       ) : (
-        <div className="flex flex-col gap-4">
-          {draft.map((page) => (
-            <PageCard
-              key={page.slug}
-              page={page}
-              defaultOpen={page.slug === newSlug}
-              onChange={(patch) => updatePage(page.slug, patch)}
-              onPrice={(offer, patch) => updatePrice(page.slug, offer, patch)}
-              onRemove={() => setDraft(draft.filter((item) => item.slug !== page.slug))}
-            />
-          ))}
-        </div>
+        pages.map((page) => (
+          <PageCard
+            key={page.slug}
+            page={page}
+            defaultOpen={page.slug === newSlug}
+            onChange={(patch) => updatePage(page.slug, patch)}
+            onPrice={(offer, patch) => updatePrice(page.slug, offer, patch)}
+            onRemove={() => onChange(pages.filter((item) => item.slug !== page.slug))}
+          />
+        ))
       )}
-
-      <SaveBar
-        dirty={editor.dirty}
-        saving={editor.saving}
-        error={editor.saveError}
-        justSaved={justSaved}
-        onSave={editor.save}
-        onDiscard={editor.discard}
-      />
     </div>
   )
 }
@@ -289,5 +263,3 @@ function PageCard({
     </article>
   )
 }
-
-export type { AdminConfig }

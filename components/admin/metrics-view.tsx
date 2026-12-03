@@ -1,11 +1,11 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { RefreshCw } from "lucide-react"
+import { BadgeDollarSign, Eye, MousePointerClick, RefreshCw, ShoppingCart, Users } from "lucide-react"
 import { OFFER_LABELS, type MetricsRange, type MetricsResponse } from "@/lib/admin/types"
 import { EmptyNote, ErrorNote, Segmented } from "./clay"
 import { countryName, formatInt, formatPct, formatUsd } from "./format"
-import { ActivityChart, Panel, RangeTabs, RecentSales } from "./metric-parts"
+import { ActivityChart, Funnel, Kpi, Panel, RangeTabs, RecentSales } from "./metric-parts"
 import { useAdminConfig, useMetrics } from "./use-admin-data"
 
 type Tab = "pages" | "redirectors" | "countries" | "sales"
@@ -23,6 +23,7 @@ export function MetricsView() {
   const [tab, setTab] = useState<Tab>("pages")
   const { data, error, isValidating, mutate } = useMetrics(range, target)
   const { data: config } = useAdminConfig()
+  const totals = data?.totals
 
   return (
     <div className="flex flex-col gap-5">
@@ -73,9 +74,39 @@ export function MetricsView() {
 
       {error ? <ErrorNote>{error.message}</ErrorNote> : null}
 
-      <Panel title="Movimento" description="Acessos e vendas ao longo do período escolhido.">
-        <ActivityChart series={data?.series ?? []} />
-      </Panel>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <Kpi icon={Users} label="Acessos nos links" value={totals ? formatInt(totals.visits) : "—"} sub="Passaram pelos redirecionadores" />
+        <Kpi icon={Eye} label="Visualizações" value={totals ? formatInt(totals.views) : "—"} sub="Páginas de venda abertas" />
+        <Kpi
+          icon={MousePointerClick}
+          label="Cliques em comprar"
+          value={totals ? formatInt(totals.clicks) : "—"}
+          sub={totals ? `${formatPct(totals.clicks, totals.views)} das visualizações` : undefined}
+        />
+        <Kpi
+          icon={ShoppingCart}
+          label="Checkouts iniciados"
+          value={totals ? formatInt(totals.checkouts) : "—"}
+          sub={totals ? `${formatPct(totals.checkouts, totals.clicks)} dos cliques` : undefined}
+        />
+        <Kpi
+          icon={BadgeDollarSign}
+          label="Vendas"
+          value={totals ? formatInt(totals.sales) : "—"}
+          sub={totals ? `${formatPct(totals.sales, totals.views)} de conversão` : undefined}
+          accent="honey"
+        />
+        <Kpi icon={BadgeDollarSign} label="Faturamento" value={totals ? formatUsd(totals.revenueUsd) : "—"} sub="Convertido para dólar" accent="honey" />
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Panel title="Movimento" description="Acessos e vendas ao longo do período escolhido.">
+          <ActivityChart series={data?.series ?? []} />
+        </Panel>
+        <Panel title="Funil de conversão" description="Onde as pessoas desistem no caminho até a compra.">
+          {totals ? <Funnel totals={totals} /> : <div className="clay-inset h-48 animate-pulse" />}
+        </Panel>
+      </div>
 
       <Segmented label="Detalhes" value={tab} options={TABS} onChange={setTab} />
 

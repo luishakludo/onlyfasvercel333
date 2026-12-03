@@ -4,23 +4,27 @@ import { useEffect, useState } from "react"
 import type { AdminConfig } from "@/lib/admin/types"
 import { adminFetcher, useAdminConfig } from "./use-admin-data"
 
-type Part = "pages" | "redirectors"
+export type ControlDraft = Pick<AdminConfig, "pages" | "redirectors">
 
-export function useConfigEditor<K extends Part>(part: K) {
+function pick(config: AdminConfig): ControlDraft {
+  return structuredClone({ pages: config.pages, redirectors: config.redirectors })
+}
+
+export function useConfigEditor() {
   const { data, error, isLoading, mutate } = useAdminConfig()
-  const [draft, setDraft] = useState<AdminConfig[K] | null>(null)
+  const [draft, setDraft] = useState<ControlDraft | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState("")
   const [savedAt, setSavedAt] = useState<number | null>(null)
 
   useEffect(() => {
-    if (data && draft === null) setDraft(structuredClone(data[part]))
-  }, [data, draft, part])
+    if (data && draft === null) setDraft(pick(data))
+  }, [data, draft])
 
-  const dirty = Boolean(data && draft && JSON.stringify(data[part]) !== JSON.stringify(draft))
+  const dirty = Boolean(data && draft && JSON.stringify(pick(data)) !== JSON.stringify(draft))
 
   function discard() {
-    if (data) setDraft(structuredClone(data[part]))
+    if (data) setDraft(pick(data))
     setSaveError("")
   }
 
@@ -33,7 +37,7 @@ export function useConfigEditor<K extends Part>(part: K) {
       const res = await fetch("/api/admin/config", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...latest, [part]: draft }),
+        body: JSON.stringify({ ...latest, ...draft }),
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) {
@@ -41,7 +45,7 @@ export function useConfigEditor<K extends Part>(part: K) {
         return
       }
       await mutate(body as AdminConfig, { revalidate: false })
-      setDraft(structuredClone((body as AdminConfig)[part]))
+      setDraft(pick(body as AdminConfig))
       setSavedAt(Date.now())
     } catch (caught) {
       setSaveError(caught instanceof Error ? caught.message : "Não foi possível salvar.")
@@ -50,5 +54,5 @@ export function useConfigEditor<K extends Part>(part: K) {
     }
   }
 
-  return { config: data, draft, setDraft, dirty, saving, saveError, savedAt, loadError: error, isLoading, save, discard }
+  return { draft, setDraft, dirty, saving, saveError, savedAt, loadError: error, isLoading, save, discard }
 }
