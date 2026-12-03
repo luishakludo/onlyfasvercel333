@@ -268,6 +268,17 @@ select.clay-input {
   background: linear-gradient(180deg, #ecb552 0%, #d9992e 100%);
 }
 
+/* Versão fina para listas e rankings */
+.clay-bar.thin {
+  height: 6px;
+  box-shadow: inset 0 1px 2px rgba(90, 70, 40, 0.18);
+}
+
+.clay-bar.thin > span {
+  min-width: 4px;
+  box-shadow: none;
+}
+
 .clay-dock {
   background: linear-gradient(180deg, rgba(252, 250, 245, 0.96) 0%, rgba(244, 238, 227, 0.96) 100%);
   border: 1px solid rgba(255, 255, 255, 0.8);

@@ -1,11 +1,13 @@
 "use client"
 
+import { useState } from "react"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import type { LucideIcon } from "lucide-react"
+import { ChevronDown, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { MetricsRange, MetricsResponse } from "@/lib/admin/types"
 import { formatDateTime, formatInt, formatMoney, formatPct, countryName } from "./format"
 import { EmptyNote, Segmented } from "./clay"
+import { Flag } from "./flag"
 
 export const RANGE_OPTIONS: { value: MetricsRange; label: string }[] = [
   { value: "today", label: "Hoje" },
@@ -251,23 +253,193 @@ export function Funnel({ totals }: { totals: MetricsResponse["totals"] }) {
   )
 }
 
-export function RecentSales({ sales, inUsd = false }: { sales: MetricsResponse["recentSales"]; inUsd?: boolean }) {
-  if (sales.length === 0) return <EmptyNote>Nenhuma venda registrada neste período.</EmptyNote>
+export type SummaryLead = {
+  icon: LucideIcon
+  tone: Tone
+  label: string
+  value: string | null
+  sub?: string
+}
+
+export type SummaryStat = {
+  icon: LucideIcon
+  label: string
+  value: string | null
+  sub?: string
+}
+
+function LeadItem({ item, single }: { item: SummaryLead; single: boolean }) {
+  const Icon = item.icon
   return (
-    <ul className="flex flex-col gap-2">
-      {sales.map((sale, index) => (
-        <li key={`${sale.t}-${index}`} className="clay-inset flex items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold">{sale.target}</p>
-            <p className="truncate text-sm text-ink/60">
-              {formatDateTime(sale.t)} · {countryName(sale.country)}
-            </p>
-          </div>
-          <p className="shrink-0 font-bold tabular-nums text-jade">
-            {inUsd ? formatMoney(sale.amountUsd, "USD") : formatMoney(sale.amount, sale.currency)}
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex items-center gap-2.5">
+        <span className={cn("clay-chip shrink-0", `clay-chip-${item.tone}`)}>
+          <Icon className={cn("size-[18px]", item.tone === "honey" ? "text-honey" : "text-jade")} aria-hidden="true" />
+        </span>
+        <p className="font-display min-w-0 truncate text-base font-bold">{item.label}</p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        {item.value === null ? (
+          <span className="clay-inset block h-9 w-32 animate-pulse" aria-hidden="true" />
+        ) : (
+          <p
+            className={cn(
+              "font-display truncate leading-none font-bold tabular-nums",
+              single ? "text-[34px] sm:text-4xl" : "text-2xl sm:text-[32px]",
+            )}
+          >
+            {item.value}
           </p>
-        </li>
-      ))}
-    </ul>
+        )}
+        {item.sub ? <p className="truncate text-sm text-ink/55">{item.sub}</p> : null}
+      </div>
+    </div>
+  )
+}
+
+function StatItem({ stat }: { stat: SummaryStat }) {
+  const Icon = stat.icon
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <p className="flex items-center gap-1.5 text-sm text-ink/60">
+        <Icon className="hidden size-3.5 shrink-0 sm:block" aria-hidden="true" />
+        <span className="truncate">{stat.label}</span>
+      </p>
+      {stat.value === null ? (
+        <span className="clay-inset block h-6 w-16 animate-pulse" aria-hidden="true" />
+      ) : (
+        <p className="font-display truncate text-xl leading-tight font-bold tabular-nums">{stat.value}</p>
+      )}
+      {stat.sub ? <p className="truncate text-sm text-ink/50">{stat.sub}</p> : null}
+    </div>
+  )
+}
+
+/**
+ * Resumo em um cartão só: números principais no topo e, abaixo, os
+ * secundários em grade. Substitui uma pilha de cartões soltos.
+ */
+export function SummaryCard({
+  lead,
+  stats,
+  statsClassName = "grid-cols-2",
+}: {
+  lead: SummaryLead[]
+  stats: SummaryStat[]
+  statsClassName?: string
+}) {
+  const single = lead.length === 1
+  return (
+    <section className="clay admin-rise flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+      <div className={cn("grid gap-4", single ? "grid-cols-1" : "grid-cols-2")}>
+        {lead.map((item, index) => (
+          <div key={item.label} className={cn("min-w-0", index > 0 && "border-l border-ink/10 pl-4")}>
+            <LeadItem item={item} single={single} />
+          </div>
+        ))}
+      </div>
+      <div className={cn("grid gap-x-4 gap-y-4 border-t border-ink/10 pt-4", statsClassName)}>
+        {stats.map((stat) => (
+          <StatItem key={stat.label} stat={stat} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** Linha de ranking: marcador à esquerda, nome, valor e uma barra fina de proporção. */
+export function RankRow({
+  lead,
+  title,
+  sub,
+  value,
+  share,
+  tone = "honey",
+}: {
+  lead?: React.ReactNode
+  title: string
+  sub?: string
+  value: string
+  share: number
+  tone?: Tone
+}) {
+  return (
+    <li className="flex flex-col gap-2">
+      <div className="flex items-center gap-3">
+        {lead}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] leading-tight font-semibold">{title}</p>
+          {sub ? <p className="truncate text-sm text-ink/55">{sub}</p> : null}
+        </div>
+        <p className="shrink-0 font-bold tabular-nums text-jade">{value}</p>
+      </div>
+      <div className={cn("clay-bar thin", tone === "honey" && "honey")}>
+        <span style={{ width: `${Math.min(Math.max(share, 0), 100)}%` }} />
+      </div>
+    </li>
+  )
+}
+
+export function RankBadge({ position }: { position: number }) {
+  return (
+    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-ink/5 text-sm font-bold text-ink/60 tabular-nums">
+      {position}
+    </span>
+  )
+}
+
+export type SaleItem = { key: string; title: string; date: string; country: string; amount: string }
+
+/** Lista de vendas compacta, separada por linhas finas. Mostra poucas e abre o resto sob pedido. */
+export function SaleList({ sales, emptyText, initial = 8 }: { sales: SaleItem[]; emptyText: string; initial?: number }) {
+  const [expanded, setExpanded] = useState(false)
+  if (sales.length === 0) return <EmptyNote>{emptyText}</EmptyNote>
+  const visible = expanded ? sales : sales.slice(0, initial)
+  const hidden = sales.length - visible.length
+
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="flex flex-col divide-y divide-ink/10">
+        {visible.map((sale) => (
+          <li key={sale.key} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+            <Flag code={sale.country} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] leading-tight font-semibold">{sale.title}</p>
+              <p className="truncate text-sm text-ink/55">
+                {sale.date}
+                <span className="hidden sm:inline"> · {countryName(sale.country)}</span>
+              </p>
+            </div>
+            <p className="shrink-0 font-bold tabular-nums text-jade">{sale.amount}</p>
+          </li>
+        ))}
+      </ul>
+      {sales.length > initial ? (
+        <button
+          type="button"
+          onClick={() => setExpanded((current) => !current)}
+          aria-expanded={expanded}
+          className="clay-btn-soft flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold"
+        >
+          {expanded ? "Ver menos" : `Ver mais ${hidden}`}
+          <ChevronDown className={cn("size-4 transition-transform", expanded && "rotate-180")} aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+export function RecentSales({ sales, inUsd = false }: { sales: MetricsResponse["recentSales"]; inUsd?: boolean }) {
+  return (
+    <SaleList
+      emptyText="Nenhuma venda registrada neste período."
+      sales={sales.map((sale, index) => ({
+        key: `${sale.t}-${index}`,
+        title: sale.target,
+        date: formatDateTime(sale.t),
+        country: sale.country,
+        amount: inUsd ? formatMoney(sale.amountUsd, "USD") : formatMoney(sale.amount, sale.currency),
+      }))}
+    />
   )
 }
