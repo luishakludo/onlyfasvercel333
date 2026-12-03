@@ -145,7 +145,7 @@ export function Funnel({ totals }: { totals: MetricsResponse["totals"] }) {
   )
 }
 
-export function RecentSales({ sales }: { sales: MetricsResponse["recentSales"] }) {
+export function RecentSales({ sales, inUsd = false }: { sales: MetricsResponse["recentSales"]; inUsd?: boolean }) {
   if (sales.length === 0) return <EmptyNote>Nenhuma venda registrada neste período.</EmptyNote>
   return (
     <ul className="flex flex-col gap-2">
@@ -157,7 +157,7 @@ export function RecentSales({ sales }: { sales: MetricsResponse["recentSales"] }
               {formatDateTime(sale.t)} · {countryName(sale.country)}
             </p>
           </div>
-          <p className="shrink-0 font-bold tabular-nums text-jade">{formatMoney(sale.amount, sale.currency)}</p>
+          <p className="shrink-0 font-bold tabular-nums text-jade">{inUsd ? formatMoney(sale.amountUsd, "USD") : formatMoney(sale.amount, sale.currency)}</p>
         </li>
       ))}
     </ul>

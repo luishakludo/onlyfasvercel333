@@ -43,26 +43,26 @@ export function aggregate(events: AdminEvent[], config: AdminConfig, range: Metr
       { slug: r.slug, name: r.name, path: redirectorPath(r), visits: 0, br: 0, intl: 0, countries: new Map<string, number>() },
     ]),
   )
-  const countries = new Map<string, { acessos: number; vendas: number }>()
-  const series = new Map<string, { acessos: number; vendas: number }>()
+  const countries = new Map<string, { acessos: number; vendas: number; faturamento: number }>()
+  const series = new Map<string, { acessos: number; vendas: number; faturamento: number }>()
 
   if (range === "today") {
-    for (let h = 0; h < 24; h++) series.set(`${String(h).padStart(2, "0")}h`, { acessos: 0, vendas: 0 })
+    for (let h = 0; h < 24; h++) series.set(`${String(h).padStart(2, "0")}h`, { acessos: 0, vendas: 0, faturamento: 0 })
   } else if (range !== "all") {
     const start = new Date(rangeStart(range)!).getTime()
     const days = range === "7d" ? 7 : 30
-    for (let d = 0; d < days; d++) series.set(brDateKey(new Date(start + d * DAY_MS).toISOString()), { acessos: 0, vendas: 0 })
+    for (let d = 0; d < days; d++) series.set(brDateKey(new Date(start + d * DAY_MS).toISOString()), { acessos: 0, vendas: 0, faturamento: 0 })
   }
 
   const recentSales: MetricsResponse["recentSales"] = []
 
   for (const e of filtered) {
     const bucketKey = range === "today" ? `${String(brHour(e.t)).padStart(2, "0")}h` : brDateKey(e.t)
-    const bucket = series.get(bucketKey) ?? { acessos: 0, vendas: 0 }
+    const bucket = series.get(bucketKey) ?? { acessos: 0, vendas: 0, faturamento: 0 }
     series.set(bucketKey, bucket)
 
     const country = e.country || "??"
-    const c = countries.get(country) ?? { acessos: 0, vendas: 0 }
+    const c = countries.get(country) ?? { acessos: 0, vendas: 0, faturamento: 0 }
     countries.set(country, c)
 
     const page = e.kind === "page" ? pageMap.get(e.target) : undefined
@@ -100,7 +100,9 @@ export function aggregate(events: AdminEvent[], config: AdminConfig, range: Metr
         totals.sales++
         totals.revenueUsd += usd
         bucket.vendas++
+        bucket.faturamento += usd
         c.vendas++
+        c.faturamento += usd
         if (page) {
           page.sales++
           page.revenueUsd += usd
@@ -112,6 +114,7 @@ export function aggregate(events: AdminEvent[], config: AdminConfig, range: Metr
           target: e.target,
           offer: e.offer ?? "",
           amount: e.amount ?? 0,
+          amountUsd: usd,
           currency: e.currency ?? "USD",
           country: e.country,
         })

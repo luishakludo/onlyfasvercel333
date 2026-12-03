@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { ChartColumn, LayoutDashboard, LogOut, SlidersHorizontal } from "lucide-react"
+import { ChartColumn, CircleDollarSign, LayoutDashboard, LogOut, SlidersHorizontal } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const NAV = [
@@ -11,6 +11,7 @@ const NAV = [
     items: [
       { href: "/admin", label: "Visão geral", short: "Geral", icon: LayoutDashboard },
       { href: "/admin/metricas", label: "Métricas", short: "Métricas", icon: ChartColumn },
+      { href: "/admin/faturamento", label: "Faturamento", short: "Faturamento", icon: CircleDollarSign },
       { href: "/admin/controle", label: "Controle", short: "Controle", icon: SlidersHorizontal },
     ],
   },

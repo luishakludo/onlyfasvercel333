@@ -81,11 +81,11 @@ export type MetricsResponse = {
     sales: number
     revenueUsd: number
   }
-  series: { label: string; acessos: number; vendas: number }[]
+  series: { label: string; acessos: number; vendas: number; faturamento: number }[]
   pages: PageMetrics[]
   redirectors: RedirectorMetrics[]
-  countries: { country: string; acessos: number; vendas: number }[]
-  recentSales: { t: string; target: string; offer: string; amount: number; currency: string; country: string }[]
+  countries: { country: string; acessos: number; vendas: number; faturamento: number }[]
+  recentSales: { t: string; target: string; offer: string; amount: number; amountUsd: number; currency: string; country: string }[]
 }
 
 export const OFFER_KEYS: OfferKey[] = ["vip", "basic", "exclusive"]
