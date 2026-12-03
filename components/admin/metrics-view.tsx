@@ -1,18 +1,19 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { BadgeDollarSign, Eye, MousePointerClick, RefreshCw, ShoppingCart, Users } from "lucide-react"
+import { BadgeDollarSign, Eye, MousePointerClick, RefreshCw, ShoppingCart, TrendingUp, Undo2, Users } from "lucide-react"
 import { OFFER_LABELS, type MetricsRange, type MetricsResponse } from "@/lib/admin/types"
 import { EmptyNote, ErrorNote, Segmented } from "./clay"
 import { countryName, formatInt, formatPct, formatUsd } from "./format"
 import { ActivityChart, Funnel, Kpi, Panel, RangeTabs, RecentSales } from "./metric-parts"
 import { useAdminConfig, useMetrics } from "./use-admin-data"
 
-type Tab = "pages" | "redirectors" | "countries" | "sales"
+type Tab = "pages" | "redirectors" | "back" | "countries" | "sales"
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "pages", label: "Páginas" },
   { value: "redirectors", label: "Redirecionadores" },
+  { value: "back", label: "Back redirect" },
   { value: "countries", label: "Países" },
   { value: "sales", label: "Vendas" },
 ]
@@ -74,7 +75,7 @@ export function MetricsView() {
 
       {error ? <ErrorNote>{error.message}</ErrorNote> : null}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi icon={Users} label="Acessos nos links" value={totals ? formatInt(totals.visits) : "—"} sub="Passaram pelos redirecionadores" />
         <Kpi icon={Eye} label="Visualizações" value={totals ? formatInt(totals.views) : "—"} sub="Páginas de venda abertas" />
         <Kpi
@@ -97,6 +98,19 @@ export function MetricsView() {
           accent="honey"
         />
         <Kpi icon={BadgeDollarSign} label="Faturamento" value={totals ? formatUsd(totals.revenueUsd) : "—"} sub="Convertido para dólar" accent="honey" />
+        <Kpi
+          icon={Undo2}
+          label="Back redirect"
+          value={totals ? formatInt(totals.backs) : "—"}
+          sub="Pessoas que voltaram e foram redirecionadas"
+        />
+        <Kpi
+          icon={TrendingUp}
+          label="Conversão"
+          value={totals ? formatPct(totals.sales, totals.views) : "—"}
+          sub="Vendas sobre visualizações"
+          accent="honey"
+        />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -113,9 +127,18 @@ export function MetricsView() {
       {!data ? (
         <div className="clay-inset h-40 animate-pulse" />
       ) : tab === "pages" ? (
-        <PagesTab data={data} />
+        <PagesTab
+          data={data}
+          focusedSlug={target.startsWith("page:") ? target.slice(5) : null}
+          onFocus={(slug) => {
+            setTarget(slug ? `page:${slug}` : "all")
+            window.scrollTo({ top: 0, behavior: "smooth" })
+          }}
+        />
       ) : tab === "redirectors" ? (
         <RedirectorsTab data={data} />
+      ) : tab === "back" ? (
+        <BackRedirectTab data={data} />
       ) : tab === "countries" ? (
         <CountriesTab data={data} />
       ) : (
@@ -138,7 +161,15 @@ function Stat({ label, value, strong }: { label: string; value: string; strong?:
   )
 }
 
-function PagesTab({ data }: { data: MetricsResponse }) {
+function PagesTab({
+  data,
+  focusedSlug,
+  onFocus,
+}: {
+  data: MetricsResponse
+  focusedSlug: string | null
+  onFocus: (slug: string | null) => void
+}) {
   if (data.pages.length === 0) return <EmptyNote>Nenhuma página cadastrada.</EmptyNote>
   return (
     <div className="grid gap-4 xl:grid-cols-2">
@@ -147,15 +178,27 @@ function PagesTab({ data }: { data: MetricsResponse }) {
         const topOffer = Math.max(...offers.map(([, count]) => count), 1)
         return (
           <article key={page.slug} className="clay flex min-w-0 flex-col gap-4 p-4 sm:p-5">
-            <header className="min-w-0">
-              <h3 className="font-display truncate text-lg font-bold">{page.name}</h3>
-              <p className="truncate text-sm text-ink/60">{page.path}</p>
+            <header className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-display truncate text-lg font-bold">{page.name}</h3>
+                <p className="truncate text-sm text-ink/60">{page.path}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onFocus(focusedSlug === page.slug ? null : page.slug)}
+                aria-pressed={focusedSlug === page.slug}
+                className="clay-btn-soft shrink-0 px-3 py-2 text-sm font-semibold"
+              >
+                {focusedSlug === page.slug ? "Ver tudo" : "Só esta"}
+              </button>
             </header>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <Stat label="Visualizações" value={formatInt(page.views)} />
               <Stat label="Cliques" value={formatInt(page.clicks)} />
               <Stat label="Taxa de clique" value={formatPct(page.clicks, page.views)} />
               <Stat label="Checkouts" value={formatInt(page.checkouts)} />
+              <Stat label="Back redirect" value={formatInt(page.backs)} />
+              <Stat label="Conversão" value={formatPct(page.sales, page.views)} strong />
               <Stat label="Vendas" value={formatInt(page.sales)} strong />
               <Stat label="Faturamento" value={formatUsd(page.revenueUsd)} strong />
             </div>
@@ -223,6 +266,35 @@ function RedirectorsTab({ data }: { data: MetricsResponse }) {
         </article>
       ))}
     </div>
+  )
+}
+
+function BackRedirectTab({ data }: { data: MetricsResponse }) {
+  const top = Math.max(...data.backRedirects.map((item) => item.count), 1)
+  return (
+    <Panel
+      title="Back redirect"
+      description="Quantas pessoas tentaram voltar e foram redirecionadas, por página de origem."
+      action={<p className="font-display text-2xl font-bold tabular-nums">{formatInt(data.totals.backs)}</p>}
+    >
+      {data.backRedirects.length === 0 ? (
+        <EmptyNote>Ninguém caiu no back redirect neste período.</EmptyNote>
+      ) : (
+        <ul className="flex flex-col gap-4">
+          {data.backRedirects.map((item) => (
+            <li key={item.target} className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="min-w-0 truncate font-semibold">/{item.target === "home" ? "" : item.target}</span>
+                <strong className="shrink-0 tabular-nums">{formatInt(item.count)}</strong>
+              </div>
+              <div className="clay-bar">
+                <span style={{ width: `${(item.count / top) * 100}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   )
 }
 

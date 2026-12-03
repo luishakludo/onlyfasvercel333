@@ -38,12 +38,13 @@ const emptyBucket = () => ({ acessos: 0, vendas: 0, faturamento: 0, shark: 0 })
 export function aggregate(events: AdminEvent[], config: AdminConfig, range: MetricsRange, target: string): MetricsResponse {
   const filtered = target === "all" ? events : events.filter((e) => `${e.kind}:${e.target}` === target)
 
-  const totals = { visits: 0, views: 0, clicks: 0, checkouts: 0, sales: 0, revenueUsd: 0, sharkSales: 0, sharkRevenueBrl: 0 }
+  const totals = { visits: 0, views: 0, clicks: 0, checkouts: 0, backs: 0, sales: 0, revenueUsd: 0, sharkSales: 0, sharkRevenueBrl: 0 }
+  const backMap = new Map<string, number>()
   const recentShark: MetricsResponse["recentShark"] = []
   const pageMap = new Map(
     config.pages.map((p) => [
       p.slug,
-      { slug: p.slug, name: p.name, path: pagePath(p), views: 0, clicks: 0, checkouts: 0, sales: 0, revenueUsd: 0, offers: {} as Record<string, number> },
+      { slug: p.slug, name: p.name, path: pagePath(p), views: 0, clicks: 0, checkouts: 0, sales: 0, revenueUsd: 0, backs: 0, offers: {} as Record<string, number> },
     ]),
   )
   const redirMap = new Map(
@@ -114,6 +115,11 @@ export function aggregate(events: AdminEvent[], config: AdminConfig, range: Metr
         totals.checkouts++
         if (page) page.checkouts++
         break
+      case "back":
+        totals.backs++
+        backMap.set(e.target, (backMap.get(e.target) ?? 0) + 1)
+        if (page) page.backs++
+        break
       case "sale": {
         const usd = toUsd(e.amount, e.currency)
         totals.sales++
@@ -148,6 +154,10 @@ export function aggregate(events: AdminEvent[], config: AdminConfig, range: Metr
     series: [...series.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([label, v]) => ({ label: range === "today" ? label : label.slice(8, 10) + "/" + label.slice(5, 7), ...v })),
+    backRedirects: [...backMap.entries()]
+      .map(([target, count]) => ({ target, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 15),
     pages: [...pageMap.values()].sort((a, b) => b.revenueUsd - a.revenueUsd || b.views - a.views),
     redirectors: [...redirMap.values()]
       .map(({ countries: cs, ...rest }) => ({

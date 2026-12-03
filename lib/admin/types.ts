@@ -33,7 +33,7 @@ export type AdminConfig = {
   redirectors: Redirector[]
 }
 
-export type EventType = "visit" | "view" | "click" | "checkout" | "sale"
+export type EventType = "visit" | "view" | "click" | "checkout" | "sale" | "back"
 
 export type AdminEvent = {
   t: string
@@ -59,6 +59,7 @@ export type PageMetrics = {
   checkouts: number
   sales: number
   revenueUsd: number
+  backs: number
   offers: Record<string, number>
 }
 
@@ -79,6 +80,7 @@ export type MetricsResponse = {
     views: number
     clicks: number
     checkouts: number
+    backs: number
     sales: number
     revenueUsd: number
     sharkSales: number
@@ -86,6 +88,7 @@ export type MetricsResponse = {
   }
   series: { label: string; acessos: number; vendas: number; faturamento: number; shark: number }[]
   recentShark: { t: string; plan: string; amount: number; currency: string }[]
+  backRedirects: { target: string; count: number }[]
   pages: PageMetrics[]
   redirectors: RedirectorMetrics[]
   countries: { country: string; acessos: number; vendas: number; faturamento: number }[]
