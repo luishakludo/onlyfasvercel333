@@ -1,14 +1,15 @@
 "use client"
 
-import { MessageCircle, Search, Smartphone, Star } from "lucide-react"
+import { MessageCircle, Smartphone, Star, UserRound } from "lucide-react"
 
-export type HomeTab = "feed" | "trending" | "chat" | "search"
+// "search" não aparece na barra; a busca abre pelo ícone de explorar no cabeçalho.
+export type HomeTab = "feed" | "trending" | "chat" | "search" | "account"
 
 const TABS: { value: HomeTab; label: string; icon: typeof Star }[] = [
   { value: "feed", label: "Feed", icon: Smartphone },
   { value: "trending", label: "Em alta", icon: Star },
   { value: "chat", label: "Chat", icon: MessageCircle },
-  { value: "search", label: "Busca", icon: Search },
+  { value: "account", label: "Conta", icon: UserRound },
 ]
 
 type BottomNavProps = {

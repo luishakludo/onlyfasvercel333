@@ -3,6 +3,7 @@
 import { useState } from "react"
 import type { Creator } from "@/lib/home/catalog"
 import { getUserRole, useHomeUser, type HomeRole } from "@/lib/home/use-home-user"
+import { AccountView } from "@/components/home/account-view"
 import { AuthDialog, type AuthMode } from "@/components/home/auth-dialog"
 import { BottomNav, type HomeTab } from "@/components/home/bottom-nav"
 import { ChatView } from "@/components/home/chat-view"
@@ -60,6 +61,7 @@ export function HomeShell() {
         user={user}
         ready={ready}
         onExplore={exploreCreators}
+        onOpenAccount={() => changeTab("account")}
         onLogin={() => openAuth("login")}
         onSignup={() => openAuth("signup")}
       />
@@ -91,6 +93,14 @@ export function HomeShell() {
             onQueryChange={setQuery}
             onToggleLike={toggleLike}
             onOpenCreator={openCreator}
+          />
+        )}
+        {tab === "account" && (
+          <AccountView
+            user={user}
+            ready={ready}
+            onLogin={() => openAuth("login")}
+            onSignup={() => openAuth("signup")}
           />
         )}
       </main>

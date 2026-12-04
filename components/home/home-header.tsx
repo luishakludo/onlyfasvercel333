@@ -1,6 +1,6 @@
 "use client"
 
-import { Compass, LogOut, Sparkles } from "lucide-react"
+import { Compass, LogOut, Sparkles, UserRound } from "lucide-react"
 import type { User } from "@supabase/supabase-js"
 import { getSupabaseClient } from "@/lib/supabase/client"
 import { getInitials, getUserName, getUserRole } from "@/lib/home/use-home-user"
@@ -17,11 +17,12 @@ type HomeHeaderProps = {
   user: User | null
   ready: boolean
   onExplore: () => void
+  onOpenAccount: () => void
   onLogin: () => void
   onSignup: () => void
 }
 
-export function HomeHeader({ user, ready, onExplore, onLogin, onSignup }: HomeHeaderProps) {
+export function HomeHeader({ user, ready, onExplore, onOpenAccount, onLogin, onSignup }: HomeHeaderProps) {
   const name = getUserName(user)
   const role = getUserRole(user)
 
@@ -67,6 +68,10 @@ export function HomeHeader({ user, ready, onExplore, onLogin, onSignup }: HomeHe
                   </div>
                 )}
                 <DropdownMenuSeparator />
+                <DropdownMenuItem className="cursor-pointer rounded-xl" onSelect={onOpenAccount}>
+                  <UserRound className="size-4" aria-hidden="true" />
+                  Minha conta
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   className="cursor-pointer rounded-xl"
                   onSelect={() => {

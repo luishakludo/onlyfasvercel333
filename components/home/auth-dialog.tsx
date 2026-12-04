@@ -41,6 +41,9 @@ function translateError(message: string) {
   if (text.includes("email not confirmed")) return "Confirme seu e-mail antes de entrar. Procure a mensagem na sua caixa de entrada."
   if (text.includes("already registered")) return "Este e-mail já tem conta. Entre com sua senha."
   if (text.includes("rate limit") || text.includes("too many")) return "Muitas tentativas. Aguarde um instante e tente de novo."
+  if (text.includes("is invalid") || text.includes("email_address_invalid")) return "Esse e-mail não foi aceito. Use um e-mail real."
+  if (text.includes("password") && (text.includes("weak") || text.includes("least"))) return "Senha muito fraca. Use pelo menos 8 caracteres."
+  if (text.includes("signups not allowed") || text.includes("signup is disabled")) return "Os cadastros estão desativados no momento."
   return "Não foi possível concluir agora. Tente novamente."
 }
 
