@@ -10,7 +10,7 @@ export type PrivAssets = {
 
 const BLOB = "https://hebbkx1anhila5yf.public.blob.vercel-storage.com"
 
-const en5: PrivAssets = {
+const en9: PrivAssets = {
   coverImage: `${BLOB}/photo_5102618888402308435_x-Sq51aO1dOYuIzmY0680vX5ENAyztcC.jpg`,
   profileImage: `${BLOB}/photo_5102618888402308436_x-MuUfzG592DTKQ2TvH1U0kvsadd0F3b.jpg`,
   vipDownsellImage: `${BLOB}/photo_5102692130479607016_y-TOJt6Qs82vuor2nqVUaOltvOGiMWBF.jpg`,
@@ -20,6 +20,12 @@ const en5: PrivAssets = {
     basic: "/images/basic-package.png",
     exclusive: `${BLOB}/image%20%2810%29-Eh0BjwUidyxWt7bT3KyMIJUwUYMMu3.png`,
   },
+}
+
+const en5: PrivAssets = {
+  ...en9,
+  coverImage: "/images/priv-en5-cover.jpg",
+  profileImage: "/images/priv-en5-profile.jpg",
 }
 
 const en6: PrivAssets = {
@@ -38,5 +44,5 @@ export const TEMPLATES: Record<TemplateId, { label: string; assets: PrivAssets }
   "priv-en5": { label: "Visual do priv-en5", assets: en5 },
   "priv-en6": { label: "Visual do priv-en6", assets: en6 },
   "priv-en8": { label: "Visual do priv-en8", assets: en6 },
-  "priv-en9": { label: "Visual do priv-en9", assets: en5 },
+  "priv-en9": { label: "Visual do priv-en9", assets: en9 },
 }
