@@ -77,7 +77,7 @@ export async function getSalesPage(slug: string) {
   return config.pages.find((p) => p.slug === slug) ?? null
 }
 
-export async function recordEvent(event: Omit<AdminEvent, "t"> & { t?: string }, uniqueId?: string) {
+export async function recordEvent(event: Omit<AdminEvent, "t"> & { t?: string }, uniqueId?: string): Promise<boolean> {
   const t = event.t ?? new Date().toISOString()
   const id = uniqueId ?? crypto.randomUUID().slice(0, 12)
   const key = `${EVENT_PREFIX}${t}:${event.type}:${id}`
@@ -86,8 +86,10 @@ export async function recordEvent(event: Omit<AdminEvent, "t"> & { t?: string },
       .from("settings")
       .upsert({ key, value: JSON.stringify({ ...event, t }) }, { onConflict: "key", ignoreDuplicates: true })
     if (error) throw error
+    return true
   } catch (error) {
     console.error("[admin] event save failed", error instanceof Error ? error.message : "unknown")
+    return false
   }
 }
 

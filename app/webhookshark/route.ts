@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   const paidAt = validDate(transaction.paid_at) ?? validDate(transaction.created_at) ?? new Date().toISOString()
 
   // The transaction id makes retries idempotent: the same sale is never counted twice.
-  await recordEvent(
+  const saved = await recordEvent(
     {
       t: paidAt,
       type: "sale",
@@ -72,6 +72,9 @@ export async function POST(request: Request) {
     },
     `shark-${transaction.id}`.slice(0, 80),
   )
+
+  // A non-2xx response makes the gateway retry, so a failed database write never loses the sale.
+  if (!saved) return NextResponse.json({ ok: false, error: "save failed" }, { status: 500 })
 
   return NextResponse.json({ ok: true })
 }
