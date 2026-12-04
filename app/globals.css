@@ -463,3 +463,12 @@ button.skeu-tab[data-state="active"],
   --color-jade: #2f7d69;
   --color-honey: #d9992e;
 }
+
+/* Paleta da plataforma /home (aditivo, não afeta o resto do site) */
+@theme inline {
+  --color-home-bg: #f8f5f0;
+  --color-home-surface: #ffffff;
+  --color-home-ink: #1c1b19;
+  --color-home-muted: #716b62;
+  --color-home-accent: #f07a1f;
+}
