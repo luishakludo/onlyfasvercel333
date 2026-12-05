@@ -96,6 +96,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutOffer | null>(null)
   const [showDownsell, setShowDownsell] = useState<Downsell | false>(false)
+  const downsellsEnabled = slug !== "page"
 
   const t = translations[locale]
   const ui = localizedUi[locale]
@@ -103,6 +104,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
 
   useEffect(() => {
     const handleExitIntent = (event: MouseEvent) => {
+      if (!downsellsEnabled) return
       if (event.clientY <= 0 && !exitOfferShown.current && !selectedOffer && !checkoutTarget && !showDownsell) {
         exitOfferShown.current = true
         setShowDownsell("exit")
@@ -110,7 +112,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
     }
     document.addEventListener("mouseout", handleExitIntent)
     return () => document.removeEventListener("mouseout", handleExitIntent)
-  }, [selectedOffer, checkoutTarget, showDownsell])
+  }, [selectedOffer, checkoutTarget, showDownsell, downsellsEnabled])
 
   const viewTracked = useRef(false)
   useEffect(() => {
@@ -169,6 +171,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const closeCheckout = () => {
     const closedId = checkoutTarget?.id
     setCheckoutTarget(null)
+    if (!downsellsEnabled) return
     setShowDownsell(closedId === "priv-vip" ? "vip" : closedId === "priv-basic" ? "basic" : closedId === "priv-exclusive" ? "exclusive" : false)
   }
 
