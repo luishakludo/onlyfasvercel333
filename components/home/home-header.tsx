@@ -1,6 +1,7 @@
 "use client"
 
-import { getInitials, type Account } from "@/lib/home/session"
+import { DefaultAvatar } from "@/components/home/default-avatar"
+import type { Account } from "@/lib/home/session"
 
 type HomeHeaderProps = {
   account: Account | null
@@ -26,9 +27,7 @@ export function HomeHeader({ account, ready, onOpenAccount, onLogin, onSignup }:
               className="clay-key flex h-11 max-w-40 items-center gap-2 pr-4 pl-1.5 text-sm font-semibold"
               aria-label={`Abrir conta de @${account.username}`}
             >
-              <span className="clay-orange grid size-8 shrink-0 place-items-center text-xs font-extrabold">
-                {getInitials(account.username)}
-              </span>
+              <DefaultAvatar className="size-8" />
               <span className="truncate">@{account.username}</span>
             </button>
           )}

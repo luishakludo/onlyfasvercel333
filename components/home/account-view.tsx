@@ -1,9 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { CheckCircle2, Clock, Loader2, LogOut, Mail, ShoppingBag, UserRound, XCircle } from "lucide-react"
+import { CheckCircle2, ChevronRight, Clock, Loader2, LogOut, Mail, XCircle } from "lucide-react"
 import {
-  getInitials,
   saveEmail,
   emailSchema,
   signOut,
@@ -12,7 +11,24 @@ import {
   type Purchase,
 } from "@/lib/home/session"
 import { PurchaseDialog } from "@/components/home/purchase-dialog"
+import { DefaultAvatar } from "@/components/home/default-avatar"
 import { cn } from "@/lib/utils"
+
+const SAMPLE_PURCHASE: Purchase = {
+  id: "a1b2c3d4-0000-0000-0000-000000000000",
+  amount: 29.9,
+  status: "paid",
+  method: "card",
+  gateway: null,
+  planName: "Álbum VIP completo",
+  items: [],
+  transactionId: "EXEMPLO-4821",
+  createdAt: "2026-05-11T14:32:00.000Z",
+  paidAt: "2026-05-11T14:33:00.000Z",
+  creatorName: "Marina Alves",
+  creatorHandle: "marinaalves",
+  creatorAvatar: "/images/home/creator-marina.png",
+}
 
 type AccountViewProps = {
   account: Account | null
@@ -82,8 +98,8 @@ export function AccountView({ account, token, ready, onLogin, onSignup, onRefres
           Conta
         </h1>
         <div className="clay-panel flex flex-col items-center gap-4 px-6 py-10 text-center">
-          <span className="clay-well grid size-16 place-items-center rounded-full text-home-accent">
-            <UserRound className="size-8" aria-hidden="true" />
+          <span className="clay-well rounded-full p-1.5">
+            <DefaultAvatar className="size-24" />
           </span>
           <div className="flex flex-col gap-1">
             <h2 className="font-display text-xl font-bold">Sua conta In Priv</h2>
@@ -127,48 +143,66 @@ export function AccountView({ account, token, ready, onLogin, onSignup, onRefres
         )}
 
         {!isLoading && !error && list.length === 0 && (
-          <div className="flex items-center gap-4 rounded-[1.5rem] border border-dashed border-home-accent/30 bg-home-surface/50 px-5 py-6">
-            <span className="clay-well grid size-12 shrink-0 place-items-center rounded-full text-home-accent">
-              <ShoppingBag className="size-6" aria-hidden="true" />
-            </span>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <h3 className="font-display text-lg leading-tight font-bold">Nenhuma compra por aqui</h3>
-              <p className="text-[15px] leading-relaxed text-pretty text-home-muted">
-                Quando você adquirir um conteúdo ou assinatura, ele aparece aqui.
-              </p>
-            </div>
-          </div>
+          <p className="px-1 text-sm text-home-muted">
+            Você ainda não tem compras. Veja como elas aparecem aqui:
+          </p>
         )}
 
         <ul className="flex flex-col gap-3">
           {list.map((purchase) => (
             <li key={purchase.id}>
-              <button
-                type="button"
-                onClick={() => setSelected(purchase)}
-                className="clay-panel home-lift flex w-full items-center gap-3 p-4 text-left active:translate-y-px"
-                aria-label={`Ver detalhes de ${purchase.planName}`}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-display text-lg leading-tight font-bold">
-                    {purchase.planName}
-                  </span>
-                  <span className="block truncate text-sm text-home-muted">
-                    {purchase.creatorName ?? "In Priv"} · {formatDate(purchase.createdAt)}
-                  </span>
-                </span>
-                <span className="flex shrink-0 flex-col items-end gap-1.5">
-                  <StatusPill status={purchase.status} />
-                  <span className="text-sm font-semibold text-home-accent-deep">Ver detalhes</span>
-                </span>
-              </button>
+              <PurchaseRow purchase={purchase} onOpen={setSelected} />
             </li>
           ))}
+          {!isLoading && !error && list.length === 0 && (
+            <li>
+              <PurchaseRow purchase={SAMPLE_PURCHASE} onOpen={setSelected} example />
+            </li>
+          )}
         </ul>
       </section>
 
       {selected && <PurchaseDialog purchase={selected} onClose={() => setSelected(null)} />}
     </div>
+  )
+}
+
+type PurchaseRowProps = {
+  purchase: Purchase
+  onOpen: (purchase: Purchase) => void
+  example?: boolean
+}
+
+function PurchaseRow({ purchase, onOpen, example = false }: PurchaseRowProps) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(purchase)}
+      className="clay-panel home-lift flex w-full items-center gap-3 p-3 text-left active:translate-y-px"
+      aria-label={`Ver detalhes de ${purchase.planName}`}
+    >
+      <span className="clay-well shrink-0 rounded-full p-1">
+        {purchase.creatorAvatar ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={purchase.creatorAvatar} alt="" className="size-12 rounded-full object-cover" />
+        ) : (
+          <DefaultAvatar className="size-12" />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-display text-base leading-tight font-bold">{purchase.planName}</span>
+        <span className="block truncate text-sm text-home-muted">
+          {purchase.creatorName ?? "In Priv"} · {formatDate(purchase.createdAt)}
+        </span>
+        <span className="mt-1.5 flex items-center gap-2">
+          <StatusPill status={purchase.status} />
+          {example && (
+            <span className="clay-well shrink-0 px-2 py-0.5 text-xs font-bold text-home-accent-deep">Exemplo</span>
+          )}
+        </span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-home-muted" aria-hidden="true" />
+    </button>
   )
 }
 
@@ -196,8 +230,8 @@ function ProfilePanel({ account, onRefresh }: { account: Account; onRefresh: () 
   return (
     <section aria-labelledby="profile-title" className="clay-panel flex flex-col gap-5 p-5">
       <div className="flex items-center gap-4">
-        <span className="clay-orange grid size-16 shrink-0 place-items-center font-display text-xl font-extrabold">
-          {getInitials(account.username)}
+        <span className="clay-well shrink-0 rounded-full p-1">
+          <DefaultAvatar className="size-16" />
         </span>
         <div className="min-w-0 flex-1">
           <h1 id="profile-title" className="truncate font-display text-2xl leading-tight font-extrabold">

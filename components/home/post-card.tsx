@@ -1,6 +1,10 @@
+"use client"
+
+import { useState } from "react"
 import Image from "next/image"
-import { BadgeCheck, Heart, MessageCircle } from "lucide-react"
-import { formatPrice, type Creator, type Post } from "@/lib/home/catalog"
+import { Bookmark, Ellipsis, Heart } from "lucide-react"
+import type { Creator, Post } from "@/lib/home/catalog"
+import { VerifiedBadge } from "@/components/home/verified-badge"
 import { cn } from "@/lib/utils"
 
 type PostCardProps = {
@@ -11,9 +15,11 @@ type PostCardProps = {
 }
 
 export function PostCard({ post, creator, liked, onToggleLike }: PostCardProps) {
+  const [saved, setSaved] = useState(false)
+
   return (
     <article className="clay-panel home-lift flex flex-col gap-4 p-4">
-      <header className="flex items-center gap-3">
+      <header className="flex items-start gap-3">
         <span className="clay-well shrink-0 rounded-full p-1">
           <Image
             src={creator.avatar || "/placeholder.svg"}
@@ -23,14 +29,22 @@ export function PostCard({ post, creator, liked, onToggleLike }: PostCardProps) 
             className="size-12 rounded-full object-cover"
           />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 pt-0.5">
           <p className="flex items-center gap-1.5 font-display text-lg leading-tight font-bold">
             <span className="truncate">{creator.name}</span>
-            <BadgeCheck className="size-5 shrink-0 text-home-accent" aria-label="Criador verificado" />
+            <VerifiedBadge />
           </p>
-          <p className="truncate text-sm text-home-muted">@{creator.handle}</p>
+          <p className="truncate text-sm text-home-muted">
+            @{creator.handle} · {post.date}
+          </p>
         </div>
-        <time className="clay-well shrink-0 px-3 py-1 text-sm font-medium text-home-muted">{post.date}</time>
+        <button
+          type="button"
+          aria-label="Mais opções do post"
+          className="grid size-8 shrink-0 place-items-center rounded-full text-home-muted hover:bg-home-bg/70"
+        >
+          <Ellipsis className="size-5" aria-hidden="true" />
+        </button>
       </header>
 
       <p className="text-[15px] leading-relaxed text-pretty">{post.text}</p>
@@ -45,28 +59,26 @@ export function PostCard({ post, creator, liked, onToggleLike }: PostCardProps) 
         />
       </div>
 
-      <footer className="flex flex-wrap items-center gap-2">
+      <footer className="flex items-center justify-between px-1">
         <button
           type="button"
           onClick={() => onToggleLike(post.id)}
           aria-pressed={liked}
           aria-label={liked ? "Remover curtida" : "Curtir post"}
-          className="clay-key flex h-11 items-center gap-2 px-4 text-sm font-semibold"
+          className="flex h-10 items-center gap-2 text-sm font-semibold"
         >
-          <Heart
-            className={cn("size-5", liked && "fill-home-accent text-home-accent")}
-            aria-hidden="true"
-          />
+          <Heart className={cn("size-6", liked && "fill-home-accent text-home-accent")} aria-hidden="true" />
           {post.likes + (liked ? 1 : 0)}
         </button>
-        <span className="clay-key flex h-11 items-center gap-2 px-4 text-sm font-semibold">
-          <MessageCircle className="size-5" aria-hidden="true" />
-          <span className="sr-only">Comentários:</span>
-          {post.comments}
-        </span>
-        <span className="clay-well ml-auto px-3 py-2 text-sm font-semibold text-home-accent-deep">
-          {formatPrice(creator.price)}/mês
-        </span>
+        <button
+          type="button"
+          onClick={() => setSaved((value) => !value)}
+          aria-pressed={saved}
+          aria-label={saved ? "Remover dos salvos" : "Salvar post"}
+          className="grid size-10 place-items-center"
+        >
+          <Bookmark className={cn("size-6", saved && "fill-home-ink")} aria-hidden="true" />
+        </button>
       </footer>
     </article>
   )

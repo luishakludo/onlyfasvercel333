@@ -1,4 +1,4 @@
-import { MessageCircle } from "lucide-react"
+import Image from "next/image"
 
 type ChatViewProps = {
   loggedIn: boolean
@@ -13,9 +13,13 @@ export function ChatView({ loggedIn, onLogin, onSignup }: ChatViewProps) {
         Chat
       </h1>
       <div className="clay-panel flex flex-col items-center gap-4 px-6 py-10 text-center">
-        <span className="clay-well grid size-16 place-items-center rounded-full text-home-accent">
-          <MessageCircle className="size-8" aria-hidden="true" />
-        </span>
+        <Image
+          src="/images/home/empty-chat.png"
+          alt=""
+          width={112}
+          height={112}
+          className="size-28 rounded-full object-cover"
+        />
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-xl font-bold">
             {loggedIn ? "Nenhuma conversa ainda" : "Entre para conversar"}
