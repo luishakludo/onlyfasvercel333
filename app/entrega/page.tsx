@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { after } from "next/server"
+import { PaymentStatus } from "@/components/entrega/payment-status"
 import { getStripe } from "@/lib/stripe/server"
 import { getSalesPage, recordSaleFromIntent, recordSaleFromSession } from "@/lib/admin/store"
 
@@ -47,6 +48,7 @@ export default async function EntregaPage({
 }) {
   const { product, session_id: sessionId, payment_intent: paymentIntentId } = await searchParams
   let accessUrl: string | undefined
+  let failed = false
   const page = product ? await getSalesPage(product).catch(() => null) : null
   const linkFor = (offerId: string) =>
     page
@@ -61,6 +63,8 @@ export default async function EntregaPage({
         if (intent.status === "succeeded" && intent.metadata?.deliveryProduct === product && offerId) {
           accessUrl = linkFor(offerId)
           after(() => recordSaleFromIntent(intent).catch(() => {}))
+        } else if (intent.status === "canceled" || intent.status === "requires_payment_method") {
+          failed = true
         }
       } else if (sessionId) {
         const session = await getStripe().checkout.sessions.retrieve(sessionId)
@@ -69,6 +73,8 @@ export default async function EntregaPage({
         if (session.mode === "payment" && session.payment_status === "paid" && deliveryProduct === product && offerId) {
           accessUrl = linkFor(offerId)
           after(() => recordSaleFromSession(session).catch(() => {}))
+        } else if (session.status === "expired") {
+          failed = true
         }
       }
     } catch (error) {
@@ -76,10 +82,16 @@ export default async function EntregaPage({
     }
   }
 
+  if (!accessUrl) {
+    const hasPaymentReference = Boolean(paymentIntentId || sessionId)
+    const mode = failed ? "failed" : hasPaymentReference ? "waiting" : "missing"
+    return <PaymentStatus mode={mode} />
+  }
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#0b0d0f] px-5 py-12 text-white">
       <section className="w-full max-w-lg rounded-[2rem] border border-white/10 bg-[#15181c] p-7 text-center shadow-2xl shadow-black/30 sm:p-10">
-        {accessUrl ? (
+        {accessUrl && (
           <>
             <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10 text-3xl text-emerald-300" aria-hidden="true">
               ✓
@@ -103,18 +115,6 @@ export default async function EntregaPage({
             </a>
             <p className="mt-5 text-xs leading-5 text-white/40">
               Se o botão não abrir, toque nele novamente para continuar no Telegram.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.24em] text-amber-300">
-              Aguardando confirmação
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Não foi possível confirmar o pagamento
-            </h1>
-            <p className="mx-auto mt-4 max-w-md text-base leading-7 text-white/65">
-              O acesso só é liberado depois que a Stripe confirma o pagamento. Se você já pagou, aguarde alguns instantes e atualize esta página.
             </p>
           </>
         )}
