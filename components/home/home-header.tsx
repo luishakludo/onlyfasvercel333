@@ -1,105 +1,58 @@
 "use client"
 
-import { Compass, LogOut, Sparkles, UserRound } from "lucide-react"
-import type { User } from "@supabase/supabase-js"
-import { getSupabaseClient } from "@/lib/supabase/client"
-import { getInitials, getUserName, getUserRole } from "@/lib/home/use-home-user"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { Lock } from "lucide-react"
+import { getInitials, type Account } from "@/lib/home/session"
 
 type HomeHeaderProps = {
-  user: User | null
+  account: Account | null
   ready: boolean
-  onExplore: () => void
   onOpenAccount: () => void
   onLogin: () => void
   onSignup: () => void
 }
 
-export function HomeHeader({ user, ready, onExplore, onOpenAccount, onLogin, onSignup }: HomeHeaderProps) {
-  const name = getUserName(user)
-  const role = getUserRole(user)
-
+export function HomeHeader({ account, ready, onOpenAccount, onLogin, onSignup }: HomeHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-home-ink/10 bg-home-bg/95 backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-xl items-center justify-between px-4">
-        <span className="text-[1.75rem] font-extrabold leading-none tracking-tight">
-          privacy<span className="text-home-accent">.</span>
-        </span>
-
+    <header className="sticky top-0 z-30 px-4 pt-3">
+      <div className="clay-panel mx-auto flex max-w-xl items-center justify-between gap-2 rounded-[1.75rem] px-3 py-2.5">
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onExplore}
-            aria-label="Explorar criadores"
-            className="grid size-11 place-items-center rounded-full border-2 border-home-ink text-home-ink"
-          >
-            <Compass className="size-5" aria-hidden="true" />
-          </button>
+          <span className="clay-orange grid size-10 place-items-center rounded-[0.9rem]">
+            <Lock className="size-5" strokeWidth={2.5} aria-hidden="true" />
+          </span>
+          <span className="font-display text-xl font-extrabold tracking-tight">In Priv</span>
+        </div>
 
-          {!ready ? (
-            <div className="size-11 rounded-full bg-home-ink/10" aria-hidden="true" />
-          ) : user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Menu da conta"
-                  className="grid size-11 place-items-center rounded-full border border-home-ink/15 bg-home-surface text-sm font-bold text-home-accent"
-                >
-                  {getInitials(name)}
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60 rounded-2xl border-0 bg-home-surface p-2 text-home-ink">
-                <DropdownMenuLabel className="flex flex-col gap-0.5">
-                  <span className="text-sm font-bold">{name}</span>
-                  <span className="truncate text-xs font-normal text-home-muted">{user.email}</span>
-                </DropdownMenuLabel>
-                {role === "creator" && (
-                  <div className="mx-2 mb-1 flex items-center gap-1.5 text-xs font-semibold text-home-accent">
-                    <Sparkles className="size-3.5" aria-hidden="true" />
-                    Conta de criador(a)
-                  </div>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="cursor-pointer rounded-xl" onSelect={onOpenAccount}>
-                  <UserRound className="size-4" aria-hidden="true" />
-                  Minha conta
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="cursor-pointer rounded-xl"
-                  onSelect={() => {
-                    void getSupabaseClient().auth.signOut()
-                  }}
-                >
-                  <LogOut className="size-4" aria-hidden="true" />
-                  Sair
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <div className="flex items-center gap-2">
+        <div className="flex min-h-11 items-center gap-2">
+          {ready && account && (
+            <button
+              type="button"
+              onClick={onOpenAccount}
+              className="clay-key flex h-11 max-w-40 items-center gap-2 pr-4 pl-1.5 text-sm font-semibold"
+              aria-label={`Abrir conta de @${account.username}`}
+            >
+              <span className="clay-orange grid size-8 shrink-0 place-items-center text-xs font-extrabold">
+                {getInitials(account.username)}
+              </span>
+              <span className="truncate">@{account.username}</span>
+            </button>
+          )}
+          {ready && !account && (
+            <>
               <button
                 type="button"
                 onClick={onLogin}
-                className="h-11 rounded-full px-3 text-sm font-semibold text-home-ink"
+                className="clay-key h-11 px-4 text-sm font-semibold whitespace-nowrap"
               >
                 Entrar
               </button>
               <button
                 type="button"
                 onClick={onSignup}
-                className="h-11 rounded-full bg-home-accent px-4 text-sm font-bold text-home-surface"
+                className="clay-orange h-11 px-4 text-sm font-bold whitespace-nowrap"
               >
                 Criar conta
               </button>
-            </div>
+            </>
           )}
         </div>
       </div>

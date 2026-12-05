@@ -466,9 +466,112 @@ button.skeu-tab[data-state="active"],
 
 /* Paleta da plataforma /home (aditivo, não afeta o resto do site) */
 @theme inline {
-  --color-home-bg: #f8f5f0;
-  --color-home-surface: #ffffff;
-  --color-home-ink: #1c1b19;
-  --color-home-muted: #716b62;
-  --color-home-accent: #f07a1f;
+  --color-home-bg: #e9e5df;
+  --color-home-surface: #f7f4ef;
+  --color-home-ink: #1f1b16;
+  --color-home-muted: #70685d;
+  --color-home-accent: #f26a1b;
+  --color-home-accent-deep: #b84305;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-panel: var(--font-dmsans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Superfícies da /home: claymorphism e skeuomorphism com sombras em camadas */
+@layer components {
+  .home-canvas {
+    background:
+      radial-gradient(120% 55% at 50% -8%, #f6f2ec 0%, rgba(246, 242, 236, 0) 70%),
+      linear-gradient(180deg, #e9e5df 0%, #e4dfd8 100%);
+    background-attachment: fixed;
+  }
+
+  .clay-panel {
+    background: linear-gradient(180deg, #fffdf9 0%, #f6f2ec 100%);
+    border-radius: 1.75rem;
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -3px 6px rgba(112, 92, 66, 0.1),
+      0 0 0 1px rgba(80, 60, 35, 0.06),
+      0 1px 1px rgba(60, 40, 20, 0.08),
+      0 2px 2px rgba(60, 40, 20, 0.07),
+      0 4px 4px rgba(60, 40, 20, 0.06),
+      0 8px 8px rgba(60, 40, 20, 0.05),
+      0 16px 16px rgba(60, 40, 20, 0.04),
+      0 32px 40px rgba(60, 40, 20, 0.05);
+  }
+
+  .clay-well {
+    background: linear-gradient(180deg, #e2dcd2 0%, #ece7df 100%);
+    border-radius: 1.125rem;
+    box-shadow:
+      inset 0 3px 6px rgba(70, 50, 25, 0.22),
+      inset 0 1px 2px rgba(70, 50, 25, 0.18),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.7),
+      0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .clay-key {
+    background: linear-gradient(180deg, #fffefb 0%, #efe9e0 100%);
+    border-radius: 9999px;
+    box-shadow:
+      inset 0 1.5px 0 #ffffff,
+      inset 0 -2px 4px rgba(112, 92, 66, 0.12),
+      0 0 0 1px rgba(80, 60, 35, 0.07),
+      0 1px 1px rgba(60, 40, 20, 0.12),
+      0 3px 3px rgba(60, 40, 20, 0.08),
+      0 8px 10px rgba(60, 40, 20, 0.07);
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
+  }
+
+  .clay-key:active,
+  .clay-key[aria-pressed="true"] {
+    transform: translateY(1px);
+    background: linear-gradient(180deg, #e6e0d7 0%, #eee9e1 100%);
+    box-shadow:
+      inset 0 3px 6px rgba(70, 50, 25, 0.25),
+      inset 0 1px 2px rgba(70, 50, 25, 0.2),
+      0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .clay-orange {
+    background: linear-gradient(180deg, #ff9448 0%, #f77a26 52%, #ec6414 100%);
+    color: #2b1400;
+    border-radius: 9999px;
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.6),
+      inset 0 -3px 6px rgba(150, 50, 0, 0.3),
+      0 0 0 1px rgba(150, 60, 0, 0.25),
+      0 1px 1px rgba(150, 50, 0, 0.3),
+      0 3px 3px rgba(150, 50, 0, 0.2),
+      0 8px 10px rgba(242, 106, 27, 0.28),
+      0 16px 24px rgba(242, 106, 27, 0.2);
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
+  }
+
+  .clay-orange:active {
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 3px 7px rgba(120, 40, 0, 0.4),
+      inset 0 1px 2px rgba(120, 40, 0, 0.3),
+      0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  .clay-led {
+    background: radial-gradient(circle at 35% 30%, #ffd2a8 0%, #f26a1b 55%, #c24c08 100%);
+    box-shadow:
+      0 0 0 1px rgba(150, 60, 0, 0.35),
+      0 0 8px 2px rgba(242, 106, 27, 0.55),
+      0 0 18px 4px rgba(242, 106, 27, 0.28);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clay-key,
+  .clay-orange {
+    transition: none;
+  }
 }

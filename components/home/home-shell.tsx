@@ -1,31 +1,20 @@
 "use client"
 
 import { useState } from "react"
-import type { Creator } from "@/lib/home/catalog"
-import { getUserRole, useHomeUser, type HomeRole } from "@/lib/home/use-home-user"
+import { useAccount } from "@/lib/home/session"
 import { AccountView } from "@/components/home/account-view"
 import { AuthDialog, type AuthMode } from "@/components/home/auth-dialog"
 import { BottomNav, type HomeTab } from "@/components/home/bottom-nav"
 import { ChatView } from "@/components/home/chat-view"
 import { FeedView } from "@/components/home/feed-view"
 import { HomeHeader } from "@/components/home/home-header"
-import { SearchView } from "@/components/home/search-view"
 import { TrendingView } from "@/components/home/trending-view"
 
-type AuthRequest = { mode: AuthMode; role: HomeRole }
-
 export function HomeShell() {
-  const { user, ready } = useHomeUser()
+  const { account, token, ready, refresh } = useAccount()
   const [tab, setTab] = useState<HomeTab>("feed")
-  const [query, setQuery] = useState("")
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set())
-  const [authRequest, setAuthRequest] = useState<AuthRequest | null>(null)
-
-  const isCreator = getUserRole(user) === "creator"
-
-  function openAuth(mode: AuthMode, role: HomeRole = "fan") {
-    setAuthRequest({ mode, role })
-  }
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null)
 
   function changeTab(next: HomeTab) {
     setTab(next)
@@ -33,8 +22,8 @@ export function HomeShell() {
   }
 
   function toggleLike(postId: string) {
-    if (!user) {
-      openAuth("signup")
+    if (!account) {
+      setAuthMode("signup")
       return
     }
     setLikedIds((current) => {
@@ -45,73 +34,59 @@ export function HomeShell() {
     })
   }
 
-  function openCreator(creator: Creator) {
-    setQuery(creator.name)
-    changeTab("search")
-  }
-
-  function exploreCreators() {
-    setQuery("")
-    changeTab("search")
+  function handleAuthSuccess() {
+    setAuthMode(null)
+    changeTab("account")
   }
 
   return (
     <>
       <HomeHeader
-        user={user}
+        account={account}
         ready={ready}
-        onExplore={exploreCreators}
         onOpenAccount={() => changeTab("account")}
-        onLogin={() => openAuth("login")}
-        onSignup={() => openAuth("signup")}
+        onLogin={() => setAuthMode("login")}
+        onSignup={() => setAuthMode("signup")}
       />
 
-      <main className="mx-auto w-full max-w-xl px-4 pb-32 pt-5">
+      <main className="mx-auto w-full max-w-xl px-4 pt-5 pb-36">
         {tab === "feed" && (
           <FeedView
+            account={account}
             likedIds={likedIds}
-            showCreatorCta={!isCreator}
             onToggleLike={toggleLike}
-            onOpenCreator={openCreator}
-            onSeeAll={() => changeTab("trending")}
-            onBecomeCreator={() => openAuth("signup", "creator")}
+            onSignup={() => setAuthMode("signup")}
+            onOpenAccount={() => changeTab("account")}
           />
         )}
-        {tab === "trending" && <TrendingView onOpenCreator={openCreator} />}
+        {tab === "trending" && <TrendingView />}
         {tab === "chat" && (
           <ChatView
-            loggedIn={Boolean(user)}
-            onLogin={() => openAuth("login")}
-            onSignup={() => openAuth("signup")}
-            onExplore={exploreCreators}
-          />
-        )}
-        {tab === "search" && (
-          <SearchView
-            query={query}
-            likedIds={likedIds}
-            onQueryChange={setQuery}
-            onToggleLike={toggleLike}
-            onOpenCreator={openCreator}
+            loggedIn={Boolean(account)}
+            onLogin={() => setAuthMode("login")}
+            onSignup={() => setAuthMode("signup")}
           />
         )}
         {tab === "account" && (
           <AccountView
-            user={user}
+            account={account}
+            token={token}
             ready={ready}
-            onLogin={() => openAuth("login")}
-            onSignup={() => openAuth("signup")}
+            onLogin={() => setAuthMode("login")}
+            onSignup={() => setAuthMode("signup")}
+            onRefresh={() => refresh()}
           />
         )}
       </main>
 
       <BottomNav tab={tab} onChange={changeTab} />
 
-      {authRequest && (
+      {authMode && (
         <AuthDialog
-          initialMode={authRequest.mode}
-          initialRole={authRequest.role}
-          onClose={() => setAuthRequest(null)}
+          key={authMode}
+          initialMode={authMode}
+          onClose={() => setAuthMode(null)}
+          onSuccess={handleAuthSuccess}
         />
       )}
     </>
