@@ -121,7 +121,7 @@ export function aggregate(events: AdminEvent[], config: AdminConfig, range: Metr
         if (page) page.backs++
         break
       case "sale": {
-        const usd = toUsd(e.amount, e.currency)
+        const usd = e.usd ?? toUsd(e.amount, e.currency)
         totals.sales++
         totals.revenueUsd += usd
         bucket.vendas++

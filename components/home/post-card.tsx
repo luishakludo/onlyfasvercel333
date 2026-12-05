@@ -1,71 +1,85 @@
 "use client"
 
+import { useState } from "react"
 import Image from "next/image"
-import { BadgeCheck, Heart, MessageCircle, MoreVertical, Star } from "lucide-react"
+import { Bookmark, Ellipsis, Heart } from "lucide-react"
 import type { Creator, Post } from "@/lib/home/catalog"
-import { formatCount } from "@/lib/home/catalog"
+import { VerifiedBadge } from "@/components/home/verified-badge"
+import { cn } from "@/lib/utils"
 
 type PostCardProps = {
   post: Post
   creator: Creator
   liked: boolean
-  onToggleLike: () => void
-  onOpenCreator: () => void
+  onToggleLike: (postId: string) => void
 }
 
-export function PostCard({ post, creator, liked, onToggleLike, onOpenCreator }: PostCardProps) {
-  const likes = post.likes + (liked ? 1 : 0)
+export function PostCard({ post, creator, liked, onToggleLike }: PostCardProps) {
+  const [saved, setSaved] = useState(false)
 
   return (
-    <article className="overflow-hidden rounded-3xl bg-home-surface shadow-sm">
-      <div className="flex items-start gap-3 p-4">
-        <button type="button" onClick={onOpenCreator} className="relative size-12 shrink-0 overflow-hidden rounded-full">
-          <Image src={creator.avatar || "/placeholder.svg"} alt={`Foto de ${creator.name}`} fill sizes="48px" className="object-cover" />
-        </button>
-        <div className="min-w-0 flex-1">
-          <button type="button" onClick={onOpenCreator} className="flex items-center gap-1.5 text-left text-lg font-bold leading-tight">
-            <span className="truncate">{creator.name}</span>
-            <BadgeCheck className="size-5 shrink-0 text-home-accent" aria-label="Perfil verificado" />
-          </button>
-          <p className="truncate text-sm text-home-muted">@{creator.handle}</p>
-        </div>
-        <span className="pt-1 text-sm text-home-muted">{post.date}</span>
-        <button type="button" aria-label="Mais opções" className="p-1 text-home-muted">
-          <MoreVertical className="size-5" aria-hidden="true" />
-        </button>
-      </div>
-
-      <p className="text-pretty px-4 pb-4 leading-relaxed">{post.text}</p>
-
-      <div className="relative aspect-[4/3] w-full">
-        <Image
-          src={post.image || "/placeholder.svg"}
-          alt={`Publicação de ${creator.name}`}
-          fill
-          sizes="(max-width: 640px) 100vw, 576px"
-          className="object-cover"
-        />
-        <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-home-ink/75 px-3 py-1.5 text-sm font-semibold text-home-surface">
-          <Star className="size-4" aria-hidden="true" />
-          ultra HD
+    <article className="clay-panel home-lift flex flex-col gap-4 p-4">
+      <header className="flex items-start gap-3">
+        <span className="clay-well shrink-0 rounded-full p-1">
+          <Image
+            src={creator.avatar || "/placeholder.svg"}
+            alt={`Foto de ${creator.name}`}
+            width={48}
+            height={48}
+            className="size-12 rounded-full object-cover"
+          />
         </span>
-      </div>
-
-      <div className="flex items-center gap-5 px-4 py-3">
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="flex items-center gap-1.5 font-display text-lg leading-tight font-bold">
+            <span className="truncate">{creator.name}</span>
+            <VerifiedBadge />
+          </p>
+          <p className="truncate text-sm text-home-muted">
+            @{creator.handle} · {post.date}
+          </p>
+        </div>
         <button
           type="button"
-          onClick={onToggleLike}
-          aria-pressed={liked}
-          className={`flex items-center gap-1.5 text-sm font-semibold ${liked ? "text-home-accent" : "text-home-ink"}`}
+          aria-label="Mais opções do post"
+          className="grid size-8 shrink-0 place-items-center rounded-full text-home-muted hover:bg-home-bg/70"
         >
-          <Heart className={`size-5 ${liked ? "fill-current" : ""}`} aria-hidden="true" />
-          {formatCount(likes)}
+          <Ellipsis className="size-5" aria-hidden="true" />
         </button>
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-home-ink">
-          <MessageCircle className="size-5" aria-hidden="true" />
-          {formatCount(post.comments)}
-        </span>
+      </header>
+
+      <p className="text-[15px] leading-relaxed text-pretty">{post.text}</p>
+
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[1.5rem]">
+        <Image
+          src={post.image || "/placeholder.svg"}
+          alt={`Imagem do post de ${creator.name}`}
+          fill
+          sizes="(max-width: 640px) 90vw, 560px"
+          className="object-cover"
+        />
       </div>
+
+      <footer className="flex items-center justify-between px-1">
+        <button
+          type="button"
+          onClick={() => onToggleLike(post.id)}
+          aria-pressed={liked}
+          aria-label={liked ? "Remover curtida" : "Curtir post"}
+          className="flex h-10 items-center gap-2 text-sm font-semibold"
+        >
+          <Heart className={cn("size-6", liked && "fill-home-accent text-home-accent")} aria-hidden="true" />
+          {post.likes + (liked ? 1 : 0)}
+        </button>
+        <button
+          type="button"
+          onClick={() => setSaved((value) => !value)}
+          aria-pressed={saved}
+          aria-label={saved ? "Remover dos salvos" : "Salvar post"}
+          className="grid size-10 place-items-center"
+        >
+          <Bookmark className={cn("size-6", saved && "fill-home-ink")} aria-hidden="true" />
+        </button>
+      </footer>
     </article>
   )
 }

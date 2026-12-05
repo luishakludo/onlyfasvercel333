@@ -1,10 +1,20 @@
-import { Poppins } from "next/font/google"
+import { Bricolage_Grotesque, DM_Sans } from "next/font/google"
 
-const poppins = Poppins({
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-bricolage",
+  weight: ["600", "700", "800"],
+})
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dmsans",
 })
 
 export default function HomeLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`${poppins.className} min-h-dvh bg-home-bg text-home-ink`}>{children}</div>
+  return (
+    <div className={`${bricolage.variable} ${dmSans.variable} home-canvas min-h-dvh font-panel text-home-ink`}>
+      {children}
+    </div>
+  )
 }

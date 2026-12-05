@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { QRCodeSVG } from "qrcode.react"
 import { priceToNumber, type OrderBump } from "@/lib/supabase/use-models"
+import { getStoredToken } from "@/lib/home/token"
 
 type CheckoutColors = {
   background: string
@@ -173,6 +174,7 @@ export function CheckoutModal({
           modelName: sourceName,
           bumps: chosen,
           forceGateway,
+          sessionToken: getStoredToken(),
         }),
       })
       const json = await res.json()
@@ -262,6 +264,7 @@ export function CheckoutModal({
           modelName: modelName?.trim() || "Modelo não identificada",
           bumps: [],
           forceGateway,
+          sessionToken: getStoredToken(),
         }),
       })
       const json = await res.json()

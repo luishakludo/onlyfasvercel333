@@ -3,12 +3,20 @@
 import { useState } from "react"
 import { ChevronDown, ExternalLink, Plus, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { BUILTIN_PAGES, DEFAULT_PRICES } from "@/lib/admin/defaults"
+import { BUILTIN_PAGES, DEFAULT_DOWNSELLS, DEFAULT_PRICES } from "@/lib/admin/defaults"
 import { TEMPLATES } from "@/lib/admin/templates"
-import { OFFER_KEYS, pagePath, type OfferKey, type OfferPrice, type SalesPage, type TemplateId } from "@/lib/admin/types"
+import { OFFER_KEYS, pagePath, type DownsellKey, type OfferKey, type OfferPrice, type PageDesign, type SalesPage, type TemplateId } from "@/lib/admin/types"
+import { STRIPE_CURRENCIES, currencyLabel } from "@/lib/pricing/currencies"
 import { ClaySwitch, EmptyNote, ErrorNote, Field, NumberInput } from "./clay"
 
 const OFFER_NAMES: Record<OfferKey, string> = { vip: "VIP", basic: "Básico", exclusive: "Exclusivo" }
+const DOWNSELL_NAMES: Record<DownsellKey, string> = {
+  vip: "Desconto no VIP",
+  basic: "Desconto no Básico",
+  exclusive: "Desconto no Exclusivo",
+  exit: "Oferta ao tentar sair",
+}
+const DESIGN_NAMES: Record<PageDesign, string> = { inpriv: "In Priv (checkout próprio)", classic: "Clássico (Stripe Checkout)" }
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,39}$/
 
 function slugify(value: string) {
@@ -76,6 +84,7 @@ function NewPageForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd: (pag
   const [name, setName] = useState("")
   const [slug, setSlug] = useState("")
   const [template, setTemplate] = useState<TemplateId>("priv-en5")
+  const [design, setDesign] = useState<PageDesign>("inpriv")
   const [error, setError] = useState("")
 
   function submit(event: React.FormEvent) {
@@ -92,7 +101,10 @@ function NewPageForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd: (pag
       active: true,
       builtin: false,
       template,
-      prices: structuredClone(DEFAULT_PRICES),
+      design,
+      prices: structuredClone(base.prices ?? DEFAULT_PRICES),
+      currencyPrices: {},
+      downsells: structuredClone(DEFAULT_DOWNSELLS),
       deliveryLink: base.deliveryLink,
       deliveryLinkBasic: base.deliveryLinkBasic,
     })
@@ -124,17 +136,30 @@ function NewPageForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd: (pag
           )}
         </Field>
       </div>
-      <Field label="Visual da página">
-        {(id) => (
-          <select id={id} value={template} onChange={(event) => setTemplate(event.target.value as TemplateId)} className="clay-input">
-            {(Object.keys(TEMPLATES) as TemplateId[]).map((key) => (
-              <option key={key} value={key}>
-                {TEMPLATES[key].label}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Design da página">
+          {(id) => (
+            <select id={id} value={design} onChange={(event) => setDesign(event.target.value as PageDesign)} className="clay-input">
+              {(Object.keys(DESIGN_NAMES) as PageDesign[]).map((key) => (
+                <option key={key} value={key}>
+                  {DESIGN_NAMES[key]}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Fotos e vídeos">
+          {(id) => (
+            <select id={id} value={template} onChange={(event) => setTemplate(event.target.value as TemplateId)} className="clay-input">
+              {(Object.keys(TEMPLATES) as TemplateId[]).map((key) => (
+                <option key={key} value={key}>
+                  {TEMPLATES[key].label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className="clay-btn">
@@ -192,7 +217,18 @@ function PageCard({
             <Field label="Nome">
               {(id) => <input id={id} value={page.name} onChange={(event) => onChange({ name: event.target.value })} className="clay-input" />}
             </Field>
-            <Field label="Visual da página">
+            <Field label="Design da página">
+              {(id) => (
+                <select id={id} value={page.design ?? "classic"} disabled={page.builtin} onChange={(event) => onChange({ design: event.target.value as PageDesign })} className="clay-input">
+                  {(Object.keys(DESIGN_NAMES) as PageDesign[]).map((key) => (
+                    <option key={key} value={key}>
+                      {DESIGN_NAMES[key]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label="Fotos e vídeos">
               {(id) => (
                 <select id={id} value={page.template} disabled={page.builtin} onChange={(event) => onChange({ template: event.target.value as TemplateId })} className="clay-input">
                   {(Object.keys(TEMPLATES) as TemplateId[]).map((key) => (
@@ -225,6 +261,13 @@ function PageCard({
               </fieldset>
             ))}
           </div>
+
+          {page.design === "inpriv" ? (
+            <>
+              <CurrencyPricesEditor page={page} onChange={onChange} />
+              <DownsellsEditor page={page} onChange={onChange} />
+            </>
+          ) : null}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Link de entrega (VIP e Exclusivo)" hint="Para onde a pessoa vai depois de pagar.">
@@ -261,5 +304,115 @@ function PageCard({
         </div>
       ) : null}
     </article>
+  )
+}
+
+function CurrencyPricesEditor({ page, onChange }: { page: SalesPage; onChange: (patch: Partial<SalesPage>) => void }) {
+  const prices = page.currencyPrices ?? {}
+  const used = Object.keys(prices)
+  const available = STRIPE_CURRENCIES.filter((code) => !used.includes(code))
+  const [pick, setPick] = useState("")
+
+  const setPrice = (code: string, offer: OfferKey, value: number | undefined) => {
+    const row = { ...prices[code] }
+    if (value && value > 0) row[offer] = value
+    else delete row[offer]
+    onChange({ currencyPrices: { ...prices, [code]: row } })
+  }
+
+  const remove = (code: string) => {
+    const next = { ...prices }
+    delete next[code]
+    onChange({ currencyPrices: next })
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <h4 className="font-display text-base font-bold">Preço fixo por moeda</h4>
+        <p className="text-sm text-ink/60">
+          Por padrão o preço é convertido do dólar para a moeda do visitante. Defina aqui um valor exato para qualquer moeda (ex.: ARS, MXN). Campo vazio = conversão automática.
+        </p>
+      </div>
+      {used.map((code) => (
+        <fieldset key={code} className="clay-inset flex flex-col gap-3 p-3 sm:p-4">
+          <legend className="sr-only">Preços em {code}</legend>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[15px] font-bold">{currencyLabel(code, "pt-BR")}</p>
+            <button type="button" onClick={() => remove(code)} className="clay-btn-soft text-red-800" aria-label={`Remover ${code}`}>
+              <Trash2 className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {OFFER_KEYS.map((offer) => (
+              <Field key={offer} label={OFFER_NAMES[offer]}>
+                {(id) => (
+                  <NumberInput id={id} prefix={code} value={prices[code]?.[offer]} placeholder="auto" onChange={(value) => setPrice(code, offer, value)} />
+                )}
+              </Field>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-[200px] flex-1">
+          <Field label="Adicionar moeda">
+            {(id) => (
+              <select id={id} value={pick} onChange={(event) => setPick(event.target.value)} className="clay-input">
+                <option value="">Escolha uma moeda</option>
+                {available.map((code) => (
+                  <option key={code} value={code}>
+                    {currencyLabel(code, "pt-BR")}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
+        <button
+          type="button"
+          disabled={!pick}
+          onClick={() => {
+            onChange({ currencyPrices: { ...prices, [pick]: {} } })
+            setPick("")
+          }}
+          className="clay-btn-soft disabled:opacity-50"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          Adicionar
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function DownsellsEditor({ page, onChange }: { page: SalesPage; onChange: (patch: Partial<SalesPage>) => void }) {
+  const downsells = page.downsells ?? DEFAULT_DOWNSELLS
+  const keys = Object.keys(DOWNSELL_NAMES) as DownsellKey[]
+
+  const setValue = (key: DownsellKey, patch: Partial<{ usd: number; oldUsd: number }>) =>
+    onChange({ downsells: { ...downsells, [key]: { ...downsells[key], ...patch } } })
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <h4 className="font-display text-base font-bold">Ofertas de desconto (downsell)</h4>
+        <p className="text-sm text-ink/60">Aparecem quando a pessoa fecha o checkout ou tenta sair da página. Valores em dólar; convertidos automaticamente para cada moeda.</p>
+      </div>
+      {keys.map((key) => (
+        <fieldset key={key} className="clay-inset flex flex-col gap-3 p-3 sm:p-4">
+          <legend className="sr-only">{DOWNSELL_NAMES[key]}</legend>
+          <p className="text-[15px] font-bold">{DOWNSELL_NAMES[key]}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Preço (US$)">
+              {(id) => <NumberInput id={id} prefix="$" value={downsells[key].usd} onChange={(usd) => setValue(key, { usd: usd ?? 0 })} />}
+            </Field>
+            <Field label="De (US$)">
+              {(id) => <NumberInput id={id} prefix="$" value={downsells[key].oldUsd} onChange={(oldUsd) => setValue(key, { oldUsd: oldUsd ?? 0 })} />}
+            </Field>
+          </div>
+        </fieldset>
+      ))}
+    </div>
   )
 }

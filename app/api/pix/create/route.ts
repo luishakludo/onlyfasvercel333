@@ -32,6 +32,8 @@ export async function POST(req: NextRequest) {
     const forceGateway: GatewayType | null =
       body.forceGateway === "nexuspag" || body.forceGateway === "hyzepay" || body.forceGateway === "sigilo" ? body.forceGateway : null
     const planName: string | null = body.planName || null
+    const sessionToken: string | null =
+      typeof body.sessionToken === "string" && /^[a-f0-9]{64}$/.test(body.sessionToken) ? body.sessionToken : null
     const modelName: string | null = typeof body.modelName === "string" ? body.modelName.trim() : null
     // Dados padrão para a cobrança direta: o cliente não precisa preencher formulário.
     const requestedDescription: string | null =
@@ -236,7 +238,13 @@ export async function POST(req: NextRequest) {
     // Opcional: se o Supabase estiver indisponível, não bloqueia a geração do PIX.
     if (supabase) {
       try {
-        await supabase.from("payments").insert({
+        // Se o comprador estiver logado, vincula a compra à conta dele (aparece em "Minhas compras").
+        let accountId: string | null = null
+        if (sessionToken) {
+          const { data } = await supabase.rpc("inpriv_resolve_account", { p_token: sessionToken })
+          accountId = typeof data === "string" ? data : null
+        }
+        const paymentRow: Record<string, unknown> = {
           model_id: modelId,
           email,
           amount,
@@ -247,7 +255,14 @@ export async function POST(req: NextRequest) {
           transaction_id: transactionId,
           external_id: externalId,
           qr_code: qrCode ?? null,
-        })
+        }
+        const { error: insertError } = await supabase
+          .from("payments")
+          .insert(accountId ? { ...paymentRow, account_id: accountId } : paymentRow)
+        if (insertError && accountId) {
+          // Coluna account_id ainda não existe (SQL das contas não rodou): grava sem o vínculo.
+          await supabase.from("payments").insert(paymentRow)
+        }
       } catch (e) {
         console.log("[v0] falha ao registrar pagamento (ignorado):", e)
       }

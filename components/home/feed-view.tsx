@@ -1,47 +1,35 @@
-"use client"
-
-import { CREATORS, POSTS, getCreator, type Creator } from "@/lib/home/catalog"
-import { CreatorCta } from "@/components/home/creator-cta"
+import { CREATORS, POSTS, getCreator } from "@/lib/home/catalog"
 import { PostCard } from "@/components/home/post-card"
-import { TopCreators } from "@/components/home/top-creators"
 
 type FeedViewProps = {
   likedIds: Set<string>
-  showCreatorCta: boolean
   onToggleLike: (postId: string) => void
-  onOpenCreator: (creator: Creator) => void
-  onSeeAll: () => void
-  onBecomeCreator: () => void
 }
 
-export function FeedView({
-  likedIds,
-  showCreatorCta,
-  onToggleLike,
-  onOpenCreator,
-  onSeeAll,
-  onBecomeCreator,
-}: FeedViewProps) {
+export function FeedView({ likedIds, onToggleLike }: FeedViewProps) {
   return (
     <div className="flex flex-col gap-6">
-      <TopCreators creators={CREATORS} onOpen={onOpenCreator} onSeeAll={onSeeAll} />
-
-      {POSTS.map((post, index) => {
-        const creator = getCreator(post.creatorId)
-        if (!creator) return null
-        return (
-          <div key={post.id} className="flex flex-col gap-6">
+      <section aria-labelledby="feed-title" className="home-stagger flex flex-col gap-4">
+        <div className="flex items-baseline justify-between px-1">
+          <h1 id="feed-title" className="font-display text-xl font-bold">
+            Posts recentes
+          </h1>
+          <span className="text-sm text-home-muted">{CREATORS.length} criadores</span>
+        </div>
+        {POSTS.map((post) => {
+          const creator = getCreator(post.creatorId)
+          if (!creator) return null
+          return (
             <PostCard
+              key={post.id}
               post={post}
               creator={creator}
               liked={likedIds.has(post.id)}
-              onToggleLike={() => onToggleLike(post.id)}
-              onOpenCreator={() => onOpenCreator(creator)}
+              onToggleLike={onToggleLike}
             />
-            {index === 0 && showCreatorCta && <CreatorCta onStart={onBecomeCreator} />}
-          </div>
-        )
-      })}
+          )
+        })}
+      </section>
     </div>
   )
 }

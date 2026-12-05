@@ -7,8 +7,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-// Cópia independente da priv-en5. Mantém o slug original apenas para reaproveitar
-// ofertas, checkout e entrega já configurados, sem criar nada novo no banco.
-export default function SalesPageCopy() {
-  return <SalesPageRoute slug="priv-en5" />
+export default function SalesPage() {
+  return <SalesPageRoute slug="page" />
 }

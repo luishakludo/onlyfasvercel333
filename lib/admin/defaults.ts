@@ -1,4 +1,4 @@
-import type { OfferKey, OfferPrice, AdminConfig, Redirector, SalesPage } from "./types"
+import type { OfferKey, OfferPrice, AdminConfig, Redirector, SalesPage, DownsellKey, DownsellPrice } from "./types"
 
 export const DEFAULT_PRICES: Record<OfferKey, OfferPrice> = {
   vip: { usd: 15, brl: 20, oldUsd: 49.99 },
@@ -13,22 +13,39 @@ export const DISCOUNT_PRICES_USD: Record<string, number> = {
   "priv-exit-vip": 3,
 }
 
-const builtinPage = (slug: SalesPage["template"], deliveryLink: string, deliveryLinkBasic: string): SalesPage => ({
+export const DEFAULT_DOWNSELLS: Record<DownsellKey, DownsellPrice> = {
+  vip: { usd: 5, oldUsd: 10 },
+  basic: { usd: 2.99, oldUsd: 3.6 },
+  exclusive: { usd: 6, oldUsd: 10 },
+  exit: { usd: 3, oldUsd: 10 },
+}
+
+const builtinPage = (
+  slug: string,
+  template: SalesPage["template"],
+  deliveryLink: string,
+  deliveryLinkBasic: string,
+  design: SalesPage["design"] = "classic",
+): SalesPage => ({
   slug,
   name: slug,
   active: true,
   builtin: true,
-  template: slug,
+  template,
+  design,
   prices: structuredClone(DEFAULT_PRICES),
+  currencyPrices: {},
+  downsells: structuredClone(DEFAULT_DOWNSELLS),
   deliveryLink,
   deliveryLinkBasic,
 })
 
 export const BUILTIN_PAGES: SalesPage[] = [
-  builtinPage("priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
-  builtinPage("priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
-  builtinPage("priv-en8", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
-  builtinPage("priv-en9", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
+  builtinPage("page", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx", "inpriv"),
+  builtinPage("priv-en5", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
+  builtinPage("priv-en6", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
+  builtinPage("priv-en8", "priv-en8", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
+  builtinPage("priv-en9", "priv-en9", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
 ]
 
 const builtinRedirector = (slug: string, brUrl: string, intlUrl: string): Redirector => ({
