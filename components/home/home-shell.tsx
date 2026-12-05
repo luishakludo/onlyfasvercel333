@@ -18,7 +18,7 @@ export function HomeShell() {
 
   function changeTab(next: HomeTab) {
     setTab(next)
-    window.scrollTo({ top: 0 })
+    window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
   function toggleLike(postId: string) {
@@ -50,33 +50,27 @@ export function HomeShell() {
       />
 
       <main className="mx-auto w-full max-w-xl px-4 pt-5 pb-36">
-        {tab === "feed" && (
-          <FeedView
-            account={account}
-            likedIds={likedIds}
-            onToggleLike={toggleLike}
-            onSignup={() => setAuthMode("signup")}
-            onOpenAccount={() => changeTab("account")}
-          />
-        )}
-        {tab === "trending" && <TrendingView />}
-        {tab === "chat" && (
-          <ChatView
-            loggedIn={Boolean(account)}
-            onLogin={() => setAuthMode("login")}
-            onSignup={() => setAuthMode("signup")}
-          />
-        )}
-        {tab === "account" && (
-          <AccountView
-            account={account}
-            token={token}
-            ready={ready}
-            onLogin={() => setAuthMode("login")}
-            onSignup={() => setAuthMode("signup")}
-            onRefresh={() => refresh()}
-          />
-        )}
+        <div key={tab} className="home-page">
+          {tab === "feed" && <FeedView likedIds={likedIds} onToggleLike={toggleLike} />}
+          {tab === "trending" && <TrendingView />}
+          {tab === "chat" && (
+            <ChatView
+              loggedIn={Boolean(account)}
+              onLogin={() => setAuthMode("login")}
+              onSignup={() => setAuthMode("signup")}
+            />
+          )}
+          {tab === "account" && (
+            <AccountView
+              account={account}
+              token={token}
+              ready={ready}
+              onLogin={() => setAuthMode("login")}
+              onSignup={() => setAuthMode("signup")}
+              onRefresh={() => refresh()}
+            />
+          )}
+        </div>
       </main>
 
       <BottomNav tab={tab} onChange={changeTab} />

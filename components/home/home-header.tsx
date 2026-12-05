@@ -13,7 +13,7 @@ type HomeHeaderProps = {
 export function HomeHeader({ account, ready, onOpenAccount, onLogin, onSignup }: HomeHeaderProps) {
   return (
     <header className="sticky top-0 z-30 px-4 pt-3">
-      <div className="clay-panel mx-auto flex max-w-xl items-center justify-between gap-2 rounded-full py-2 pr-2 pl-5">
+      <div className="clay-panel home-drop mx-auto flex max-w-xl items-center justify-between gap-2 rounded-full py-2 pr-2 pl-5">
         <span className="font-display text-2xl font-extrabold tracking-tight">
           In <span className="text-home-accent">Priv</span>
         </span>

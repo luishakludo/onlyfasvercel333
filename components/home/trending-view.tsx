@@ -14,9 +14,9 @@ export function TrendingView() {
         <p className="text-[15px] text-home-muted">Criadores com mais assinantes agora.</p>
       </div>
 
-      <ol className="flex flex-col gap-3">
+      <ol className="home-stagger flex flex-col gap-3">
         {RANKED.map((creator, index) => (
-          <li key={creator.id} className="clay-panel flex items-center gap-3 p-3">
+          <li key={creator.id} className="clay-panel home-lift flex items-center gap-3 p-3">
             <span className="clay-well grid size-11 shrink-0 place-items-center font-display text-lg font-extrabold">
               {index + 1}
             </span>

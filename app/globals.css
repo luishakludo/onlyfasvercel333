@@ -546,9 +546,123 @@ button.skeu-tab[data-state="active"],
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* Movimento da /home: entradas suaves, troca de aba fluida e hover macio */
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes home-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes home-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes home-pop {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@layer components {
+  .home-page {
+    animation: home-fade 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .home-stagger > * {
+    animation: home-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .home-stagger > *:nth-child(1) { animation-delay: 0.04s; }
+  .home-stagger > *:nth-child(2) { animation-delay: 0.1s; }
+  .home-stagger > *:nth-child(3) { animation-delay: 0.16s; }
+  .home-stagger > *:nth-child(4) { animation-delay: 0.22s; }
+  .home-stagger > *:nth-child(5) { animation-delay: 0.28s; }
+  .home-stagger > *:nth-child(n + 6) { animation-delay: 0.34s; }
+
+  .home-drop {
+    animation: home-drop 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .home-pop {
+    animation: home-pop 0.6s 0.15s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .home-lift {
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.35s ease;
+  }
+
+  .clay-orange.home-pill {
+    transition: transform 0.5s cubic-bezier(0.34, 1.3, 0.5, 1);
+  }
+
   .clay-key,
   .clay-orange {
+    transition:
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.3s ease,
+      filter 0.3s ease;
+  }
+}
+
+@media (hover: hover) {
+  .home-lift:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      inset 6px 8px 14px rgba(255, 255, 255, 0.95),
+      inset -6px -8px 16px rgba(240, 170, 110, 0.16),
+      0 20px 32px -14px rgba(226, 130, 60, 0.34);
+  }
+
+  .clay-key:hover,
+  .clay-orange:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clay-key,
+  .clay-orange,
+  .home-lift,
+  .home-pill {
     transition: none;
+  }
+
+  .home-page,
+  .home-stagger > *,
+  .home-drop,
+  .home-pop {
+    animation: none;
   }
 }

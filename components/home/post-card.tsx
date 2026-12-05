@@ -12,7 +12,7 @@ type PostCardProps = {
 
 export function PostCard({ post, creator, liked, onToggleLike }: PostCardProps) {
   return (
-    <article className="clay-panel flex flex-col gap-4 p-4">
+    <article className="clay-panel home-lift flex flex-col gap-4 p-4">
       <header className="flex items-center gap-3">
         <span className="clay-well shrink-0 rounded-full p-1">
           <Image

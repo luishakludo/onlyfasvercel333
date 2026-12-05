@@ -18,23 +18,30 @@ type BottomNavProps = {
 }
 
 export function BottomNav({ tab, onChange }: BottomNavProps) {
+  const activeIndex = ITEMS.findIndex((item) => item.id === tab)
+
   return (
     <nav
       aria-label="Navegação principal"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-      <ul className="clay-panel pointer-events-auto mx-auto grid max-w-[19rem] grid-cols-4 gap-1 rounded-full p-1.5">
+      <ul className="clay-panel home-pop pointer-events-auto relative mx-auto grid max-w-[19rem] grid-cols-4 gap-1 rounded-full p-1.5">
+        <li
+          aria-hidden="true"
+          className="clay-orange home-pill pointer-events-none absolute top-1.5 left-1.5 h-11 w-[calc((100%-1.5rem)/4)]"
+          style={{ transform: `translateX(calc(${activeIndex} * (100% + 0.25rem)))` }}
+        />
         {ITEMS.map(({ id, label, icon: Icon }) => {
           const active = tab === id
           return (
-            <li key={id}>
+            <li key={id} className="relative">
               <button
                 type="button"
                 onClick={() => onChange(id)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-11 w-full flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold leading-none",
-                  active ? "clay-orange" : "text-home-muted transition-colors hover:text-home-ink",
+                  "flex h-11 w-full flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold leading-none transition-colors duration-300",
+                  active ? "text-home-ink" : "text-home-muted hover:text-home-ink",
                 )}
               >
                 <Icon className="size-[17px]" strokeWidth={active ? 2.5 : 2} aria-hidden="true" />

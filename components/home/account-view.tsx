@@ -110,7 +110,7 @@ export function AccountView({ account, token, ready, onLogin, onSignup, onRefres
   const total = paid.reduce((sum, item) => sum + item.amount, 0)
 
   return (
-    <div className="flex flex-col gap-6">
+      <div className="home-stagger flex flex-col gap-6">
       <ProfilePanel account={account} onRefresh={onRefresh} />
 
       <section aria-label="Resumo das compras" className="grid grid-cols-3 gap-3">
@@ -150,7 +150,7 @@ export function AccountView({ account, token, ready, onLogin, onSignup, onRefres
               <button
                 type="button"
                 onClick={() => setSelected(purchase)}
-                className="clay-panel flex w-full flex-col gap-3 rounded-[1.5rem] p-4 text-left transition-transform active:translate-y-px"
+                className="clay-panel home-lift flex w-full flex-col gap-3 rounded-[1.5rem] p-4 text-left active:translate-y-px"
                 aria-label={`Ver detalhes de ${purchase.planName}`}
               >
                 <span className="flex items-start justify-between gap-3">
