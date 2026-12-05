@@ -8,6 +8,7 @@ const FALLBACK_RATES: Record<string, number> = {
   TRY: 33, ILS: 3.7, AED: 3.67, SAR: 3.75, QAR: 3.64, EGP: 48, MAD: 10, NGN: 1500, KES: 129, ZAR: 18.5,
   COP: 4000, PEN: 3.75, UYU: 40, BOB: 6.9, PYG: 7500, CRC: 510, GTQ: 7.7, DOP: 58, PAB: 1, JMD: 157, UAH: 40,
   PKR: 280, BDT: 117, LKR: 300, KZT: 470, GEL: 2.7, AMD: 390, AZN: 1.7,
+  ARS: 1200, ALL: 92, AFN: 70, BYN: 3.3, RUB: 92, FKP: 0.79, XCG: 1.79,
 }
 
 export type Rates = Record<string, number>
