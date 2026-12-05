@@ -1,14 +1,15 @@
-// Moedas aceitas pela Stripe para cobrança (presentment currencies).
-// ARS e outras sem suporte padrão ficam de fora: esses países caem em USD.
+// Moedas que a conta Stripe aceita para cobrança (lista devolvida pela própria Stripe).
+// Só país sem moeda aceita (ex.: Gana) cai em USD.
 export const STRIPE_CURRENCIES = [
-  "AED", "AMD", "AOA", "AUD", "AWG", "AZN", "BAM", "BBD", "BDT", "BGN", "BIF", "BMD", "BND", "BOB", "BRL", "BSD",
-  "BWP", "BZD", "CAD", "CDF", "CHF", "CLP", "CNY", "COP", "CRC", "CVE", "CZK", "DJF", "DKK", "DOP", "DZD", "EGP",
-  "ETB", "EUR", "FJD", "GBP", "GEL", "GIP", "GMD", "GNF", "GTQ", "GYD", "HKD", "HNL", "HTG", "HUF", "IDR", "ILS",
-  "INR", "ISK", "JMD", "JPY", "KES", "KGS", "KHR", "KMF", "KRW", "KYD", "KZT", "LAK", "LBP", "LKR", "LRD", "LSL",
-  "MAD", "MDL", "MGA", "MKD", "MMK", "MNT", "MOP", "MUR", "MVR", "MWK", "MXN", "MYR", "MZN", "NAD", "NGN", "NIO",
-  "NOK", "NPR", "NZD", "PAB", "PEN", "PGK", "PHP", "PKR", "PLN", "PYG", "QAR", "RON", "RSD", "RWF", "SAR", "SBD",
-  "SCR", "SEK", "SGD", "SHP", "SLE", "SOS", "SRD", "SZL", "THB", "TJS", "TOP", "TRY", "TTD", "TWD", "TZS", "UAH",
-  "UGX", "USD", "UYU", "UZS", "VND", "VUV", "WST", "XAF", "XCD", "XOF", "XPF", "YER", "ZAR", "ZMW",
+  "AED", "AFN", "ALL", "AMD", "ARS", "AOA", "AUD", "AWG", "AZN", "BAM", "BBD", "BDT", "BGN", "BIF", "BMD", "BND",
+  "BOB", "BRL", "BSD", "BWP", "BYN", "BZD", "CAD", "CDF", "CHF", "CLP", "CNY", "COP", "CRC", "CVE", "CZK", "DJF",
+  "DKK", "DOP", "DZD", "EGP", "ETB", "EUR", "FJD", "FKP", "GBP", "GEL", "GIP", "GMD", "GNF", "GTQ", "GYD", "HKD",
+  "HNL", "HTG", "HUF", "IDR", "ILS", "INR", "ISK", "JMD", "JPY", "KES", "KGS", "KHR", "KMF", "KRW", "KYD", "KZT",
+  "LAK", "LBP", "LKR", "LRD", "LSL", "MAD", "MDL", "MGA", "MKD", "MMK", "MNT", "MOP", "MUR", "MVR", "MWK", "MXN",
+  "MYR", "MZN", "NAD", "NGN", "NIO", "NOK", "NPR", "NZD", "PAB", "PEN", "PGK", "PHP", "PKR", "PLN", "PYG", "QAR",
+  "RON", "RSD", "RUB", "RWF", "SAR", "SBD", "SCR", "SEK", "SGD", "SHP", "SLE", "SOS", "SRD", "SZL", "THB", "TJS",
+  "TOP", "TRY", "TTD", "TWD", "TZS", "UAH", "UGX", "USD", "UYU", "UZS", "VND", "VUV", "WST", "XAF", "XCD", "XCG",
+  "XOF", "XPF", "YER", "ZAR", "ZMW",
 ] as const
 
 export type CurrencyCode = (typeof STRIPE_CURRENCIES)[number]
@@ -150,6 +151,12 @@ const COUNTRIES_BY_CURRENCY: Record<string, string> = {
   XPF: "PF NC WF",
   XCD: "AG DM GD KN LC VC AI MS",
   BRL: "BR",
+  ARS: "AR",
+  AFN: "AF",
+  BYN: "BY",
+  RUB: "RU",
+  FKP: "FK",
+  XCG: "CW SX",
   MXN: "MX",
   CLP: "CL",
   COP: "CO",
@@ -202,7 +209,7 @@ for (const [currency, countries] of Object.entries(COUNTRIES_BY_CURRENCY)) {
   for (const country of countries.split(" ")) CURRENCY_BY_COUNTRY[country] = currency
 }
 
-// País desconhecido ou sem moeda aceita pela Stripe (ex.: AR) cobra em dólar.
+// País desconhecido ou sem moeda aceita pela Stripe (ex.: Gana) cobra em dólar.
 export function currencyForCountry(country: string | null | undefined): CurrencyCode {
   const code = CURRENCY_BY_COUNTRY[(country ?? "").trim().toUpperCase()]
   return normalizeCurrency(code)
