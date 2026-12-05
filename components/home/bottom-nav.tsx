@@ -41,7 +41,7 @@ export function BottomNav({ tab, onChange }: BottomNavProps) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-11 w-full flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold leading-none transition-colors duration-300",
-                  active ? "text-home-ink" : "text-home-muted hover:text-home-ink",
+                  active ? "text-primary-foreground" : "text-home-muted hover:text-home-ink",
                 )}
               >
                 <Icon className="size-[17px]" strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
