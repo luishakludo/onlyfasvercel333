@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { CheckCircle2, Clock, Loader2, LogOut, Mail, ShoppingBag, UserRound, XCircle } from "lucide-react"
-import { formatPrice } from "@/lib/home/catalog"
 import {
   getInitials,
   saveEmail,
@@ -106,23 +105,18 @@ export function AccountView({ account, token, ready, onLogin, onSignup, onRefres
   }
 
   const list = purchases ?? []
-  const paid = list.filter((item) => purchaseState(item.status) === "paid")
-  const total = paid.reduce((sum, item) => sum + item.amount, 0)
 
   return (
-      <div className="home-stagger flex flex-col gap-6">
+    <div className="home-stagger flex flex-col gap-6">
       <ProfilePanel account={account} onRefresh={onRefresh} />
 
-      <section aria-label="Resumo das compras" className="grid grid-cols-3 gap-3">
-        <Metric label="Pedidos" value={String(list.length)} />
-        <Metric label="Pagos" value={String(paid.length)} />
-        <Metric label="Gasto" value={formatPrice(total)} />
-      </section>
-
       <section aria-labelledby="purchases-title" className="flex flex-col gap-3">
-        <h2 id="purchases-title" className="px-1 font-display text-xl font-bold">
-          Minhas compras
-        </h2>
+        <div className="flex flex-col gap-0.5 px-1">
+          <h2 id="purchases-title" className="font-display text-xl font-bold">
+            Minhas compras
+          </h2>
+          <p className="text-sm text-home-muted">Seus conteúdos e assinaturas, com o status de cada um.</p>
+        </div>
 
         {isLoading && <div className="clay-well h-24 animate-pulse" aria-busy="true" />}
 
@@ -133,14 +127,16 @@ export function AccountView({ account, token, ready, onLogin, onSignup, onRefres
         )}
 
         {!isLoading && !error && list.length === 0 && (
-          <div className="clay-panel flex flex-col items-center gap-3 px-6 py-8 text-center">
-            <span className="clay-well grid size-14 place-items-center rounded-full text-home-accent">
-              <ShoppingBag className="size-7" aria-hidden="true" />
+          <div className="flex items-center gap-4 rounded-[1.5rem] border border-dashed border-home-accent/30 bg-home-surface/50 px-5 py-6">
+            <span className="clay-well grid size-12 shrink-0 place-items-center rounded-full text-home-accent">
+              <ShoppingBag className="size-6" aria-hidden="true" />
             </span>
-            <h3 className="font-display text-lg font-bold">Nenhuma compra ainda</h3>
-            <p className="max-w-xs text-[15px] leading-relaxed text-pretty text-home-muted">
-              As compras feitas com este login aparecem aqui, com status, itens e comprovante.
-            </p>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h3 className="font-display text-lg leading-tight font-bold">Nenhuma compra por aqui</h3>
+              <p className="text-[15px] leading-relaxed text-pretty text-home-muted">
+                Quando você adquirir um conteúdo ou assinatura, ele aparece aqui.
+              </p>
+            </div>
           </div>
         )}
 
@@ -150,21 +146,18 @@ export function AccountView({ account, token, ready, onLogin, onSignup, onRefres
               <button
                 type="button"
                 onClick={() => setSelected(purchase)}
-                className="clay-panel home-lift flex w-full flex-col gap-3 rounded-[1.5rem] p-4 text-left active:translate-y-px"
+                className="clay-panel home-lift flex w-full items-center gap-3 p-4 text-left active:translate-y-px"
                 aria-label={`Ver detalhes de ${purchase.planName}`}
               >
-                <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block truncate font-display text-lg leading-tight font-bold">
-                      {purchase.planName}
-                    </span>
-                    <span className="block truncate text-sm text-home-muted">
-                      {purchase.creatorName ?? "In Priv"} · {formatDate(purchase.createdAt)}
-                    </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display text-lg leading-tight font-bold">
+                    {purchase.planName}
                   </span>
-                  <span className="shrink-0 font-display text-lg font-extrabold">{formatPrice(purchase.amount)}</span>
+                  <span className="block truncate text-sm text-home-muted">
+                    {purchase.creatorName ?? "In Priv"} · {formatDate(purchase.createdAt)}
+                  </span>
                 </span>
-                <span className="flex items-center justify-between gap-2">
+                <span className="flex shrink-0 flex-col items-end gap-1.5">
                   <StatusPill status={purchase.status} />
                   <span className="text-sm font-semibold text-home-accent-deep">Ver detalhes</span>
                 </span>
@@ -175,15 +168,6 @@ export function AccountView({ account, token, ready, onLogin, onSignup, onRefres
       </section>
 
       {selected && <PurchaseDialog purchase={selected} onClose={() => setSelected(null)} />}
-    </div>
-  )
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="clay-well flex min-w-0 flex-col gap-0.5 px-3 py-3">
-      <span className="truncate font-display text-lg leading-tight font-extrabold">{value}</span>
-      <span className="text-sm text-home-muted">{label}</span>
     </div>
   )
 }
