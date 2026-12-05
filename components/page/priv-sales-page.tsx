@@ -3,9 +3,11 @@
 import useSWR from "swr"
 import { ShieldCheck } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { chineseTranslation, currencyConfig, hindiTranslation, localizedUi, resolvePrivLocalization, type DisplayCurrency, type PrivLocale } from "@/lib/page/localization"
+import { chineseTranslation, hindiTranslation, localizedUi, resolvePrivLocalization, type PrivLocale } from "@/lib/page/localization"
+import { formatMinor } from "@/lib/pricing/currencies"
+import type { OfferId, PricingTable } from "@/lib/pricing/resolve"
 import type { PrivAssets } from "@/lib/admin/templates"
-import type { OfferKey, OfferPrice } from "@/lib/admin/types"
+import InPrivCheckout, { type CheckoutOffer } from "./inpriv-checkout"
 
 const translations = {
   en: {
@@ -38,21 +40,7 @@ const translations = {
 
 type Locale = PrivLocale
 
-const fixedCurrencies: DisplayCurrency[] = ["USD", "EUR", "GBP"]
-
-const formatPrice = (usd: string, currency: DisplayCurrency, fixed?: OfferPrice) => {
-  const baseAmount = Number.parseFloat(usd.replace(/[^0-9.]/g, ""))
-  const amount = fixed
-    ? currency === "BRL"
-      ? fixed.brl
-      : fixedCurrencies.includes(currency)
-        ? fixed.usd
-        : fixed.usd * currencyConfig[currency].rate
-    : baseAmount * currencyConfig[currency].rate
-  return new Intl.NumberFormat(currencyConfig[currency].locale, { style: "currency", currency, maximumFractionDigits: currency === "CLP" ? 0 : 2 }).format(amount)
-}
-
-type Offer = { id: string; key: OfferKey; title: string; description: string; price: string; oldPrice?: string; accent: string; image: string }
+type Offer = CheckoutOffer & { id: OfferId; price: string; oldPrice?: string }
 
 const fetcher = (url: string) => fetch(url).then((response) => response.json())
 
@@ -79,23 +67,35 @@ function track(type: "view" | "click" | "checkout", target: string, offer?: stri
 type PrivSalesPageProps = {
   slug: string
   assets: PrivAssets
-  prices: Record<OfferKey, OfferPrice>
+  publishableKey: string
+  initialTable: PricingTable
 }
 
-export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPageProps) {
+const INTL_LOCALES: Record<PrivLocale, string> = { en: "en-US", es: "es-ES", pt: "pt-BR", hi: "hi-IN", zh: "zh-CN" }
+
+type Downsell = "vip" | "basic" | "exclusive" | "exit"
+
+export default function PrivSalesPage({ slug, assets, publishableKey, initialTable }: PrivSalesPageProps) {
   const { coverImage, profileImage, vipDownsellImage, basicDownsellVideo } = assets
-  const offers: Offer[] = useMemo(() => [
-    { id: "priv-vip", key: "vip", title: "", description: "", price: `$${prices.vip.usd}`, oldPrice: prices.vip.oldUsd ? `$${prices.vip.oldUsd}` : undefined, accent: "VIP", image: assets.offerImages.vip },
-    { id: "priv-basic", key: "basic", title: "", description: "", price: `$${prices.basic.usd}`, accent: "BASIC", image: assets.offerImages.basic },
-    { id: "priv-exclusive", key: "exclusive", title: "", description: "", price: `$${prices.exclusive.usd}`, accent: "EXCLUSIVE", image: assets.offerImages.exclusive },
-  ], [assets, prices])
+  const baseOffers = useMemo(() => [
+    { id: "priv-vip" as const, accent: "VIP", image: assets.offerImages.vip },
+    { id: "priv-basic" as const, accent: "BASIC", image: assets.offerImages.basic },
+    { id: "priv-exclusive" as const, accent: "EXCLUSIVE", image: assets.offerImages.exclusive },
+  ], [assets])
 
   const { data: geo } = useSWR<{ country?: string }>("/api/geo", fetcher)
   const [locale, setLocale] = useState<Locale>("en")
-  const [currency, setCurrency] = useState<DisplayCurrency>("USD")
+  const [currencyChoice, setCurrencyChoice] = useState<string>()
+  const { data: tableData } = useSWR<PricingTable>(
+    `/api/pricing?slug=${encodeURIComponent(slug)}${currencyChoice ? `&currency=${currencyChoice}` : ""}`,
+    fetcher,
+    { fallbackData: currencyChoice ? undefined : initialTable, keepPreviousData: true, revalidateOnFocus: false },
+  )
+  const table = tableData ?? initialTable
+  const loadingPrice = Boolean(currencyChoice) && table.currency !== currencyChoice
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
-  const [paymentMethod, setPaymentMethod] = useState<"stripe" | null>(null)
-   const [showDownsell, setShowDownsell] = useState<"vip" | "basic" | "exclusive" | "exit" | false>(false)
+  const [checkoutTarget, setCheckoutTarget] = useState<CheckoutOffer | null>(null)
+  const [showDownsell, setShowDownsell] = useState<Downsell | false>(false)
 
   const t = translations[locale]
   const ui = localizedUi[locale]
@@ -103,14 +103,14 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
 
   useEffect(() => {
     const handleExitIntent = (event: MouseEvent) => {
-      if (event.clientY <= 0 && !exitOfferShown.current && !selectedOffer && !showDownsell) {
+      if (event.clientY <= 0 && !exitOfferShown.current && !selectedOffer && !checkoutTarget && !showDownsell) {
         exitOfferShown.current = true
         setShowDownsell("exit")
       }
     }
     document.addEventListener("mouseout", handleExitIntent)
     return () => document.removeEventListener("mouseout", handleExitIntent)
-  }, [selectedOffer, showDownsell])
+  }, [selectedOffer, checkoutTarget, showDownsell])
 
   const viewTracked = useRef(false)
   useEffect(() => {
@@ -120,81 +120,69 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
   }, [slug])
 
   useEffect(() => {
-    const localization = resolvePrivLocalization(geo?.country, navigator.language)
-    setLocale(localization.locale)
-    setCurrency(localization.currency)
+    setLocale(resolvePrivLocalization(geo?.country, navigator.language).locale)
   }, [geo?.country])
 
-  const localizedOffers = useMemo(() => offers.map((offer) => ({
-    ...offer,
-    title: clean(offer.id === "priv-vip" ? t.vip : offer.id === "priv-basic" ? t.basic : t.exclusive),
-    description: clean(offer.id === "priv-vip" ? t.vipDescription : offer.id === "priv-basic" ? t.basicDescription : t.exclusiveDescription),
-    price: formatPrice(offer.price, currency, prices[offer.key]),
-    oldPrice: offer.oldPrice ? formatPrice(offer.oldPrice, currency) : undefined,
-  })), [offers, prices, t, currency])
+  const intlLocale = INTL_LOCALES[locale]
+  const fmt = (minor: number) => formatMinor(minor, table.currency, intlLocale)
+
+  const localizedOffers: Offer[] = useMemo(() => baseOffers.map((offer) => {
+    const price = table.offers[offer.id]
+    return {
+      ...offer,
+      title: clean(offer.id === "priv-vip" ? t.vip : offer.id === "priv-basic" ? t.basic : t.exclusive),
+      description: clean(offer.id === "priv-vip" ? t.vipDescription : offer.id === "priv-basic" ? t.basicDescription : t.exclusiveDescription),
+      price: formatMinor(price.minor, table.currency, intlLocale),
+      oldPrice: price.oldMinor ? formatMinor(price.oldMinor, table.currency, intlLocale) : undefined,
+    }
+  }), [baseOffers, table, t, intlLocale])
+
+  const downsellOfferId: OfferId | null =
+    showDownsell === "vip" ? "priv-vip-discount"
+      : showDownsell === "basic" ? "priv-basic-discount"
+        : showDownsell === "exclusive" ? "priv-exclusive-discount"
+          : showDownsell === "exit" ? "priv-exit-vip"
+            : null
+  const downsellPrice = downsellOfferId ? table.offers[downsellOfferId] : null
+  const downsellOld = downsellPrice?.oldMinor ?? 0
+  const downsellSave = Math.max(downsellOld - (downsellPrice?.minor ?? 0), 0)
+  const downsellPercent = downsellOld > 0 ? Math.round((downsellSave / downsellOld) * 100) : 0
+  const downsellTitle = showDownsell === "basic" ? ui.basicTitle : showDownsell === "exclusive" ? ui.exclusiveTitle : showDownsell === "exit" ? ui.exitTitle : ui.vipTitle
+  const downsellBody = showDownsell === "basic" ? ui.basicBody : showDownsell === "exclusive" ? ui.exclusiveBody : ui.generalBody
+  const downsellLabel = showDownsell === "exclusive" ? ui.upgradeLabel : showDownsell === "exit" ? ui.exitLabel : ui.discountLabel
 
   const handleOfferClick = (offer: Offer) => {
     track("click", slug, offer.id)
     setSelectedOffer(offer)
-    setPaymentMethod(null)
   }
 
-  const startCheckout = async (offerId: string) => {
-    setPaymentMethod("stripe")
-    track("checkout", slug, offerId)
-
-    try {
-      const response = await fetch("/api/stripe/create-priv-checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          offerId,
-          currency,
-          locale,
-          deliveryProduct: slug,
-          requestId: crypto.randomUUID(),
-        }),
-      })
-      const result = await response.json()
-      if (!response.ok || !result.checkoutUrl) {
-        throw new Error(result.error || "Não foi possível iniciar o checkout Stripe.")
-      }
-
-      window.location.assign(result.checkoutUrl)
-    } catch (error) {
-      setPaymentMethod(null)
-      window.alert(error instanceof Error ? error.message : "Não foi possível iniciar o checkout Stripe.")
-    }
+  const openPayment = () => {
+    if (!selectedOffer) return
+    track("checkout", slug, selectedOffer.id)
+    const { id, title, description, image, accent } = selectedOffer
+    setCheckoutTarget({ id, title, description, image, accent })
+    setSelectedOffer(null)
   }
 
-  const openPayment = async () => {
-    if (selectedOffer) await startCheckout(selectedOffer.id)
-  }
+  const closeDetails = () => setSelectedOffer(null)
 
   const closeCheckout = () => {
-    setSelectedOffer(null)
-    setPaymentMethod(null)
-    setShowDownsell(false)
-  }
-
-  const dismissCheckout = () => {
-    const shouldOfferDownsell = paymentMethod === "stripe"
-      ? selectedOffer?.id === "priv-vip" ? "vip" : selectedOffer?.id === "priv-basic" ? "basic" : selectedOffer?.id === "priv-exclusive" ? "exclusive" : false
-      : false
-    setSelectedOffer(null)
-    setPaymentMethod(null)
-    setShowDownsell(shouldOfferDownsell)
+    const closedId = checkoutTarget?.id
+    setCheckoutTarget(null)
+    setShowDownsell(closedId === "priv-vip" ? "vip" : closedId === "priv-basic" ? "basic" : closedId === "priv-exclusive" ? "exclusive" : false)
   }
 
   const acceptDownsell = () => {
-    const discountOfferId = showDownsell === "basic"
-      ? "priv-basic-discount"
-      : showDownsell === "exclusive"
-        ? "priv-exclusive-discount"
-        : showDownsell === "exit"
-          ? "priv-exit-vip"
-          : "priv-vip-discount"
-    void startCheckout(discountOfferId)
+    if (!showDownsell || !downsellOfferId) return
+    track("checkout", slug, downsellOfferId)
+    setCheckoutTarget({
+      id: downsellOfferId,
+      title: downsellTitle,
+      description: downsellBody,
+      image: showDownsell === "basic" ? undefined : vipDownsellImage,
+      accent: "VIP",
+    })
+    setShowDownsell(false)
   }
 
   return (
@@ -270,13 +258,13 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
         </div>
       </section>
 
-      {selectedOffer && paymentMethod === null && (
+      {selectedOffer && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#2a1608]/50 px-4 py-6 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="offer-preview-title"
-          onClick={closeCheckout}
+          onClick={closeDetails}
         >
           <div
             className="relative w-full max-w-[430px] overflow-hidden rounded-[26px] clay-panel text-home-ink"
@@ -284,7 +272,7 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
           >
             <button
               type="button"
-              onClick={closeCheckout}
+              onClick={closeDetails}
               aria-label={t.closeDetails}
               className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-xl leading-none text-white transition hover:bg-black/75"
             >
@@ -320,8 +308,21 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
           </div>
         </div>
       )}
-
-
+      {checkoutTarget && (
+        <InPrivCheckout
+          offer={checkoutTarget}
+          slug={slug}
+          publishableKey={publishableKey}
+          currency={table.currency}
+          minor={table.offers[checkoutTarget.id as OfferId].minor}
+          oldMinor={table.offers[checkoutTarget.id as OfferId].oldMinor}
+          loadingPrice={loadingPrice}
+          uiLocale={locale}
+          labels={t.labels}
+          onCurrencyChange={setCurrencyChoice}
+          onClose={closeCheckout}
+        />
+      )}
 
       {showDownsell && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2a1608]/60 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="downsell-title">
@@ -350,18 +351,25 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
             </div>
             <div className="space-y-4 p-5 sm:p-6">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-home-accent-deep">{showDownsell === "basic" ? ui.discountLabel : showDownsell === "exclusive" ? ui.upgradeLabel : showDownsell === "exit" ? ui.exitLabel : ui.discountLabel}</p>
-  <h2 id="downsell-title" className="mt-1 text-xl font-black sm:text-2xl">{showDownsell === "basic" ? ui.basicTitle : showDownsell === "exclusive" ? ui.exclusiveTitle : showDownsell === "exit" ? `${ui.exitTitle} ${formatPrice("$3.00", currency)}` : ui.vipTitle}</h2>
-  <p className="mt-1 text-sm font-medium text-home-muted">{showDownsell === "basic" ? ui.basicBody : showDownsell === "exclusive" ? ui.exclusiveBody : ui.generalBody}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-home-accent-deep">{downsellLabel}</p>
+                <h2 id="downsell-title" className="mt-1 text-xl font-black sm:text-2xl">{showDownsell === "exit" && downsellPrice ? `${downsellTitle} ${fmt(downsellPrice.minor)}` : downsellTitle}</h2>
+                <p className="mt-1 text-sm font-medium text-home-muted">{downsellBody}</p>
               </div>
-              <div className="clay-well p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div><p className="text-xs font-bold uppercase tracking-wider text-home-muted">{ui.regularPrice}</p><p className="text-lg font-bold text-home-muted line-through">{formatPrice(showDownsell === "basic" ? "$3.60" : "$10.00", currency)}</p></div>
-                  <div className="text-right"><p className="text-xs font-bold uppercase tracking-wider text-home-accent-deep">{ui.todayOnly}</p><p className="text-3xl font-black text-home-accent-deep">{formatPrice(showDownsell === "basic" ? "$2.99" : showDownsell === "exclusive" ? "$6.00" : showDownsell === "exit" ? "$3.00" : "$5.00", currency)}</p></div>
-                </div>
-                <p className="mt-3 rounded-full bg-home-accent px-3 py-2 text-center text-sm font-black text-white">{ui.save} {formatPrice(showDownsell === "basic" ? "$0.61" : showDownsell === "exclusive" ? "$4.00" : showDownsell === "exit" ? "$7.00" : "$5.00", currency)}{showDownsell !== "basic" && ` — ${showDownsell === "exclusive" ? "40%" : showDownsell === "exit" ? "70%" : "50%"} ${ui.off}`}</p>
-              </div>
-              <button type="button" onClick={acceptDownsell} className="clay-orange w-full px-5 py-3.5 text-sm font-extrabold">{showDownsell === "basic" ? `${ui.acceptBasic} ${formatPrice("$2.99", currency)}` : showDownsell === "exclusive" ? `${ui.acceptExclusive} ${formatPrice("$6.00", currency)} — ${ui.save.toLowerCase()} ${formatPrice("$4.00", currency)}` : showDownsell === "exit" ? `${ui.acceptVip} ${formatPrice("$3.00", currency)}` : `${ui.acceptVip} ${formatPrice("$5.00", currency)} — ${ui.save.toLowerCase()} ${formatPrice("$5.00", currency)}`}</button>
+              {downsellPrice && (
+                <>
+                  <div className="clay-well p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div><p className="text-xs font-bold uppercase tracking-wider text-home-muted">{ui.regularPrice}</p><p className="text-lg font-bold text-home-muted line-through">{fmt(downsellOld)}</p></div>
+                      <div className="text-right"><p className="text-xs font-bold uppercase tracking-wider text-home-accent-deep">{ui.todayOnly}</p><p className="text-3xl font-black text-home-accent-deep">{fmt(downsellPrice.minor)}</p></div>
+                    </div>
+                    <p className="mt-3 rounded-full bg-home-accent px-3 py-2 text-center text-sm font-black text-white">{ui.save} {fmt(downsellSave)}{showDownsell !== "basic" && ` — ${downsellPercent}% ${ui.off}`}</p>
+                  </div>
+                  <button type="button" onClick={acceptDownsell} className="clay-orange w-full px-5 py-3.5 text-sm font-extrabold">
+                    {showDownsell === "basic" ? ui.acceptBasic : showDownsell === "exclusive" ? ui.acceptExclusive : ui.acceptVip} {fmt(downsellPrice.minor)}
+                    {(showDownsell === "vip" || showDownsell === "exclusive") && ` — ${ui.save.toLowerCase()} ${fmt(downsellSave)}`}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

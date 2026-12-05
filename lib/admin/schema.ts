@@ -14,6 +14,13 @@ const offerPrice = z.object({
   oldUsd: z.coerce.number().min(0).max(10000).optional(),
 })
 
+const currencyAmount = z.coerce.number().min(0.01).max(1_000_000_000)
+
+const downsellPrice = z.object({
+  usd: price,
+  oldUsd: z.coerce.number().min(0).max(10000),
+})
+
 export const destinationSchema = z
   .string()
   .trim()
@@ -45,7 +52,17 @@ export const salesPageSchema = z.object({
   active: z.boolean(),
   builtin: z.boolean(),
   template: z.enum(["priv-en5", "priv-en6", "priv-en8", "priv-en9"]),
+  design: z.enum(["classic", "inpriv"]).optional(),
   prices: z.object({ vip: offerPrice, basic: offerPrice, exclusive: offerPrice }),
+  currencyPrices: z
+    .record(
+      z.string().regex(/^[A-Z]{3}$/),
+      z.object({ vip: currencyAmount.optional(), basic: currencyAmount.optional(), exclusive: currencyAmount.optional() }),
+    )
+    .optional(),
+  downsells: z
+    .object({ vip: downsellPrice, basic: downsellPrice, exclusive: downsellPrice, exit: downsellPrice })
+    .optional(),
   deliveryLink: telegramOrHttps,
   deliveryLinkBasic: telegramOrHttps,
 })

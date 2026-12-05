@@ -8,13 +8,25 @@ export type OfferPrice = {
 
 export type TemplateId = "priv-en5" | "priv-en6" | "priv-en8" | "priv-en9"
 
+export type PageDesign = "classic" | "inpriv"
+
+export type DownsellKey = "vip" | "basic" | "exclusive" | "exit"
+
+export type DownsellPrice = { usd: number; oldUsd: number }
+
+// Preço fixo por moeda (em unidades da própria moeda). Vazio = conversão automática.
+export type CurrencyPrices = Record<string, Partial<Record<OfferKey, number>>>
+
 export type SalesPage = {
   slug: string
   name: string
   active: boolean
   builtin: boolean
   template: TemplateId
+  design?: PageDesign
   prices: Record<OfferKey, OfferPrice>
+  currencyPrices?: CurrencyPrices
+  downsells?: Record<DownsellKey, DownsellPrice>
   deliveryLink: string
   deliveryLinkBasic: string
 }
@@ -44,6 +56,7 @@ export type AdminEvent = {
   offer?: string
   amount?: number
   currency?: string
+  usd?: number
   dest?: "br" | "intl"
   source?: "shark"
 }

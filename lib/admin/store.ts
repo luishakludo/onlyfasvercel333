@@ -1,6 +1,7 @@
 import { cache } from "react"
 import { getServerSupabase } from "@/lib/supabase/server"
 import { BUILTIN_PAGES, BUILTIN_REDIRECTORS, defaultConfig } from "./defaults"
+import { fromMinor } from "@/lib/pricing/currencies"
 import type { AdminConfig, AdminEvent } from "./types"
 
 // Everything is stored in the existing `settings` key/value table so no migration is needed.
@@ -26,7 +27,9 @@ function mergeWithBuiltins(stored: Partial<AdminConfig> | null): AdminConfig {
   const pages = [
     ...BUILTIN_PAGES.map((builtin) => {
       const saved = storedPages.find((p) => p.slug === builtin.slug)
-      return saved ? { ...builtin, ...saved, builtin: true, template: builtin.template } : structuredClone(builtin)
+      return saved
+        ? { ...builtin, ...saved, builtin: true, template: builtin.template, design: builtin.design }
+        : structuredClone(builtin)
     }),
     ...storedPages
       .filter((p) => !BUILTIN_PAGES.some((b) => b.slug === p.slug))
@@ -147,5 +150,39 @@ export async function recordSaleFromSession(session: StripeLikeSession, fallback
       country: (session.metadata?.country || session.customer_details?.address?.country || fallbackCountry || "").toUpperCase(),
     },
     session.id,
+  )
+}
+
+type StripeLikeIntent = {
+  id: string
+  created: number
+  status: string
+  amount: number
+  amount_received?: number
+  currency: string
+  metadata?: Record<string, string> | null
+}
+
+// Vendas feitas no checkout próprio (PaymentIntent). O id do intent evita duplicar o registro.
+export async function recordSaleFromIntent(intent: StripeLikeIntent) {
+  const { deliveryProduct, offerId, source, country, amountUsd } = intent.metadata ?? {}
+  if (source !== "inpriv" || !deliveryProduct || !offerId || intent.status !== "succeeded") return
+
+  const currency = intent.currency.toUpperCase()
+  const usd = Number(amountUsd)
+
+  await recordEvent(
+    {
+      t: new Date(intent.created * 1000).toISOString(),
+      type: "sale",
+      kind: "page",
+      target: deliveryProduct,
+      offer: offerId,
+      amount: fromMinor(intent.amount_received || intent.amount, currency),
+      currency,
+      usd: Number.isFinite(usd) && usd > 0 ? usd : undefined,
+      country: (country ?? "").toUpperCase(),
+    },
+    intent.id,
   )
 }

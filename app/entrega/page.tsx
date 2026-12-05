@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { after } from "next/server"
 import { getStripe } from "@/lib/stripe/server"
-import { getSalesPage, recordSaleFromSession } from "@/lib/admin/store"
+import { getSalesPage, recordSaleFromIntent, recordSaleFromSession } from "@/lib/admin/store"
 
 export const dynamic = "force-dynamic"
 
@@ -60,6 +60,7 @@ export default async function EntregaPage({
         const offerId = intent.metadata?.offerId
         if (intent.status === "succeeded" && intent.metadata?.deliveryProduct === product && offerId) {
           accessUrl = linkFor(offerId)
+          after(() => recordSaleFromIntent(intent).catch(() => {}))
         }
       } else if (sessionId) {
         const session = await getStripe().checkout.sessions.retrieve(sessionId)

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import type Stripe from "stripe"
 import { getStripe } from "@/lib/stripe/server"
-import { recordSaleFromSession } from "@/lib/admin/store"
+import { recordSaleFromIntent, recordSaleFromSession } from "@/lib/admin/store"
 
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature")
@@ -32,6 +32,12 @@ export async function POST(request: Request) {
           eventId: event.id,
           eventType: event.type,
           objectId: object.id,
+        })
+        break
+      }
+      case "payment_intent.succeeded": {
+        await recordSaleFromIntent(event.data.object as Stripe.PaymentIntent).catch((error) => {
+          console.error("[stripe-webhook] falha ao registrar venda", error instanceof Error ? error.message : "unknown")
         })
         break
       }
