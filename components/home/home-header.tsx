@@ -1,6 +1,5 @@
 "use client"
 
-import { Lock } from "lucide-react"
 import { getInitials, type Account } from "@/lib/home/session"
 
 type HomeHeaderProps = {
@@ -14,13 +13,10 @@ type HomeHeaderProps = {
 export function HomeHeader({ account, ready, onOpenAccount, onLogin, onSignup }: HomeHeaderProps) {
   return (
     <header className="sticky top-0 z-30 px-4 pt-3">
-      <div className="clay-panel mx-auto flex max-w-xl items-center justify-between gap-2 rounded-[1.75rem] px-3 py-2.5">
-        <div className="flex items-center gap-2.5">
-          <span className="clay-orange grid size-10 place-items-center rounded-[0.9rem]">
-            <Lock className="size-5" strokeWidth={2.5} aria-hidden="true" />
-          </span>
-          <span className="font-display text-xl font-extrabold tracking-tight">In Priv</span>
-        </div>
+      <div className="clay-panel mx-auto flex max-w-xl items-center justify-between gap-2 rounded-full py-2 pr-2 pl-5">
+        <span className="font-display text-2xl font-extrabold tracking-tight">
+          In <span className="text-home-accent">Priv</span>
+        </span>
 
         <div className="flex min-h-11 items-center gap-2">
           {ready && account && (

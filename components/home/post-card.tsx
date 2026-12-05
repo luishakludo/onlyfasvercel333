@@ -35,16 +35,14 @@ export function PostCard({ post, creator, liked, onToggleLike }: PostCardProps) 
 
       <p className="text-[15px] leading-relaxed text-pretty">{post.text}</p>
 
-      <div className="clay-well p-2">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[0.8rem]">
-          <Image
-            src={post.image || "/placeholder.svg"}
-            alt={`Imagem do post de ${creator.name}`}
-            fill
-            sizes="(max-width: 640px) 90vw, 560px"
-            className="object-cover"
-          />
-        </div>
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[1.5rem]">
+        <Image
+          src={post.image || "/placeholder.svg"}
+          alt={`Imagem do post de ${creator.name}`}
+          fill
+          sizes="(max-width: 640px) 90vw, 560px"
+          className="object-cover"
+        />
       </div>
 
       <footer className="flex flex-wrap items-center gap-2">

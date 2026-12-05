@@ -1,4 +1,3 @@
-import { Lock } from "lucide-react"
 import { CREATORS, POSTS, getCreator } from "@/lib/home/catalog"
 import type { Account } from "@/lib/home/session"
 import { PostCard } from "@/components/home/post-card"
@@ -16,22 +15,17 @@ export function FeedView({ account, likedIds, onToggleLike, onSignup, onOpenAcco
     <div className="flex flex-col gap-6">
       <section
         aria-labelledby="welcome-title"
-        className="clay-orange flex flex-col gap-4 rounded-[1.75rem] p-5"
+        className="clay-orange flex flex-col gap-5 rounded-[2.25rem] p-6"
       >
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h1 id="welcome-title" className="font-display text-3xl leading-tight font-extrabold text-balance">
-              {account ? `Olá, @${account.username}` : "Seu espaço privado"}
-            </h1>
-            <p className="text-[15px] leading-relaxed font-medium text-pretty">
-              {account
-                ? "Acompanhe o feed e veja tudo o que você comprou em um só lugar."
-                : "Crie sua conta só com @usuário e senha e acompanhe os criadores."}
-            </p>
-          </div>
-          <span className="clay-well grid size-12 shrink-0 place-items-center rounded-2xl text-home-accent-deep">
-            <Lock className="size-6" strokeWidth={2.5} aria-hidden="true" />
-          </span>
+        <div className="flex flex-col gap-1.5">
+          <h1 id="welcome-title" className="font-display text-3xl leading-tight font-extrabold text-balance">
+            {account ? `Olá, @${account.username}` : "Seu espaço privado"}
+          </h1>
+          <p className="text-[15px] leading-relaxed font-medium text-pretty">
+            {account
+              ? "Acompanhe o feed e veja tudo o que você comprou em um só lugar."
+              : "Crie sua conta só com @usuário e senha e acompanhe os criadores."}
+          </p>
         </div>
         <button
           type="button"

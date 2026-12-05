@@ -56,7 +56,7 @@ export function PurchaseDialog({ purchase, onClose }: PurchaseDialogProps) {
               <li key={step.label} className="flex items-center gap-3">
                 <span
                   aria-hidden="true"
-                  className={cn("size-3 shrink-0 rounded-full", step.done ? "clay-led" : "clay-well rounded-full")}
+                  className={cn("size-3 shrink-0 rounded-full", step.done ? "clay-orange" : "clay-well rounded-full")}
                 />
                 <span className={cn("flex-1 text-[15px] font-semibold", !step.done && "text-home-muted")}>
                   {step.label}
