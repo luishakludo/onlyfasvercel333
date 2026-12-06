@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Admin",
   description: "Controle do site e métricas.",
   robots: { index: false, follow: false },
+  manifest: "/admin/manifest.webmanifest",
+  icons: { apple: "/pwa/apple-touch-icon.png", icon: "/pwa/icon-192.png" },
+  appleWebApp: { capable: true, title: "Monitor", statusBarStyle: "default" },
 }
 
 export const viewport: Viewport = {

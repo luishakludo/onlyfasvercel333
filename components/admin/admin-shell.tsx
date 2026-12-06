@@ -2,10 +2,20 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { ChartColumn, CircleDollarSign, LayoutDashboard, LogOut, SlidersHorizontal } from "lucide-react"
+import {
+  BellRing,
+  ChartColumn,
+  CircleDollarSign,
+  LayoutDashboard,
+  LogOut,
+  Smartphone,
+  SlidersHorizontal,
+} from "lucide-react"
 import { cn } from "@/lib/utils"
 
-const NAV = [
+type NavItem = { href: string; label: string; short: string; icon: typeof LayoutDashboard; dock?: boolean }
+
+const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Painel",
     items: [
@@ -15,9 +25,17 @@ const NAV = [
       { href: "/admin/controle", label: "Controle", short: "Controle", icon: SlidersHorizontal },
     ],
   },
+  {
+    group: "Alertas",
+    items: [
+      { href: "/admin/monitoramento", label: "Monitoramento", short: "Alertas", icon: BellRing },
+      { href: "/admin/aplicativo", label: "App e notificações", short: "App", icon: Smartphone, dock: false },
+    ],
+  },
 ]
 
 const ALL_ITEMS = NAV.flatMap((section) => section.items)
+const DOCK_ITEMS = ALL_ITEMS.filter((item) => item.dock !== false)
 
 function isActive(pathname: string, href: string) {
   return href === "/admin" ? pathname === "/admin" : pathname.startsWith(href)
@@ -100,7 +118,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         className="clay-dock fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-stretch justify-between gap-1 p-1.5 lg:hidden"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
-        {ALL_ITEMS.map((item) => {
+        {DOCK_ITEMS.map((item) => {
           const active = isActive(pathname, item.href)
           return (
             <Link
