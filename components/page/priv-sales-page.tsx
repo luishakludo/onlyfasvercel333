@@ -200,7 +200,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
       </header>
 
       {redesign ? (
-        <section className="page-card mx-auto w-full max-w-[560px] overflow-hidden pb-7">
+        <section className="page-card mx-auto w-full max-w-[560px] overflow-hidden pb-9">
           <ProfileHeader
             coverImage={coverImage}
             profileImage={profileImage}
@@ -208,8 +208,8 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
             intlLocale={intlLocale}
             bio={clean(t.daily)}
           />
-          <div className="px-5 pt-7 sm:px-7">
-            <PlanList
+  <div className="px-5 pt-10 sm:px-7">
+  <PlanList
               offers={localizedOffers}
               locale={locale}
               onSelect={(id) => {

@@ -25,7 +25,7 @@ export function PlanList({ offers, locale, onSelect }: PlanListProps) {
   const copy = PROFILE_COPY[locale]
 
   return (
-    <ul className="home-stagger flex flex-col gap-3.5">
+    <ul className="home-stagger flex flex-col gap-5">
       {offers.map((offer) => {
         const featured = offer.id === "priv-vip"
         const name = copy.plans[NAME_KEY[offer.id as keyof typeof NAME_KEY] ?? "basic"]
@@ -33,7 +33,7 @@ export function PlanList({ offers, locale, onSelect }: PlanListProps) {
         return (
           <li key={offer.id} className="relative">
             {featured && (
-              <span className="absolute -top-2.5 left-4 z-10 rounded-full bg-ink px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-md">
+              <span className="absolute -top-2.5 left-4 z-10 rounded-full bg-ink px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-md">
                 {copy.bestSeller}
               </span>
             )}
@@ -41,50 +41,53 @@ export function PlanList({ offers, locale, onSelect }: PlanListProps) {
               type="button"
               onClick={() => onSelect(offer.id)}
               className={cn(
-                "group flex w-full items-center gap-3 rounded-[22px] text-left transition-all duration-300 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-home-accent",
+                "group flex w-full items-center rounded-[22px] text-left transition-all duration-300 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-home-accent",
                 featured
-                  ? "plan-vip px-3.5 py-4 text-white"
-                  : "plan-regular px-3 py-3 text-home-ink",
+                  ? "plan-vip gap-3 px-3.5 pb-3.5 pt-5 text-white"
+                  : "plan-regular gap-3.5 px-3.5 py-3.5 text-home-ink",
               )}
             >
               {offer.image ? (
                 <img
                   src={offer.image}
                   alt=""
-                  width={64}
-                  height={64}
+                  width={60}
+                  height={60}
                   loading="lazy"
                   className={cn(
-                    "shrink-0 rounded-2xl object-cover",
-                    featured ? "size-16 ring-2 ring-white/50" : "size-12",
+                    "shrink-0 rounded-xl object-cover",
+                    featured ? "size-[56px] ring-2 ring-white/50 min-[340px]:size-[60px]" : "size-12 min-[340px]:size-14",
                   )}
                 />
               ) : (
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-home-accent text-[10px] font-black uppercase text-white">
+                <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-home-accent text-[10px] font-black uppercase text-white">
                   {offer.accent}
                 </span>
               )}
 
-              <span className="min-w-0 flex-1">
-                <span className={cn("block font-display font-bold leading-tight", featured ? "text-[17px]" : "text-[15px]")}>
-                  {name}
-                </span>
-                {offer.oldPrice && (
-                  <span className={cn("mt-0.5 block text-[13px] line-through", featured ? "text-white/75" : "text-home-muted")}>
-                    {offer.oldPrice}
+              {featured ? (
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-[16px] font-bold leading-tight">{name}</span>
+                  <span className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0">
+                    <span className="font-display text-[22px] font-extrabold leading-none">{offer.price}</span>
+                    {offer.oldPrice && (
+                      <span className="text-[12px] leading-none text-white/80 line-through">{offer.oldPrice}</span>
+                    )}
                   </span>
-                )}
-              </span>
+                </span>
+              ) : (
+                <span className="flex min-w-0 flex-1 flex-col gap-1 min-[340px]:flex-row min-[340px]:items-center min-[340px]:justify-between min-[340px]:gap-3">
+                  <span className="min-w-0 font-display text-[15px] font-bold leading-tight">{name}</span>
+                  <span className="shrink-0 whitespace-nowrap font-display text-[18px] font-extrabold leading-none text-page-price min-[340px]:text-[19px]">
+                    {offer.price}
+                  </span>
+                </span>
+              )}
 
-              <span
-                className={cn(
-                  "flex shrink-0 items-center gap-1 font-display font-extrabold leading-none",
-                  featured ? "text-[22px]" : "text-[17px] text-home-accent-deep",
-                )}
-              >
-                {offer.price}
-                <ChevronRight className={cn("size-4", featured ? "text-white/80" : "text-home-muted")} aria-hidden="true" />
-              </span>
+              <ChevronRight
+                className={cn("size-5 shrink-0", featured ? "text-white/85" : "text-home-muted")}
+                aria-hidden="true"
+              />
             </button>
           </li>
         )
