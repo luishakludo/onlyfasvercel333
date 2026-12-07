@@ -33,7 +33,7 @@ export function PlanList({ offers, locale, onSelect }: PlanListProps) {
         return (
           <li key={offer.id} className="relative">
             {featured && (
-              <span className="absolute -top-3 left-5 z-10 rounded-full bg-ink px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-md">
+              <span className="absolute -top-2.5 left-4 z-10 rounded-full bg-ink px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-md">
                 {copy.bestSeller}
               </span>
             )}
@@ -41,22 +41,22 @@ export function PlanList({ offers, locale, onSelect }: PlanListProps) {
               type="button"
               onClick={() => onSelect(offer.id)}
               className={cn(
-                "group flex w-full items-center gap-4 rounded-[24px] text-left transition-all duration-300 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-home-accent",
+                "group flex w-full items-center rounded-[22px] text-left transition-all duration-300 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-home-accent",
                 featured
-                  ? "plan-vip px-4 pb-5 pt-6 text-white"
-                  : "plan-regular px-4 py-4 text-home-ink",
+                  ? "plan-vip gap-3 px-3.5 pb-3.5 pt-5 text-white"
+                  : "plan-regular gap-3.5 px-3.5 py-3.5 text-home-ink",
               )}
             >
               {offer.image ? (
                 <img
                   src={offer.image}
                   alt=""
-                  width={72}
-                  height={72}
+                  width={60}
+                  height={60}
                   loading="lazy"
                   className={cn(
-                    "shrink-0 rounded-2xl object-cover",
-                    featured ? "size-[72px] ring-2 ring-white/50" : "size-14",
+                    "shrink-0 rounded-xl object-cover",
+                    featured ? "size-[56px] ring-2 ring-white/50 min-[340px]:size-[60px]" : "size-12 min-[340px]:size-14",
                   )}
                 />
               ) : (
@@ -67,21 +67,21 @@ export function PlanList({ offers, locale, onSelect }: PlanListProps) {
 
               {featured ? (
                 <span className="min-w-0 flex-1">
-                  <span className="block font-display text-[18px] font-bold leading-tight">{name}</span>
-                  <span className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <span className="font-display text-[26px] font-extrabold leading-none">{offer.price}</span>
+                  <span className="block font-display text-[16px] font-bold leading-tight">{name}</span>
+                  <span className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0">
+                    <span className="font-display text-[22px] font-extrabold leading-none">{offer.price}</span>
                     {offer.oldPrice && (
-                      <span className="text-[13px] text-white/80 line-through">{offer.oldPrice}</span>
+                      <span className="text-[12px] leading-none text-white/80 line-through">{offer.oldPrice}</span>
                     )}
                   </span>
                 </span>
               ) : (
-                <>
-                  <span className="min-w-0 flex-1 font-display text-[15px] font-bold leading-tight">{name}</span>
-                  <span className="font-display text-[19px] font-extrabold leading-none text-page-price">
+                <span className="flex min-w-0 flex-1 flex-col gap-1 min-[340px]:flex-row min-[340px]:items-center min-[340px]:justify-between min-[340px]:gap-3">
+                  <span className="min-w-0 font-display text-[15px] font-bold leading-tight">{name}</span>
+                  <span className="shrink-0 whitespace-nowrap font-display text-[18px] font-extrabold leading-none text-page-price min-[340px]:text-[19px]">
                     {offer.price}
                   </span>
-                </>
+                </span>
               )}
 
               <ChevronRight

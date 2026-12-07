@@ -36,24 +36,24 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
         <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
       </div>
 
-      <div className="relative px-6 pb-1 sm:px-8">
-        <div className="flex items-start gap-3 sm:gap-5">
-          <div className="-mt-11 shrink-0 rounded-full bg-gradient-to-tr from-[#ff8a2b] via-[#f26a1b] to-[#ffb36b] p-[3px] shadow-[0_10px_24px_-10px_rgba(242,106,27,0.7)] sm:-mt-12">
+      <div className="relative px-4 pb-1 min-[340px]:px-6 sm:px-8">
+        <div className="flex items-start gap-2 min-[340px]:gap-3 sm:gap-5">
+          <div className="-mt-10 shrink-0 rounded-full bg-gradient-to-tr from-[#ff8a2b] via-[#f26a1b] to-[#ffb36b] p-[3px] shadow-[0_10px_24px_-10px_rgba(242,106,27,0.7)] min-[340px]:-mt-11 sm:-mt-12">
             <img
               src={profileImage}
               alt={CREATOR.name}
               width={96}
               height={96}
-              className="size-20 rounded-full border-4 border-card object-cover sm:size-24"
+              className="size-[68px] rounded-full border-[3px] border-card object-cover min-[340px]:size-20 min-[340px]:border-4 sm:size-24"
             />
           </div>
 
-          <dl className="grid flex-1 grid-cols-3 gap-1 pt-3 text-center">
+          <dl className="grid min-w-0 flex-1 grid-cols-3 gap-2 pt-3 text-center min-[340px]:gap-1">
             {stats.map((stat) => (
               <div key={stat.label} className="min-w-0">
                 <dt className="sr-only">{stat.label}</dt>
-                <dd className="whitespace-nowrap font-display text-base font-extrabold leading-none sm:text-xl">{stat.value}</dd>
-                <p className="mt-1.5 truncate text-xs text-home-muted sm:text-[13px]">{stat.label}</p>
+                <dd className="whitespace-nowrap font-display text-[15px] font-extrabold leading-none min-[340px]:text-base sm:text-xl">{stat.value}</dd>
+                <p className="mt-1.5 truncate text-[11px] text-home-muted min-[340px]:text-xs sm:text-[13px]">{stat.label}</p>
               </div>
             ))}
           </dl>
