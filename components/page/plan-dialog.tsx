@@ -1,0 +1,94 @@
+"use client"
+
+import { Check, X } from "lucide-react"
+import { useEffect } from "react"
+import { PROFILE_COPY } from "@/lib/page/profile-copy"
+import type { PrivLocale } from "@/lib/page/localization"
+
+type PlanDialogProps = {
+  id: string
+  name: string
+  image?: string
+  price: string
+  oldPrice?: string
+  lines: string[]
+  locale: PrivLocale
+  confirmLabel: string
+  closeLabel: string
+  onConfirm: () => void
+  onClose: () => void
+}
+
+export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, confirmLabel, closeLabel, onConfirm, onClose }: PlanDialogProps) {
+  const copy = PROFILE_COPY[locale]
+  const featured = id === "priv-vip"
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose()
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [onClose])
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 px-3 pb-3 pt-6 backdrop-blur-sm sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="plan-dialog-title"
+      onClick={onClose}
+    >
+      <div
+        className="home-pop relative w-full max-w-[430px] overflow-hidden rounded-[28px] bg-card text-home-ink shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={closeLabel}
+          className="absolute right-3 top-3 z-10 flex size-9 items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-black/75"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+
+        {image && <img src={image} alt="" width={720} height={288} className="h-52 w-full object-cover sm:h-60" />}
+
+        <div className="space-y-5 p-5 sm:p-6">
+          <div>
+            {featured && (
+              <span className="mb-2 inline-block rounded-full bg-home-accent px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
+                {copy.bestSeller}
+              </span>
+            )}
+            <h2 id="plan-dialog-title" className="font-display text-2xl font-extrabold leading-tight">
+              {name}
+            </h2>
+          </div>
+
+          <div>
+            <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.14em] text-home-muted">{copy.includes}</p>
+            <ul className="space-y-2.5">
+              {lines.map((line) => (
+                <li key={line} className="flex items-start gap-2.5 text-[15px] leading-snug">
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-home-accent text-white">
+                    <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                  </span>
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex items-end justify-between gap-3 border-t border-border pt-4">
+            <div>
+              {oldPrice && <p className="text-sm text-home-muted line-through">{oldPrice}</p>}
+              <p className="font-display text-3xl font-extrabold leading-none text-home-accent-deep">{price}</p>
+            </div>
+            <button type="button" onClick={onConfirm} className="plan-cta rounded-full px-6 py-3.5 text-[15px] font-extrabold text-white">
+              {confirmLabel}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

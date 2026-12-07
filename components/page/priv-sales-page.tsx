@@ -7,7 +7,11 @@ import { chineseTranslation, hindiTranslation, localizedUi, resolvePrivLocalizat
 import { formatMinor } from "@/lib/pricing/currencies"
 import type { OfferId, PricingTable } from "@/lib/pricing/resolve"
 import type { PrivAssets } from "@/lib/admin/templates"
+import { PROFILE_COPY } from "@/lib/page/profile-copy"
 import InPrivCheckout, { type CheckoutOffer } from "./inpriv-checkout"
+import { PlanDialog } from "./plan-dialog"
+import { PlanList } from "./plan-list"
+import { ProfileHeader } from "./profile-header"
 
 const translations = {
   en: {
@@ -97,6 +101,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutOffer | null>(null)
   const [showDownsell, setShowDownsell] = useState<Downsell | false>(false)
   const downsellsEnabled = slug !== "page"
+  const redesign = slug === "page"
 
   const t = translations[locale]
   const ui = localizedUi[locale]
@@ -194,6 +199,31 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
         <BrandMark className="text-[26px]" />
       </header>
 
+      {redesign ? (
+        <section className="page-card mx-auto w-full max-w-[560px] overflow-hidden pb-7">
+          <ProfileHeader
+            coverImage={coverImage}
+            profileImage={profileImage}
+            locale={locale}
+            intlLocale={intlLocale}
+            bio={clean(t.daily)}
+          />
+          <div className="px-5 pt-7 sm:px-7">
+            <PlanList
+              offers={localizedOffers}
+              locale={locale}
+              onSelect={(id) => {
+                const offer = localizedOffers.find((item) => item.id === id)
+                if (offer) handleOfferClick(offer)
+              }}
+            />
+            <p className="mt-7 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-home-muted">
+              <ShieldCheck className="h-4 w-4 text-home-accent" aria-hidden="true" />
+              {t.labels.securedBy}
+            </p>
+          </div>
+        </section>
+      ) : (
       <section className="clay-panel mx-auto w-full max-w-[560px] overflow-hidden">
         <div className="relative z-10 h-[150px] overflow-visible bg-[#f6ead9]">
           <img src={coverImage} alt="Capa do perfil" width={720} height={150} fetchPriority="high" className="block h-full w-full object-cover object-center" />
@@ -260,8 +290,30 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
           </div>
         </div>
       </section>
+      )}
 
-      {selectedOffer && (
+      {selectedOffer && redesign && (
+        <PlanDialog
+          id={selectedOffer.id}
+          name={PROFILE_COPY[locale].plans[selectedOffer.id === "priv-vip" ? "vip" : selectedOffer.id === "priv-exclusive" ? "exclusive" : "basic"]}
+          image={selectedOffer.image}
+          price={selectedOffer.price}
+          oldPrice={selectedOffer.oldPrice}
+          lines={[
+            clean(selectedOffer.description),
+            clean(t.daily),
+            clean(t.photos),
+            ...(selectedOffer.id === "priv-vip" ? [`${clean(t.vipOffer)} ${clean(t.firstAlbum)}`] : []),
+          ]}
+          locale={locale}
+          confirmLabel={t.want}
+          closeLabel={t.closeDetails}
+          onConfirm={openPayment}
+          onClose={closeDetails}
+        />
+      )}
+
+      {selectedOffer && !redesign && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#2a1608]/50 px-4 py-6 backdrop-blur-sm"
           role="dialog"

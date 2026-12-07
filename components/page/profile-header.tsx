@@ -1,0 +1,90 @@
+"use client"
+
+import { BadgeCheck } from "lucide-react"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { CREATOR, PROFILE_COPY } from "@/lib/page/profile-copy"
+import type { PrivLocale } from "@/lib/page/localization"
+
+type ProfileHeaderProps = {
+  coverImage: string
+  profileImage: string
+  locale: PrivLocale
+  intlLocale: string
+  bio: string
+}
+
+export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bio }: ProfileHeaderProps) {
+  const copy = PROFILE_COPY[locale]
+  const compact = new Intl.NumberFormat(intlLocale, { notation: "compact", maximumFractionDigits: 1 })
+  const stats = [
+    { value: compact.format(CREATOR.posts), label: copy.posts },
+    { value: compact.format(CREATOR.followers), label: copy.followers },
+    { value: compact.format(CREATOR.likes), label: copy.likes },
+  ]
+
+  return (
+    <div>
+      <div className="relative h-32 overflow-hidden bg-home-bg sm:h-40">
+        <img
+          src={coverImage}
+          alt=""
+          width={720}
+          height={160}
+          fetchPriority="high"
+          className="h-full w-full -scale-x-100 object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
+      </div>
+
+      <div className="relative px-5 pb-1 sm:px-7">
+        <div className="flex items-start gap-4">
+          <div className="-mt-12 shrink-0 rounded-full bg-gradient-to-tr from-[#ff8a2b] via-[#f26a1b] to-[#ffb36b] p-[3px] shadow-[0_10px_24px_-10px_rgba(242,106,27,0.7)]">
+            <img
+              src={profileImage}
+              alt={CREATOR.name}
+              width={96}
+              height={96}
+              className="h-24 w-24 rounded-full border-4 border-card object-cover"
+            />
+          </div>
+
+          <dl className="flex flex-1 items-center justify-around pt-3 text-center">
+            {stats.map((stat) => (
+              <div key={stat.label} className="min-w-0">
+                <dt className="sr-only">{stat.label}</dt>
+                <dd className="font-display text-lg font-extrabold leading-none sm:text-xl">{stat.value}</dd>
+                <p className="mt-1 text-[13px] text-home-muted">{stat.label}</p>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="mt-3 flex items-center gap-1.5">
+          <h1 className="font-display text-[22px] font-extrabold leading-tight tracking-tight sm:text-2xl">{CREATOR.name}</h1>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label={copy.verifiedLabel}
+                className="flex size-7 items-center justify-center rounded-full transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-home-verified"
+              >
+                <BadgeCheck className="size-6 fill-home-verified text-white" aria-hidden="true" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" sideOffset={8} className="w-64 rounded-2xl border-home-accent/20 bg-card p-4 text-home-ink shadow-xl">
+              <div className="flex items-start gap-3">
+                <BadgeCheck className="size-7 shrink-0 fill-home-verified text-white" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-bold leading-snug">{copy.verifiedTitle}</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-home-muted">{copy.verifiedBody}</p>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+        <p className="text-sm text-home-muted">@{CREATOR.handle}</p>
+        <p className="mt-2 text-[15px] font-medium leading-snug">{bio}</p>
+      </div>
+    </div>
+  )
+}

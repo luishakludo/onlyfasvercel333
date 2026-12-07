@@ -543,6 +543,58 @@ button.skeu-tab[data-state="active"],
   }
 }
 
+/* Página de vendas /page: fundo branco-quente, laranja forte e cartões macios */
+@layer components {
+  .page-canvas {
+    background:
+      radial-gradient(120% 45% at 50% -8%, rgba(255, 138, 43, 0.28) 0%, rgba(255, 138, 43, 0) 70%),
+      linear-gradient(180deg, #fff6ec 0%, #fffdfa 38%, #fffdfa 100%);
+    background-attachment: fixed;
+  }
+
+  .page-card {
+    background: #ffffff;
+    border: 1px solid rgba(242, 106, 27, 0.14);
+    border-radius: 2rem;
+    box-shadow:
+      0 1px 2px rgba(120, 60, 20, 0.06),
+      0 24px 48px -28px rgba(242, 106, 27, 0.4);
+  }
+
+  .plan-vip {
+    background: linear-gradient(160deg, #ff8a2b 0%, #f26a1b 55%, #e5530a 100%);
+    border: 1px solid rgba(180, 60, 0, 0.25);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 14px 28px -14px rgba(242, 106, 27, 0.85);
+  }
+
+  .plan-regular {
+    background: #ffffff;
+    border: 1px solid rgba(242, 106, 27, 0.18);
+    box-shadow: 0 8px 18px -14px rgba(120, 60, 20, 0.35);
+  }
+
+  .plan-cta {
+    background: linear-gradient(160deg, #ff8a2b 0%, #f26a1b 55%, #e5530a 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 10px 20px -10px rgba(242, 106, 27, 0.9);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .plan-cta:active {
+    transform: scale(0.97);
+  }
+}
+
+@media (hover: hover) {
+  .plan-vip:hover,
+  .plan-regular:hover {
+    transform: translateY(-2px);
+  }
+}
+
 /* Movimento da /home: entradas suaves, troca de aba fluida e hover macio */
 @keyframes home-rise {
   from {
