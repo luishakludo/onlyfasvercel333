@@ -472,6 +472,7 @@ button.skeu-tab[data-state="active"],
   --color-home-muted: #70685d;
   --color-home-accent: #f26a1b;
   --color-home-accent-deep: #b84305;
+  --color-page-price: #ee5a08;
   --color-home-verified: #2b8ef0;
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-panel: var(--font-dmsans), ui-sans-serif, system-ui, sans-serif;
@@ -546,19 +547,16 @@ button.skeu-tab[data-state="active"],
 /* Página de vendas /page: fundo branco-quente, laranja forte e cartões macios */
 @layer components {
   .page-canvas {
-    background:
-      radial-gradient(120% 45% at 50% -8%, rgba(255, 138, 43, 0.28) 0%, rgba(255, 138, 43, 0) 70%),
-      linear-gradient(180deg, #fff6ec 0%, #fffdfa 38%, #fffdfa 100%);
-    background-attachment: fixed;
+    background: #ffffff;
   }
 
   .page-card {
     background: #ffffff;
-    border: 1px solid rgba(242, 106, 27, 0.14);
+    border: 1px solid #f3e3d4;
     border-radius: 2rem;
     box-shadow:
-      0 1px 2px rgba(120, 60, 20, 0.06),
-      0 24px 48px -28px rgba(242, 106, 27, 0.4);
+      0 1px 2px rgba(120, 60, 20, 0.05),
+      0 20px 44px -26px rgba(120, 60, 20, 0.22);
   }
 
   .plan-vip {
@@ -571,8 +569,8 @@ button.skeu-tab[data-state="active"],
 
   .plan-regular {
     background: #ffffff;
-    border: 1px solid rgba(242, 106, 27, 0.18);
-    box-shadow: 0 8px 18px -14px rgba(120, 60, 20, 0.35);
+    border: 1px solid #f6e4d3;
+    box-shadow: 0 10px 22px -16px rgba(120, 60, 20, 0.3);
   }
 
   .plan-cta {

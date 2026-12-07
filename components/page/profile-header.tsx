@@ -36,30 +36,30 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
         <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
       </div>
 
-      <div className="relative px-5 pb-1 sm:px-7">
-        <div className="flex items-start gap-4">
-          <div className="-mt-12 shrink-0 rounded-full bg-gradient-to-tr from-[#ff8a2b] via-[#f26a1b] to-[#ffb36b] p-[3px] shadow-[0_10px_24px_-10px_rgba(242,106,27,0.7)]">
+      <div className="relative px-6 pb-1 sm:px-8">
+        <div className="flex items-start gap-3 sm:gap-5">
+          <div className="-mt-11 shrink-0 rounded-full bg-gradient-to-tr from-[#ff8a2b] via-[#f26a1b] to-[#ffb36b] p-[3px] shadow-[0_10px_24px_-10px_rgba(242,106,27,0.7)] sm:-mt-12">
             <img
               src={profileImage}
               alt={CREATOR.name}
               width={96}
               height={96}
-              className="h-24 w-24 rounded-full border-4 border-card object-cover"
+              className="size-20 rounded-full border-4 border-card object-cover sm:size-24"
             />
           </div>
 
-          <dl className="flex flex-1 items-center justify-around pt-3 text-center">
+          <dl className="grid flex-1 grid-cols-3 gap-1 pt-3 text-center">
             {stats.map((stat) => (
               <div key={stat.label} className="min-w-0">
                 <dt className="sr-only">{stat.label}</dt>
-                <dd className="font-display text-lg font-extrabold leading-none sm:text-xl">{stat.value}</dd>
-                <p className="mt-1 text-[13px] text-home-muted">{stat.label}</p>
+                <dd className="whitespace-nowrap font-display text-base font-extrabold leading-none sm:text-xl">{stat.value}</dd>
+                <p className="mt-1.5 truncate text-xs text-home-muted sm:text-[13px]">{stat.label}</p>
               </div>
             ))}
           </dl>
         </div>
 
-        <div className="mt-3 flex items-center gap-1.5">
+        <div className="mt-5 flex items-center gap-1.5">
           <h1 className="font-display text-[22px] font-extrabold leading-tight tracking-tight sm:text-2xl">{CREATOR.name}</h1>
           <Popover>
             <PopoverTrigger asChild>
@@ -83,7 +83,7 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
           </Popover>
         </div>
         <p className="text-sm text-home-muted">@{CREATOR.handle}</p>
-        <p className="mt-2 text-[15px] font-medium leading-snug">{bio}</p>
+        <p className="mt-3 text-[15px] font-medium leading-relaxed">{bio}</p>
       </div>
     </div>
   )
