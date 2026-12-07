@@ -187,7 +187,12 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
     setSelectedOffer(null)
   }
 
-  const closeDetails = () => setSelectedOffer(null)
+  const closeDetails = () => {
+    const closedId = selectedOffer?.id
+    setSelectedOffer(null)
+    if (!redesign) return
+    setShowDownsell(closedId === "priv-vip" ? "vip" : closedId === "priv-basic" ? "basic" : closedId === "priv-exclusive" ? "exclusive" : false)
+  }
 
   const closeCheckout = () => {
     const closedId = checkoutTarget?.id
