@@ -19,7 +19,6 @@ type ProfileCopy = {
   plans: { vip: string; basic: string; exclusive: string }
   includes: string
   details: string
-  securePayment: string
   poweredBy: string
 }
 
@@ -35,7 +34,6 @@ export const PROFILE_COPY: Record<PrivLocale, ProfileCopy> = {
     plans: { vip: "Total VIP Album", basic: "Basic package", exclusive: "Exclusive album" },
     includes: "What you get",
     details: "View details",
-    securePayment: "100% secure payment",
     poweredBy: "Powered by",
   },
   es: {
@@ -49,7 +47,6 @@ export const PROFILE_COPY: Record<PrivLocale, ProfileCopy> = {
     plans: { vip: "Álbum VIP total", basic: "Paquete básico", exclusive: "Álbum exclusivo" },
     includes: "Qué incluye",
     details: "Ver detalles",
-    securePayment: "Pago 100% seguro",
     poweredBy: "Procesado por",
   },
   pt: {
@@ -63,7 +60,6 @@ export const PROFILE_COPY: Record<PrivLocale, ProfileCopy> = {
     plans: { vip: "Álbum VIP completo", basic: "Pacote básico", exclusive: "Álbum exclusivo" },
     includes: "O que você recebe",
     details: "Ver detalhes",
-    securePayment: "Pagamento 100% seguro",
     poweredBy: "Processado por",
   },
   hi: {
@@ -77,7 +73,6 @@ export const PROFILE_COPY: Record<PrivLocale, ProfileCopy> = {
     plans: { vip: "टोटल VIP एल्बम", basic: "बेसिक पैकेज", exclusive: "एक्सक्लूसिव एल्बम" },
     includes: "आपको क्या मिलेगा",
     details: "विवरण देखें",
-    securePayment: "100% सुरक्षित भुगतान",
     poweredBy: "संचालित",
   },
   zh: {
@@ -91,7 +86,6 @@ export const PROFILE_COPY: Record<PrivLocale, ProfileCopy> = {
     plans: { vip: "VIP 全套相册", basic: "基础套餐", exclusive: "专属相册" },
     includes: "包含内容",
     details: "查看详情",
-    securePayment: "100% 安全支付",
     poweredBy: "技术支持",
   },
 }
