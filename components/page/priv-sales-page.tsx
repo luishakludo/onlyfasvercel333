@@ -10,6 +10,7 @@ import type { PrivAssets } from "@/lib/admin/templates"
 import { PROFILE_COPY } from "@/lib/page/profile-copy"
 import InPrivCheckout, { type CheckoutOffer } from "./inpriv-checkout"
 import { PlanDialog } from "./plan-dialog"
+import { ExitPopup, OfferScreen } from "./offer-screens"
 import { PlanList } from "./plan-list"
 import { ProfileHeader } from "./profile-header"
 import { SecureFooter } from "./secure-footer"
@@ -101,24 +102,38 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutOffer | null>(null)
   const [showDownsell, setShowDownsell] = useState<Downsell | false>(false)
-  const downsellsEnabled = slug !== "page"
   const redesign = slug === "page"
 
   const t = translations[locale]
   const ui = localizedUi[locale]
   const exitOfferShown = useRef(false)
 
+  const exitBlocked = Boolean(selectedOffer || checkoutTarget || showDownsell)
+
   useEffect(() => {
     const handleExitIntent = (event: MouseEvent) => {
-      if (!downsellsEnabled) return
-      if (event.clientY <= 0 && !exitOfferShown.current && !selectedOffer && !checkoutTarget && !showDownsell) {
+      if (event.clientY <= 0 && !exitOfferShown.current && !exitBlocked) {
         exitOfferShown.current = true
         setShowDownsell("exit")
       }
     }
     document.addEventListener("mouseout", handleExitIntent)
     return () => document.removeEventListener("mouseout", handleExitIntent)
-  }, [selectedOffer, checkoutTarget, showDownsell, downsellsEnabled])
+  }, [exitBlocked])
+
+  // Mobile has no mouse leaving the window: catch the browser back button instead.
+  useEffect(() => {
+    if (!redesign) return
+    window.history.pushState({ exitGuard: true }, "")
+    const handlePop = () => {
+      if (exitOfferShown.current) return
+      exitOfferShown.current = true
+      window.history.pushState({ exitGuard: true }, "")
+      setShowDownsell("exit")
+    }
+    window.addEventListener("popstate", handlePop)
+    return () => window.removeEventListener("popstate", handlePop)
+  }, [redesign])
 
   const viewTracked = useRef(false)
   useEffect(() => {
@@ -177,7 +192,6 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const closeCheckout = () => {
     const closedId = checkoutTarget?.id
     setCheckoutTarget(null)
-    if (!downsellsEnabled) return
     setShowDownsell(closedId === "priv-vip" ? "vip" : closedId === "priv-basic" ? "basic" : closedId === "priv-exclusive" ? "exclusive" : false)
   }
 
@@ -186,8 +200,8 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
     track("checkout", slug, downsellOfferId)
     setCheckoutTarget({
       id: downsellOfferId,
-      title: downsellTitle,
-      description: downsellBody,
+      title: redesign ? PROFILE_COPY[locale].plans.vip : downsellTitle,
+      description: redesign ? PROFILE_COPY[locale].offer.included[0] : downsellBody,
       image: showDownsell === "basic" ? undefined : vipDownsellImage,
       accent: "VIP",
     })
@@ -377,7 +391,28 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
         />
       )}
 
-      {showDownsell && (
+      {showDownsell && redesign && downsellPrice && (
+        showDownsell === "exit" ? (
+          <ExitPopup
+            copy={PROFILE_COPY[locale].offer}
+            video={basicDownsellVideo}
+            price={{ now: fmt(downsellPrice.minor), old: fmt(downsellOld), save: fmt(downsellSave), percent: downsellPercent }}
+            onAccept={acceptDownsell}
+            onClose={() => setShowDownsell(false)}
+          />
+        ) : (
+          <OfferScreen
+            kind={showDownsell}
+            copy={PROFILE_COPY[locale].offer}
+            image={vipDownsellImage}
+            price={{ now: fmt(downsellPrice.minor), old: fmt(downsellOld), save: fmt(downsellSave), percent: downsellPercent }}
+            onAccept={acceptDownsell}
+            onBack={() => setShowDownsell(false)}
+          />
+        )
+      )}
+
+      {showDownsell && !redesign && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2a1608]/60 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="downsell-title">
           <div className="relative w-full max-w-[430px] overflow-hidden rounded-[28px] clay-panel text-home-ink">
             <button type="button" onClick={() => setShowDownsell(false)} aria-label={ui.downsellClose} className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-xl text-white">×</button>

@@ -26,6 +26,14 @@ const PAGE_PRICES: Record<OfferKey, OfferPrice> = {
   exclusive: { usd: 18, brl: 18 },
 }
 
+// vip: mesmo preço com bônus; basic/exclusive: VIP pelo valor do pacote; exit: oferta ao tentar sair.
+const PAGE_DOWNSELLS: Record<DownsellKey, DownsellPrice> = {
+  vip: { usd: 20, oldUsd: 49.99, brl: 20 },
+  basic: { usd: 13.9, oldUsd: 20, brl: 13.9 },
+  exclusive: { usd: 15, oldUsd: 20, brl: 15 },
+  exit: { usd: 12.9, oldUsd: 20, brl: 12.9 },
+}
+
 const builtinPage = (
   slug: string,
   template: SalesPage["template"],
@@ -33,6 +41,7 @@ const builtinPage = (
   deliveryLinkBasic: string,
   design: SalesPage["design"] = "classic",
   prices: Record<OfferKey, OfferPrice> = DEFAULT_PRICES,
+  downsells: Record<DownsellKey, DownsellPrice> = DEFAULT_DOWNSELLS,
 ): SalesPage => ({
   slug,
   name: slug,
@@ -42,13 +51,13 @@ const builtinPage = (
   design,
   prices: structuredClone(prices),
   currencyPrices: {},
-  downsells: structuredClone(DEFAULT_DOWNSELLS),
+  downsells: structuredClone(downsells),
   deliveryLink,
   deliveryLinkBasic,
 })
 
 export const BUILTIN_PAGES: SalesPage[] = [
-  builtinPage("page", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx", "inpriv", PAGE_PRICES),
+  builtinPage("page", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx", "inpriv", PAGE_PRICES, PAGE_DOWNSELLS),
   builtinPage("priv-en5", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
   builtinPage("priv-en6", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
   builtinPage("priv-en8", "priv-en8", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
