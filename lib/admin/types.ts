@@ -12,7 +12,8 @@ export type PageDesign = "classic" | "inpriv"
 
 export type DownsellKey = "vip" | "basic" | "exclusive" | "exit"
 
-export type DownsellPrice = { usd: number; oldUsd: number }
+// `brl` opcional: quando definido, o real usa o mesmo número do dólar em vez de conversão por câmbio.
+export type DownsellPrice = { usd: number; oldUsd: number; brl?: number }
 
 // Preço fixo por moeda (em unidades da própria moeda). Vazio = conversão automática.
 export type CurrencyPrices = Record<string, Partial<Record<OfferKey, number>>>

@@ -189,20 +189,14 @@ function Summary({ offer, currency, minor, oldMinor, loadingPrice, uiLocale, onC
 function CheckoutForm({ offer, slug, currency, minor, loadingPrice, labels, uiLocale }: CheckoutProps) {
   const stripe = useStripe()
   const elements = useElements()
-  const [email, setEmail] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [showExpress, setShowExpress] = useState(false)
   const numberLocale = typeof navigator === "undefined" ? undefined : navigator.language
-  const emailValid = EMAIL_RE.test(email)
 
-  async function pay(source: "card" | "wallet", walletEmail?: string) {
+  async function pay(walletEmail?: string) {
     if (!stripe || !elements || busy) return
-    const payerEmail = walletEmail || email
-    if (!EMAIL_RE.test(payerEmail)) {
-      setError(labels.enterEmail)
-      return
-    }
+    const payerEmail = walletEmail && EMAIL_RE.test(walletEmail) ? walletEmail : undefined
     setBusy(true)
     setError("")
 
@@ -220,7 +214,7 @@ function CheckoutForm({ offer, slug, currency, minor, loadingPrice, labels, uiLo
           offerId: offer.id,
           currency,
           deliveryProduct: slug,
-          email: payerEmail,
+          ...(payerEmail ? { email: payerEmail } : {}),
           requestId: crypto.randomUUID(),
         }),
       })
@@ -235,7 +229,6 @@ function CheckoutForm({ offer, slug, currency, minor, loadingPrice, labels, uiLo
         clientSecret: intent.clientSecret,
         confirmParams: {
           return_url: `${window.location.origin}/entrega?product=${encodeURIComponent(slug)}`,
-          ...(source === "card" ? { payment_method_data: { billing_details: { email: payerEmail } } } : {}),
         },
         redirect: "if_required",
       })
@@ -258,33 +251,15 @@ function CheckoutForm({ offer, slug, currency, minor, loadingPrice, labels, uiLo
     <form
       onSubmit={(event) => {
         event.preventDefault()
-        void pay("card")
+        void pay()
       }}
       className="flex flex-col gap-4"
     >
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="checkout-email" className="text-[13px] font-bold">
-          {labels.emailLabel}
-        </label>
-        <input
-          id="checkout-email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder={labels.emailPlaceholder}
-          className="h-12 w-full rounded-2xl border border-[#f0dcc6] bg-[#fffaf3] px-4 text-[15px] font-medium shadow-[inset_2px_3px_6px_rgba(190,130,70,0.14)] outline-none transition focus:border-home-accent focus:ring-[3px] focus:ring-home-accent/20"
-        />
-        <p className="text-xs font-medium text-home-muted">{labels.emailHelp}</p>
-      </div>
-
       <div className={showExpress ? "flex flex-col gap-3" : "hidden"}>
         <ExpressCheckoutElement
-          options={{ buttonHeight: 48, emailRequired: true, buttonTheme: { applePay: "black", googlePay: "black" } }}
+          options={{ buttonHeight: 48, buttonTheme: { applePay: "black", googlePay: "black" } }}
           onReady={({ availablePaymentMethods }) => setShowExpress(Boolean(availablePaymentMethods))}
-          onConfirm={(event) => void pay("wallet", event.billingDetails?.email)}
+          onConfirm={(event) => void pay(event.billingDetails?.email)}
         />
         <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-home-muted" aria-hidden="true">
           <span className="h-px flex-1 bg-[#f0dcc6]" />
@@ -296,7 +271,6 @@ function CheckoutForm({ offer, slug, currency, minor, loadingPrice, labels, uiLo
       <PaymentElement
         options={{
           layout: { type: "accordion", defaultCollapsed: false, radios: "never", spacedAccordionItems: true },
-          fields: { billingDetails: { email: "never" } },
         }}
       />
 
@@ -308,7 +282,7 @@ function CheckoutForm({ offer, slug, currency, minor, loadingPrice, labels, uiLo
 
       <button
         type="submit"
-        disabled={!stripe || !elements || busy || loadingPrice || !emailValid}
+        disabled={!stripe || !elements || busy || loadingPrice}
         className="clay-orange w-full px-5 py-4 text-[15px] font-extrabold disabled:cursor-not-allowed disabled:opacity-60"
       >
         {busy ? labels.processing : `${labels.pay} · ${formatMinor(minor, currency, numberLocale)}`}

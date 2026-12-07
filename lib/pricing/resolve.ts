@@ -55,6 +55,9 @@ function amountFor(page: SalesPage, offerId: OfferId, currency: string, rates: R
     return { major: convert(price.usd, currency, rates), old }
   }
   const downsell = (page.downsells ?? DEFAULT_DOWNSELLS)[DOWNSELL_KEYS[offerId] ?? "vip"]
+  if (currency === "BRL" && downsell.brl && downsell.brl > 0) {
+    return { major: downsell.brl, old: downsell.oldUsd > 0 ? downsell.oldUsd : undefined }
+  }
   return {
     major: convert(downsell.usd, currency, rates),
     old: downsell.oldUsd > 0 ? convert(downsell.oldUsd, currency, rates) : undefined,

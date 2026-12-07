@@ -33,7 +33,7 @@ export function PlanList({ offers, locale, onSelect }: PlanListProps) {
         return (
           <li key={offer.id} className="relative">
             {featured && (
-              <span className="absolute -top-2.5 left-4 z-10 rounded-full bg-ink px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-md">
+              <span className="absolute -top-2.5 left-4 z-10 rounded-full bg-home-mint px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-home-mint-ink shadow-[0_4px_10px_-4px_rgba(13,90,48,0.4)]">
                 {copy.bestSeller}
               </span>
             )}

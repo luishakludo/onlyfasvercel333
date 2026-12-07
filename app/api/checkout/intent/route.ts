@@ -11,7 +11,7 @@ const bodySchema = z.object({
   offerId: z.string(),
   currency: z.string(),
   deliveryProduct: z.string().min(1).max(60),
-  email: z.string().email().max(254),
+  email: z.string().email().max(254).optional(),
   requestId: z.string().min(8).max(80),
 })
 
@@ -41,14 +41,14 @@ export async function POST(request: Request) {
         amount: minor,
         currency: currency.toLowerCase(),
         automatic_payment_methods: { enabled: true },
-        receipt_email: email,
+        ...(email ? { receipt_email: email } : {}),
         description: `In Priv · ${offerId}`,
         metadata: {
           source: "inpriv",
           offerId,
           deliveryProduct,
           country,
-          email,
+          email: email ?? "",
           amountUsd: minorToUsd(minor, currency, rates).toFixed(2),
         },
       },
