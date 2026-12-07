@@ -12,6 +12,7 @@ import InPrivCheckout, { type CheckoutOffer } from "./inpriv-checkout"
 import { PlanDialog } from "./plan-dialog"
 import { PlanList } from "./plan-list"
 import { ProfileHeader } from "./profile-header"
+import { SecureFooter } from "./secure-footer"
 
 const translations = {
   en: {
@@ -217,10 +218,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
                 if (offer) handleOfferClick(offer)
               }}
             />
-            <p className="mt-7 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-home-muted">
-              <ShieldCheck className="h-4 w-4 text-home-accent" aria-hidden="true" />
-              {t.labels.securedBy}
-            </p>
+            <SecureFooter locale={locale} />
           </div>
         </section>
       ) : (

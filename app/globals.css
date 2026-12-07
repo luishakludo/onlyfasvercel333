@@ -474,6 +474,8 @@ button.skeu-tab[data-state="active"],
   --color-home-accent-deep: #b84305;
   --color-page-price: #ee5a08;
   --color-home-verified: #2b8ef0;
+  --color-home-mint: #bdf0cf;
+  --color-home-mint-ink: #0d5a30;
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-panel: var(--font-dmsans), ui-sans-serif, system-ui, sans-serif;
 }

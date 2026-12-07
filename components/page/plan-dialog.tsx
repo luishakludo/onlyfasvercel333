@@ -55,7 +55,7 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
         <div className="space-y-5 p-5 sm:p-6">
           <div>
             {featured && (
-              <span className="mb-2 inline-block rounded-full bg-home-accent px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
+              <span className="mb-2 inline-block rounded-full bg-home-mint px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-home-mint-ink">
                 {copy.bestSeller}
               </span>
             )}

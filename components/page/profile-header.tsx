@@ -1,6 +1,6 @@
 "use client"
 
-import { BadgeCheck } from "lucide-react"
+import { BadgeCheck, Clapperboard, Images, Users } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { CREATOR, PROFILE_COPY } from "@/lib/page/profile-copy"
 import type { PrivLocale } from "@/lib/page/localization"
@@ -17,9 +17,9 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
   const copy = PROFILE_COPY[locale]
   const compact = new Intl.NumberFormat(intlLocale, { notation: "compact", maximumFractionDigits: 1 })
   const stats = [
-    { value: compact.format(CREATOR.posts), label: copy.posts },
-    { value: compact.format(CREATOR.followers), label: copy.followers },
-    { value: compact.format(CREATOR.likes), label: copy.likes },
+    { value: compact.format(CREATOR.followers), label: copy.followers, Icon: Users },
+    { value: String(CREATOR.photos), label: copy.photos, Icon: Images },
+    { value: String(CREATOR.videos), label: copy.videos, Icon: Clapperboard },
   ]
 
   return (
@@ -31,7 +31,7 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
           width={720}
           height={160}
           fetchPriority="high"
-          className="h-full w-full -scale-x-100 object-cover object-center"
+          className="h-full w-full -scale-x-100 object-cover object-left sm:object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
       </div>
@@ -52,7 +52,10 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
             {stats.map((stat) => (
               <div key={stat.label} className="min-w-0">
                 <dt className="sr-only">{stat.label}</dt>
-                <dd className="whitespace-nowrap font-display text-[15px] font-extrabold leading-none min-[340px]:text-base sm:text-xl">{stat.value}</dd>
+                <dd className="flex items-center justify-center gap-1 whitespace-nowrap font-display text-[15px] font-extrabold leading-none min-[340px]:text-base sm:text-xl">
+                  <stat.Icon className="hidden size-3.5 shrink-0 text-home-accent min-[340px]:block sm:size-4" aria-hidden="true" />
+                  {stat.value}
+                </dd>
                 <p className="mt-1.5 truncate text-[11px] text-home-muted min-[340px]:text-xs sm:text-[13px]">{stat.label}</p>
               </div>
             ))}
