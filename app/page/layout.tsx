@@ -13,7 +13,7 @@ const dmSans = DM_Sans({
 
 export default function SalesPageLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${bricolage.variable} ${dmSans.variable} home-canvas min-h-dvh font-panel text-home-ink`}>
+    <div className={`${bricolage.variable} ${dmSans.variable} page-canvas min-h-dvh font-panel text-home-ink`}>
       {children}
     </div>
   )
