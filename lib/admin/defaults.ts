@@ -21,9 +21,9 @@ export const DEFAULT_DOWNSELLS: Record<DownsellKey, DownsellPrice> = {
 }
 
 const PAGE_PRICES: Record<OfferKey, OfferPrice> = {
-  vip: { usd: 15, brl: 20, oldUsd: 49.99 },
-  basic: { usd: 12.6, brl: 12.6 },
-  exclusive: { usd: 13.9, brl: 18 },
+  vip: { usd: 20, brl: 20, oldUsd: 49.99 },
+  basic: { usd: 13.9, brl: 13.9 },
+  exclusive: { usd: 18, brl: 18 },
 }
 
 const builtinPage = (
