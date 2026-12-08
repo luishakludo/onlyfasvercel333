@@ -58,6 +58,7 @@ const builtinPage = (
 
 export const BUILTIN_PAGES: SalesPage[] = [
   builtinPage("page", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx", "inpriv", PAGE_PRICES, PAGE_DOWNSELLS),
+  builtinPage("page1", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux", "inpriv", PAGE_PRICES, PAGE_DOWNSELLS),
   builtinPage("priv-en5", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
   builtinPage("priv-en6", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
   builtinPage("priv-en8", "priv-en8", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
