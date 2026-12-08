@@ -58,6 +58,7 @@ const builtinPage = (
 
 export const BUILTIN_PAGES: SalesPage[] = [
   builtinPage("page", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx", "inpriv", PAGE_PRICES, PAGE_DOWNSELLS),
+  builtinPage("page1", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux", "inpriv", PAGE_PRICES, PAGE_DOWNSELLS),
   builtinPage("priv-en5", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
   builtinPage("priv-en6", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
   builtinPage("priv-en8", "priv-en8", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
@@ -76,7 +77,7 @@ const builtinRedirector = (slug: string, brUrl: string, intlUrl: string): Redire
 export const BUILTIN_REDIRECTORS: Redirector[] = [
   builtinRedirector("chat", "https://t.me/pretinhageovannabot", "/en"),
   builtinRedirector("chat1", "https://t.me/natyprivbot", "/priv-en5"),
-  builtinRedirector("chat2", "https://t.me/beatrizalbinabot", "/priv-en6"),
+  builtinRedirector("chat2", "https://t.me/beatrizalbinabot", "/page1"),
   builtinRedirector("chat3", "https://t.me/isabelaalbinabot", "/priv-en6"),
   builtinRedirector("chat4", "https://t.me/isabelaalbinabot", "/priv-en8"),
   builtinRedirector("natally", "https://t.me/albinaruivabot", "/priv-en5"),

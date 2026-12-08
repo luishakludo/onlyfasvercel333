@@ -8,6 +8,16 @@ export const CREATOR = {
   videos: 57,
 }
 
+export type Creator = typeof CREATOR
+
+const CREATOR_BY_SLUG: Record<string, Creator> = {
+  page1: { ...CREATOR, name: "Beatriz Ribeiro", handle: "beatrizribeiro" },
+}
+
+export function creatorForSlug(slug: string): Creator {
+  return CREATOR_BY_SLUG[slug] ?? CREATOR
+}
+
 type OfferScreenCopy = { eyebrow: string; title: string; body: string; cta: string }
 
 export type OfferCopy = {

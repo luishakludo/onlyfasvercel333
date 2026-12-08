@@ -7,7 +7,7 @@ import { chineseTranslation, hindiTranslation, localizedUi, resolvePrivLocalizat
 import { formatMinor } from "@/lib/pricing/currencies"
 import type { OfferId, PricingTable } from "@/lib/pricing/resolve"
 import type { PrivAssets } from "@/lib/admin/templates"
-import { PROFILE_COPY } from "@/lib/page/profile-copy"
+import { PROFILE_COPY, creatorForSlug } from "@/lib/page/profile-copy"
 import InPrivCheckout, { type CheckoutOffer } from "./inpriv-checkout"
 import { PlanDialog } from "./plan-dialog"
 import { ExitPopup, OfferScreen } from "./offer-screens"
@@ -102,7 +102,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutOffer | null>(null)
   const [showDownsell, setShowDownsell] = useState<Downsell | false>(false)
-  const redesign = slug === "page"
+  const redesign = slug === "page" || slug === "page1"
 
   const t = translations[locale]
   const ui = localizedUi[locale]
@@ -227,6 +227,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
             locale={locale}
             intlLocale={intlLocale}
             bio={clean(t.daily)}
+            creator={creatorForSlug(slug)}
           />
   <div className="px-5 pt-10 sm:px-7">
   <PlanList
