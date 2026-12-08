@@ -2,7 +2,7 @@
 
 import { BadgeCheck, Clapperboard, Images, Users } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { CREATOR, PROFILE_COPY } from "@/lib/page/profile-copy"
+import { CREATOR, PROFILE_COPY, type Creator } from "@/lib/page/profile-copy"
 import type { PrivLocale } from "@/lib/page/localization"
 
 type ProfileHeaderProps = {
@@ -11,10 +11,13 @@ type ProfileHeaderProps = {
   locale: PrivLocale
   intlLocale: string
   bio: string
+  creator?: Creator
 }
 
-export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bio }: ProfileHeaderProps) {
+export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bio, creator = CREATOR }: ProfileHeaderProps) {
   const copy = PROFILE_COPY[locale]
+  const verifiedBody =
+    creator.name === CREATOR.name ? copy.verifiedBody : copy.verifiedBody.replace(/Natally|नैटली/, creator.name.split(" ")[0])
   const compact = new Intl.NumberFormat(intlLocale, { notation: "compact", maximumFractionDigits: 1 })
   const stats = [
     { value: compact.format(CREATOR.followers), label: copy.followers, Icon: Users },
@@ -41,7 +44,7 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
           <div className="-mt-10 shrink-0 rounded-full bg-gradient-to-tr from-[#ff8a2b] via-[#f26a1b] to-[#ffb36b] p-[3px] shadow-[0_10px_24px_-10px_rgba(242,106,27,0.7)] min-[340px]:-mt-11 sm:-mt-12">
             <img
               src={profileImage}
-              alt={CREATOR.name}
+              alt={creator.name}
               width={96}
               height={96}
               className="size-[68px] rounded-full border-[3px] border-card object-cover min-[340px]:size-20 min-[340px]:border-4 sm:size-24"
@@ -63,7 +66,7 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
         </div>
 
         <div className="mt-5 flex items-center gap-1.5">
-          <h1 className="font-display text-[22px] font-extrabold leading-tight tracking-tight sm:text-2xl">{CREATOR.name}</h1>
+          <h1 className="font-display text-[22px] font-extrabold leading-tight tracking-tight sm:text-2xl">{creator.name}</h1>
           <Popover>
             <PopoverTrigger asChild>
               <button
@@ -79,13 +82,13 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
                 <BadgeCheck className="size-7 shrink-0 fill-home-verified text-white" aria-hidden="true" />
                 <div>
                   <p className="text-sm font-bold leading-snug">{copy.verifiedTitle}</p>
-                  <p className="mt-1 text-[13px] leading-relaxed text-home-muted">{copy.verifiedBody}</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-home-muted">{verifiedBody}</p>
                 </div>
               </div>
             </PopoverContent>
           </Popover>
         </div>
-        <p className="text-sm text-home-muted">@{CREATOR.handle}</p>
+        <p className="text-sm text-home-muted">@{creator.handle}</p>
         <p className="mt-3 text-[15px] font-medium leading-relaxed">{bio}</p>
       </div>
     </div>
