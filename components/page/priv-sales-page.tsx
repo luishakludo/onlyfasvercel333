@@ -102,7 +102,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutOffer | null>(null)
   const [showDownsell, setShowDownsell] = useState<Downsell | false>(false)
-  const redesign = slug === "page" || slug === "page1"
+  const redesign = slug === "page" || slug === "page1" || slug === "page2"
 
   const t = translations[locale]
   const ui = localizedUi[locale]
