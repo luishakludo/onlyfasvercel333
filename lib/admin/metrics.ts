@@ -1,5 +1,5 @@
 import { currencyConfig, type DisplayCurrency } from "@/lib/priv-localization"
-import type { MetricsRange, MetricsResponse, AdminConfig, AdminEvent } from "./types"
+import type { MetricsRange, MetricsResponse, AdminConfig, AdminEvent, Count, PageDetail } from "./types"
 import { pagePath, redirectorPath } from "./types"
 
 // Brazil (America/Sao_Paulo) has no DST, so a fixed -03:00 offset is accurate.
@@ -34,6 +34,125 @@ function toBrl(amount = 0, currency = "BRL") {
 }
 
 const emptyBucket = () => ({ acessos: 0, vendas: 0, faturamento: 0, shark: 0 })
+
+type Tally = { total: number; vids: Set<string> }
+const tally = (): Tally => ({ total: 0, vids: new Set() })
+const bump = (t: Tally, e: AdminEvent) => {
+  t.total++
+  if (e.vid) t.vids.add(e.vid)
+}
+const toCount = (t: Tally): Count => ({ total: t.total, unique: t.vids.size })
+
+const PLAN_LABELS: [string, string][] = [
+  ["priv-vip", "Plano VIP"],
+  ["priv-basic", "Plano Básico"],
+  ["priv-exclusive", "Plano Exclusivo"],
+]
+
+const DOWNSELL_LABELS: [string, string][] = [
+  ["priv-vip-discount", "Downsell VIP"],
+  ["priv-basic-discount", "Downsell Básico"],
+  ["priv-exclusive-discount", "Downsell Exclusivo"],
+  ["priv-exit-vip", "Back redirect (saída)"],
+]
+
+function buildPageDetail(events: AdminEvent[], page: { slug: string; name: string }): PageDetail {
+  const views = tally()
+  const clicks = tally()
+  const checkouts = tally()
+  const backs = tally()
+  let sales = 0
+
+  const offerTallies = () => ({ clicks: tally(), closes: tally(), checkouts: tally(), shown: tally(), closed: tally(), sales: 0 })
+  const byOffer = new Map<string, ReturnType<typeof offerTallies>>()
+  const offer = (id: string) => {
+    const found = byOffer.get(id) ?? offerTallies()
+    byOffer.set(id, found)
+    return found
+  }
+
+  const byCountry = new Map<string, { views: Tally; clicks: Tally; checkouts: Tally; sales: number; backs: number }>()
+  const country = (code: string) => {
+    const found = byCountry.get(code) ?? { views: tally(), clicks: tally(), checkouts: tally(), sales: 0, backs: 0 }
+    byCountry.set(code, found)
+    return found
+  }
+
+  for (const e of events) {
+    if (e.kind !== "page" || e.target !== page.slug || (e.type === "sale" && e.source === "shark")) continue
+    const c = country(e.country || "??")
+    const o = e.offer ? offer(e.offer) : null
+
+    switch (e.type) {
+      case "view":
+        bump(views, e)
+        bump(c.views, e)
+        break
+      case "click":
+        bump(clicks, e)
+        bump(c.clicks, e)
+        if (o) bump(o.clicks, e)
+        break
+      case "popup_close":
+        if (o) bump(o.closes, e)
+        break
+      case "checkout":
+        bump(checkouts, e)
+        bump(c.checkouts, e)
+        if (o) bump(o.checkouts, e)
+        break
+      case "downsell_view":
+        if (o) bump(o.shown, e)
+        break
+      case "downsell_close":
+        if (o) bump(o.closed, e)
+        break
+      case "back":
+        bump(backs, e)
+        c.backs++
+        break
+      case "sale":
+        sales++
+        c.sales++
+        if (o) o.sales++
+        break
+    }
+  }
+
+  const finish = (id: string) => {
+    const o = offer(id)
+    return { o, abandoned: Math.max(o.checkouts.total - o.sales, 0) }
+  }
+
+  return {
+    slug: page.slug,
+    name: page.name,
+    views: toCount(views),
+    clicks: toCount(clicks),
+    checkouts: toCount(checkouts),
+    sales,
+    backs: toCount(backs),
+    plans: PLAN_LABELS.map(([id, label]) => {
+      const { o, abandoned } = finish(id)
+      return { id, label, clicks: toCount(o.clicks), closes: toCount(o.closes), checkouts: toCount(o.checkouts), sales: o.sales, abandoned }
+    }),
+    downsells: DOWNSELL_LABELS.map(([id, label]) => {
+      const { o, abandoned } = finish(id)
+      return { id, label, shown: toCount(o.shown), closed: toCount(o.closed), checkouts: toCount(o.checkouts), sales: o.sales, abandoned }
+    }),
+    countries: [...byCountry.entries()]
+      .map(([code, v]) => ({
+        country: code,
+        views: toCount(v.views),
+        clicks: toCount(v.clicks),
+        checkouts: toCount(v.checkouts),
+        sales: v.sales,
+        backs: v.backs,
+      }))
+      .sort((a, b) => b.views.total - a.views.total || b.sales - a.sales)
+      .slice(0, 30),
+  }
+}
 
 export function aggregate(events: AdminEvent[], config: AdminConfig, range: MetricsRange, target: string): MetricsResponse {
   const filtered = target === "all" ? events : events.filter((e) => `${e.kind}:${e.target}` === target)
@@ -148,8 +267,11 @@ export function aggregate(events: AdminEvent[], config: AdminConfig, range: Metr
     }
   }
 
+  const focusedPage = target.startsWith("page:") ? config.pages.find((p) => p.slug === target.slice(5)) : undefined
+
   return {
     range,
+    detail: focusedPage ? buildPageDetail(filtered, focusedPage) : undefined,
     totals,
     series: [...series.entries()]
       .sort(([a], [b]) => a.localeCompare(b))

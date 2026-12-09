@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { trackEvent } from "@/lib/track-client"
 
 /**
  * Redireciona para uma oferta somente quando o visitante demonstra intenção real de sair.
@@ -26,13 +27,7 @@ export function useExitRedirect(target?: string | null, enabled = true) {
 
     const reportBack = () => {
       const path = window.location.pathname.replace(/^\/+|\/+$/g, "") || "home"
-      const body = JSON.stringify({ type: "back", target: path.slice(0, 60) })
-      try {
-        if (navigator.sendBeacon?.("/api/admin/track", new Blob([body], { type: "application/json" }))) return
-        void fetch("/api/admin/track", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {})
-      } catch {
-        // Métrica nunca pode impedir o redirecionamento.
-      }
+      trackEvent("back", path.slice(0, 60))
     }
 
     const go = () => {

@@ -5,6 +5,7 @@ import { ShieldCheck } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { chineseTranslation, hindiTranslation, localizedUi, resolvePrivLocalization, type PrivLocale } from "@/lib/page/localization"
 import { formatMinor } from "@/lib/pricing/currencies"
+import { trackEvent } from "@/lib/track-client"
 import type { OfferId, PricingTable } from "@/lib/pricing/resolve"
 import type { PrivAssets } from "@/lib/admin/templates"
 import { PROFILE_COPY, creatorForSlug, type Creator } from "@/lib/page/profile-copy"
@@ -65,11 +66,7 @@ function BrandMark({ className = "" }: { className?: string }) {
   )
 }
 
-function track(type: "view" | "click" | "checkout", target: string, offer?: string) {
-  const body = JSON.stringify({ type, target, offer })
-  if (navigator.sendBeacon?.("/api/admin/track", new Blob([body], { type: "application/json" }))) return
-  void fetch("/api/admin/track", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {})
-}
+const track = trackEvent
 
 type PrivSalesPageProps = {
   slug: string
@@ -169,6 +166,14 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
         : showDownsell === "exclusive" ? "priv-exclusive-discount"
           : showDownsell === "exit" ? "priv-exit-vip"
             : null
+  useEffect(() => {
+    if (downsellOfferId) track("downsell_view", slug, downsellOfferId)
+  }, [downsellOfferId, slug])
+
+  const closeDownsell = () => {
+    if (downsellOfferId) track("downsell_close", slug, downsellOfferId)
+    setShowDownsell(false)
+  }
   const downsellPrice = downsellOfferId ? table.offers[downsellOfferId] : null
   const downsellOld = downsellPrice?.oldMinor ?? 0
   const downsellSave = Math.max(downsellOld - (downsellPrice?.minor ?? 0), 0)
@@ -192,6 +197,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
 
   const closeDetails = () => {
     const closedId = selectedOffer?.id
+    if (closedId) track("popup_close", slug, closedId)
     setSelectedOffer(null)
     if (!redesign) return
     setShowDownsell(closedId === "priv-vip" ? "vip" : closedId === "priv-basic" ? "basic" : closedId === "priv-exclusive" ? "exclusive" : false)
@@ -409,7 +415,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
             video={basicDownsellVideo}
             price={{ now: fmt(downsellPrice.minor), old: fmt(downsellOld), save: fmt(downsellSave), percent: downsellPercent }}
             onAccept={acceptDownsell}
-            onClose={() => setShowDownsell(false)}
+            onClose={closeDownsell}
           />
         ) : (
           <OfferScreen
@@ -418,7 +424,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
             image={vipDownsellImage}
             price={{ now: fmt(downsellPrice.minor), old: fmt(downsellOld), save: fmt(downsellSave), percent: downsellPercent }}
             onAccept={acceptDownsell}
-            onBack={() => setShowDownsell(false)}
+            onBack={closeDownsell}
           />
         )
       )}
@@ -426,7 +432,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
       {showDownsell && !redesign && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2a1608]/60 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="downsell-title">
           <div className="relative w-full max-w-[430px] overflow-hidden rounded-[28px] clay-panel text-home-ink">
-            <button type="button" onClick={() => setShowDownsell(false)} aria-label={ui.downsellClose} className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-xl text-white">×</button>
+            <button type="button" onClick={closeDownsell} aria-label={ui.downsellClose} className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-xl text-white">×</button>
             <div className="relative flex h-64 items-end justify-center overflow-hidden bg-[#170b25] text-center text-white sm:h-72">
   {showDownsell === "basic" ? (
   <video
