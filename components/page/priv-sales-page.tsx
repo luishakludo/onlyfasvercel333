@@ -7,7 +7,7 @@ import { chineseTranslation, hindiTranslation, localizedUi, resolvePrivLocalizat
 import { formatMinor } from "@/lib/pricing/currencies"
 import type { OfferId, PricingTable } from "@/lib/pricing/resolve"
 import type { PrivAssets } from "@/lib/admin/templates"
-import { PROFILE_COPY, creatorForSlug } from "@/lib/page/profile-copy"
+import { PROFILE_COPY, creatorForSlug, type Creator } from "@/lib/page/profile-copy"
 import InPrivCheckout, { type CheckoutOffer } from "./inpriv-checkout"
 import { PlanDialog } from "./plan-dialog"
 import { ExitPopup, OfferScreen } from "./offer-screens"
@@ -75,13 +75,15 @@ type PrivSalesPageProps = {
   assets: PrivAssets
   publishableKey: string
   initialTable: PricingTable
+  creator?: Creator
 }
 
 const INTL_LOCALES: Record<PrivLocale, string> = { en: "en-US", es: "es-ES", pt: "pt-BR", hi: "hi-IN", zh: "zh-CN" }
 
 type Downsell = "vip" | "basic" | "exclusive" | "exit"
 
-export default function PrivSalesPage({ slug, assets, publishableKey, initialTable }: PrivSalesPageProps) {
+export default function PrivSalesPage({ slug, assets, publishableKey, initialTable, creator: creatorProp }: PrivSalesPageProps) {
+  const creator = creatorProp ?? creatorForSlug(slug)
   const { coverImage, profileImage, vipDownsellImage, basicDownsellVideo } = assets
   const baseOffers = useMemo(() => [
     { id: "priv-vip" as const, accent: "VIP", image: assets.offerImages.vip },
@@ -226,8 +228,8 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
             profileImage={profileImage}
             locale={locale}
             intlLocale={intlLocale}
-            bio={creatorForSlug(slug).bio ?? clean(t.daily)}
-            creator={creatorForSlug(slug)}
+            bio={creator.bio ?? clean(t.daily)}
+            creator={creator}
           />
   <div className="px-5 pt-10 sm:px-7">
   <PlanList

@@ -1,4 +1,11 @@
+import { creatorForSlug } from "@/lib/page/profile-copy"
+import { defaultMedia } from "./templates"
 import type { OfferKey, OfferPrice, AdminConfig, Redirector, SalesPage, DownsellKey, DownsellPrice } from "./types"
+
+export function defaultCreator(slug: string): NonNullable<SalesPage["creator"]> {
+  const { name, handle, bio } = creatorForSlug(slug)
+  return { name, handle, bio: bio ?? "" }
+}
 
 export const DEFAULT_PRICES: Record<OfferKey, OfferPrice> = {
   vip: { usd: 15, brl: 20, oldUsd: 49.99 },
@@ -49,6 +56,8 @@ const builtinPage = (
   builtin: true,
   template,
   design,
+  media: defaultMedia(template, slug),
+  creator: defaultCreator(slug),
   prices: structuredClone(prices),
   currencyPrices: {},
   downsells: structuredClone(downsells),

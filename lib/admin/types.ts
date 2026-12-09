@@ -18,6 +18,18 @@ export type DownsellPrice = { usd: number; oldUsd: number; brl?: number }
 // Preço fixo por moeda (em unidades da própria moeda). Vazio = conversão automática.
 export type CurrencyPrices = Record<string, Partial<Record<OfferKey, number>>>
 
+// Todas as mídias da página. Vazio/ausente = usa o visual do template.
+export type PageMedia = {
+  coverImage?: string
+  profileImage?: string
+  vipDownsellImage?: string
+  basicDownsellVideo?: string
+  offerImages?: Partial<Record<OfferKey, string>>
+}
+
+// Dados do perfil exibidos no topo da página. Vazio/ausente = usa o padrão do código.
+export type PageCreator = { name?: string; handle?: string; bio?: string }
+
 export type SalesPage = {
   slug: string
   name: string
@@ -25,6 +37,8 @@ export type SalesPage = {
   builtin: boolean
   template: TemplateId
   design?: PageDesign
+  media?: PageMedia
+  creator?: PageCreator
   prices: Record<OfferKey, OfferPrice>
   currencyPrices?: CurrencyPrices
   downsells?: Record<DownsellKey, DownsellPrice>

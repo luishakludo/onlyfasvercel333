@@ -33,6 +33,18 @@ export function creatorForSlug(slug: string): Creator {
   return CREATOR_BY_SLUG[slug] ?? CREATOR
 }
 
+// Dados salvos no banco (painel) vencem; o que estiver vazio cai no padrão do código.
+export function resolveCreator(slug: string, saved?: { name?: string; handle?: string; bio?: string }): Creator {
+  const base = creatorForSlug(slug)
+  const pick = (value: string | undefined) => (value && value.trim() ? value.trim() : undefined)
+  return {
+    ...base,
+    name: pick(saved?.name) ?? base.name,
+    handle: pick(saved?.handle) ?? base.handle,
+    bio: pick(saved?.bio) ?? base.bio,
+  }
+}
+
 type OfferScreenCopy = { eyebrow: string; title: string; body: string; cta: string }
 
 export type OfferCopy = {

@@ -46,6 +46,39 @@ const telegramOrHttps = z
     }
   }, "Use um link https://.")
 
+const mediaUrl = z
+  .string()
+  .trim()
+  .max(1000)
+  .refine((value) => {
+    if (value === "") return true
+    if (value.startsWith("/") && !value.startsWith("//")) return true
+    try {
+      return new URL(value).protocol === "https:"
+    } catch {
+      return false
+    }
+  }, "Use um link https:// ou um caminho interno começando com /.")
+
+const mediaSchema = z.object({
+  coverImage: mediaUrl.optional(),
+  profileImage: mediaUrl.optional(),
+  vipDownsellImage: mediaUrl.optional(),
+  basicDownsellVideo: mediaUrl.optional(),
+  offerImages: z.object({ vip: mediaUrl.optional(), basic: mediaUrl.optional(), exclusive: mediaUrl.optional() }).optional(),
+})
+
+const creatorSchema = z.object({
+  name: z.string().trim().max(60).optional(),
+  handle: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^[A-Za-z0-9._]*$/, "Use só letras, números, ponto e underline.")
+    .optional(),
+  bio: z.string().max(2000).optional(),
+})
+
 export const salesPageSchema = z.object({
   slug: slugSchema,
   name: z.string().trim().min(1).max(60),
@@ -53,6 +86,8 @@ export const salesPageSchema = z.object({
   builtin: z.boolean(),
   template: z.enum(["priv-en5", "priv-en6", "priv-en8", "priv-en9"]),
   design: z.enum(["classic", "inpriv"]).optional(),
+  media: mediaSchema.optional(),
+  creator: creatorSchema.optional(),
   prices: z.object({ vip: offerPrice, basic: offerPrice, exclusive: offerPrice }),
   currencyPrices: z
     .record(
