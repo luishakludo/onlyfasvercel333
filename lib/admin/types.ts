@@ -60,7 +60,16 @@ export type AdminConfig = {
   redirectors: Redirector[]
 }
 
-export type EventType = "visit" | "view" | "click" | "checkout" | "sale" | "back"
+export type EventType =
+  | "visit"
+  | "view"
+  | "click"
+  | "checkout"
+  | "sale"
+  | "back"
+  | "popup_close"
+  | "downsell_view"
+  | "downsell_close"
 
 export type AdminEvent = {
   t: string
@@ -68,6 +77,8 @@ export type AdminEvent = {
   kind: "page" | "redirect"
   target: string
   country: string
+  /** Identificador anônimo do visitante, usado só para contar pessoas únicas. */
+  vid?: string
   offer?: string
   amount?: number
   currency?: string
@@ -101,8 +112,58 @@ export type RedirectorMetrics = {
   topCountries: { country: string; count: number }[]
 }
 
+/** `total` conta todos os eventos; `unique` conta pessoas diferentes (visitantes únicos). */
+export type Count = { total: number; unique: number }
+
+export type PlanDetail = {
+  id: string
+  label: string
+  /** Abriu o pop-up do plano. */
+  clicks: Count
+  /** Abriu o pop-up e fechou sem ir ao checkout. */
+  closes: Count
+  /** Clicou no botão do plano e abriu o checkout. */
+  checkouts: Count
+  sales: number
+  /** Abriu o checkout e não comprou. */
+  abandoned: number
+}
+
+export type DownsellDetail = {
+  id: string
+  label: string
+  shown: Count
+  closed: Count
+  checkouts: Count
+  sales: number
+  abandoned: number
+}
+
+export type CountryDetail = {
+  country: string
+  views: Count
+  clicks: Count
+  checkouts: Count
+  sales: number
+  backs: number
+}
+
+export type PageDetail = {
+  slug: string
+  name: string
+  views: Count
+  clicks: Count
+  checkouts: Count
+  sales: number
+  backs: Count
+  plans: PlanDetail[]
+  downsells: DownsellDetail[]
+  countries: CountryDetail[]
+}
+
 export type MetricsResponse = {
   range: MetricsRange
+  detail?: PageDetail
   totals: {
     visits: number
     views: number

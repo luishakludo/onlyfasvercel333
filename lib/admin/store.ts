@@ -96,23 +96,49 @@ export async function recordEvent(event: Omit<AdminEvent, "t"> & { t?: string },
   }
 }
 
-export async function listEvents(fromIso?: string): Promise<AdminEvent[]> {
-  const supabase = getServerSupabase()
-  const events: AdminEvent[] = []
+const SAFE_FILTER_VALUE = /^[a-z0-9_-]{1,60}$/i
+const PARALLEL_PAGES = 8
 
-  for (let offset = 0; offset < MAX_EVENTS; offset += PAGE_SIZE) {
-    let query = supabase.from("settings").select("value").like("key", `${EVENT_PREFIX}%`)
-    if (fromIso) query = query.gte("key", `${EVENT_PREFIX}${fromIso}`)
-    const { data, error } = await query.order("key", { ascending: true }).range(offset, offset + PAGE_SIZE - 1)
-    if (error) throw error
-    for (const row of data ?? []) {
-      try {
-        events.push(JSON.parse(row.value as string) as AdminEvent)
-      } catch {
-        // ignore malformed rows
+// Filtra no banco por kind/target para que o teto de leitura não esconda eventos
+// de páginas com menos tráfego (os eventos são lidos do mais antigo ao mais novo).
+export async function listEvents(fromIso?: string, filter?: { kind?: string; target?: string }): Promise<AdminEvent[]> {
+  const supabase = getServerSupabase()
+
+  const build = <T extends { like: (column: string, pattern: string) => T; gte: (column: string, value: string) => T }>(query: T) => {
+    let q = query.like("key", `${EVENT_PREFIX}%`)
+    if (fromIso) q = q.gte("key", `${EVENT_PREFIX}${fromIso}`)
+    if (filter?.kind && SAFE_FILTER_VALUE.test(filter.kind)) q = q.like("value", `%"kind":"${filter.kind}"%`)
+    if (filter?.target && SAFE_FILTER_VALUE.test(filter.target)) q = q.like("value", `%"target":"${filter.target}"%`)
+    return q
+  }
+
+  const { count, error: countError } = await build(supabase.from("settings").select("key", { count: "exact", head: true }))
+  if (countError) throw countError
+  const total = Math.min(count ?? 0, MAX_EVENTS)
+
+  const offsets: number[] = []
+  for (let offset = 0; offset < total; offset += PAGE_SIZE) offsets.push(offset)
+
+  const events: AdminEvent[] = []
+  for (let i = 0; i < offsets.length; i += PARALLEL_PAGES) {
+    const batch = await Promise.all(
+      offsets.slice(i, i + PARALLEL_PAGES).map(async (offset) => {
+        const { data, error } = await build(supabase.from("settings").select("value"))
+          .order("key", { ascending: true })
+          .range(offset, offset + PAGE_SIZE - 1)
+        if (error) throw error
+        return data ?? []
+      }),
+    )
+    for (const rows of batch) {
+      for (const row of rows) {
+        try {
+          events.push(JSON.parse(row.value as string) as AdminEvent)
+        } catch {
+          // ignore malformed rows
+        }
       }
     }
-    if (!data || data.length < PAGE_SIZE) break
   }
 
   return events

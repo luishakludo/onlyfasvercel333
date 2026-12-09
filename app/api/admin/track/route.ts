@@ -3,9 +3,13 @@ import { z } from "zod"
 import { getAdminConfig, recordEvent } from "@/lib/admin/store"
 
 const bodySchema = z.object({
-  type: z.enum(["view", "click", "checkout", "back"]),
+  type: z.enum(["view", "click", "checkout", "back", "popup_close", "downsell_view", "downsell_close"]),
   target: z.string().max(60),
   offer: z.string().max(40).optional(),
+  vid: z
+    .string()
+    .regex(/^[a-z0-9-]{8,40}$/i)
+    .optional(),
 })
 
 // "back" can fire from any landing page, so it only needs a safe path-like target.
@@ -27,6 +31,13 @@ export async function POST(request: Request) {
   const raw = (request.headers.get("x-vercel-ip-country") ?? "").trim().toUpperCase()
   const country = /^[A-Z]{2}$/.test(raw) ? raw : ""
 
-  await recordEvent({ type: parsed.data.type, target: parsed.data.target, offer: parsed.data.offer, kind: "page", country })
+  await recordEvent({
+    type: parsed.data.type,
+    target: parsed.data.target,
+    offer: parsed.data.offer,
+    vid: parsed.data.vid,
+    kind: "page",
+    country,
+  })
   return NextResponse.json({ ok: true })
 }

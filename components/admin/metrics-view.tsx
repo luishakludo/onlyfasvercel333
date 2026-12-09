@@ -6,6 +6,7 @@ import { OFFER_LABELS, type MetricsRange, type MetricsResponse } from "@/lib/adm
 import { EmptyNote, ErrorNote, Segmented } from "./clay"
 import { Flag } from "./flag"
 import { countryName, formatInt, formatPct, formatUsd } from "./format"
+import { PageDetail } from "./page-detail"
 import { ActivityChart, Funnel, Panel, RangeTabs, RankRow, RecentSales, SummaryCard } from "./metric-parts"
 import { useAdminConfig, useMetrics } from "./use-admin-data"
 
@@ -98,8 +99,8 @@ export function MetricsView() {
           {
             icon: Users,
             label: "Acessos",
-            value: totals ? formatInt(totals.visits) : null,
-            sub: "Nos links",
+            value: totals ? formatInt(totals.visits + totals.views) : null,
+            sub: "Em links e páginas",
           },
           {
             icon: Undo2,
@@ -114,10 +115,16 @@ export function MetricsView() {
         <Panel title="Movimento" description="Acessos e vendas ao longo do período.">
           <ActivityChart series={data?.series ?? []} />
         </Panel>
-        <Panel title="Funil de conversão" description="Onde as pessoas desistem até a compra.">
-          {totals ? <Funnel totals={totals} /> : <div className="clay-inset h-48 animate-pulse" />}
-        </Panel>
+        {target.startsWith("redirect:") && data ? (
+          <RedirectorsTab data={{ ...data, redirectors: data.redirectors.filter((r) => r.slug === target.slice(9)) }} />
+        ) : (
+          <Panel title="Funil de conversão" description="Onde as pessoas desistem até a compra.">
+            {totals ? <Funnel totals={totals} /> : <div className="clay-inset h-48 animate-pulse" />}
+          </Panel>
+        )}
       </div>
+
+      {data?.detail ? <PageDetail detail={data.detail} /> : null}
 
       <Segmented label="Detalhes" value={tab} options={TABS} onChange={setTab} />
 
