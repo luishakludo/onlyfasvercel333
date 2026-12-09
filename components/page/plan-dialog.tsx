@@ -41,7 +41,7 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
       onClick={onClose}
     >
       <div
-        className="home-pop relative w-full max-w-[430px] overflow-hidden rounded-[28px] bg-card text-home-ink shadow-2xl"
+        className="home-pop relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[430px] flex-col overflow-hidden rounded-[28px] bg-card text-home-ink shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -53,14 +53,15 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
           <X className="size-4" aria-hidden="true" />
         </button>
 
+        <div className="min-h-0 flex-1 overflow-y-auto">
         {image && (
           <MediaView
             src={image}
-            width={squareMedia ? 720 : 720}
-            height={squareMedia ? 720 : 288}
+            width={720}
+            height={288}
             controls
             autoPlay={squareMedia}
-            className={squareMedia ? "aspect-square w-full bg-black object-cover" : "h-52 w-full object-cover sm:h-60"}
+            className="h-52 w-full shrink-0 bg-black object-cover sm:h-60"
           />
         )}
 
@@ -99,6 +100,7 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
               {confirmLabel}
             </button>
           </div>
+        </div>
         </div>
       </div>
     </div>
