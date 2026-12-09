@@ -17,7 +17,11 @@ export async function GET(request: Request) {
   const target = (searchParams.get("target") ?? "all").slice(0, 80)
 
   try {
-    const [config, events] = await Promise.all([getAdminConfig(), listEvents(rangeStart(range))])
+    const [kind, slug] = target.includes(":") ? (target.split(":", 2) as [string, string]) : []
+    const [config, events] = await Promise.all([
+      getAdminConfig(),
+      listEvents(rangeStart(range), kind && slug ? { kind, target: slug } : undefined),
+    ])
     return NextResponse.json(aggregate(events, config, range, target), { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     console.error("[admin] metrics failed", error instanceof Error ? error.message : "unknown")
