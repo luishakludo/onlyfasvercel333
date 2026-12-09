@@ -53,6 +53,7 @@ export function PlanList({ offers, locale, onSelect }: PlanListProps) {
                   src={offer.image}
                   width={60}
                   height={60}
+                  autoPlay
                   className={cn(
                     "shrink-0 rounded-xl object-cover",
                     featured ? "size-[56px] ring-2 ring-white/50 min-[340px]:size-[60px]" : "size-12 min-[340px]:size-14",
