@@ -111,6 +111,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const exitBlocked = Boolean(selectedOffer || checkoutTarget || showDownsell)
 
   useEffect(() => {
+    if (slug === "page2") return
     const handleExitIntent = (event: MouseEvent) => {
       if (event.clientY <= 0 && !exitOfferShown.current && !exitBlocked) {
         exitOfferShown.current = true
@@ -123,7 +124,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
 
   // Mobile has no mouse leaving the window: catch the browser back button instead.
   useEffect(() => {
-    if (!redesign) return
+    if (!redesign || slug === "page2") return
     window.history.pushState({ exitGuard: true }, "")
     const handlePop = () => {
       if (exitOfferShown.current) return
