@@ -13,10 +13,12 @@ type MediaViewProps = {
   width?: number
   height?: number
   controls?: boolean
+  /** Toca sozinho (mudo, em loop) mantendo os controles para o usuário ativar o som. */
+  autoPlay?: boolean
 }
 
 // Mostra imagem ou vídeo conforme o arquivo salvo no painel.
-export function MediaView({ src, alt = "", className, width, height, controls = false }: MediaViewProps) {
+export function MediaView({ src, alt = "", className, width, height, controls = false, autoPlay = false }: MediaViewProps) {
   if (isVideoUrl(src)) {
     // Miniaturas (sem controles) mostram só o primeiro quadro; a visualização grande tem player completo, com som e sem loop.
     const frameSrc = src.includes("#") ? src : `${src}#t=0.1`
@@ -29,10 +31,11 @@ export function MediaView({ src, alt = "", className, width, height, controls = 
         className={className}
         controls={controls}
         playsInline
-        preload="metadata"
+        preload={autoPlay ? "auto" : "metadata"}
         aria-label={alt || undefined}
         aria-hidden={alt ? undefined : true}
-        {...(controls ? {} : { muted: true })}
+        {...(autoPlay ? { autoPlay: true, loop: true } : {})}
+        {...(controls && !autoPlay ? {} : { muted: true })}
       />
     )
   }

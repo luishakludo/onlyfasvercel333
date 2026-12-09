@@ -16,11 +16,13 @@ type PlanDialogProps = {
   locale: PrivLocale
   confirmLabel: string
   closeLabel: string
+  /** Mídia 1:1 com vídeo tocando automaticamente. */
+  squareMedia?: boolean
   onConfirm: () => void
   onClose: () => void
 }
 
-export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, confirmLabel, closeLabel, onConfirm, onClose }: PlanDialogProps) {
+export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, confirmLabel, closeLabel, squareMedia = false, onConfirm, onClose }: PlanDialogProps) {
   const copy = PROFILE_COPY[locale]
   const featured = id === "priv-vip"
 
@@ -39,7 +41,7 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
       onClick={onClose}
     >
       <div
-        className="home-pop relative w-full max-w-[430px] overflow-hidden rounded-[28px] bg-card text-home-ink shadow-2xl"
+        className="home-pop relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[430px] flex-col overflow-hidden rounded-[28px] bg-card text-home-ink shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -51,7 +53,17 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
           <X className="size-4" aria-hidden="true" />
         </button>
 
-        {image && <MediaView src={image} width={720} height={288} controls className="h-52 w-full object-cover sm:h-60" />}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+        {image && (
+          <MediaView
+            src={image}
+            width={720}
+            height={288}
+            controls
+            autoPlay={squareMedia}
+            className="h-52 w-full shrink-0 bg-black object-cover sm:h-60"
+          />
+        )}
 
         <div className="space-y-5 p-5 sm:p-6">
           <div>
@@ -88,6 +100,7 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
               {confirmLabel}
             </button>
           </div>
+        </div>
         </div>
       </div>
     </div>
