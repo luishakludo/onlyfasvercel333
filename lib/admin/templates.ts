@@ -40,6 +40,13 @@ const en6: PrivAssets = {
   },
 }
 
+export const SLUG_ASSET_OVERRIDES: Record<string, Partial<PrivAssets>> = {
+  page2: {
+    coverImage: "/images/page2-cover.jpg",
+    profileImage: "/images/page2-profile.jpg",
+  },
+}
+
 export const TEMPLATES: Record<TemplateId, { label: string; assets: PrivAssets }> = {
   "priv-en5": { label: "Visual do priv-en5", assets: en5 },
   "priv-en6": { label: "Visual do priv-en6", assets: en6 },
