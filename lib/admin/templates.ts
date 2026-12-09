@@ -1,4 +1,4 @@
-import type { TemplateId } from "./types"
+import type { PageMedia, SalesPage, TemplateId } from "./types"
 
 export type PrivAssets = {
   coverImage: string
@@ -52,4 +52,34 @@ export const TEMPLATES: Record<TemplateId, { label: string; assets: PrivAssets }
   "priv-en6": { label: "Visual do priv-en6", assets: en6 },
   "priv-en8": { label: "Visual do priv-en8", assets: en6 },
   "priv-en9": { label: "Visual do priv-en9", assets: en9 },
+}
+
+// Mídias padrão de uma página (template + ajustes do endereço). Serve de semente para o banco.
+export function defaultAssets(template: TemplateId, slug: string): PrivAssets {
+  const base = TEMPLATES[template].assets
+  const override = SLUG_ASSET_OVERRIDES[slug] ?? {}
+  return { ...base, ...override, offerImages: { ...base.offerImages, ...override.offerImages } }
+}
+
+export function defaultMedia(template: TemplateId, slug: string): PageMedia {
+  return structuredClone(defaultAssets(template, slug))
+}
+
+const filled = (value: string | undefined) => (value && value.trim() ? value.trim() : undefined)
+
+// Mídias finais da página: o que está salvo no banco vence; o que faltar cai no padrão.
+export function resolveAssets(page: Pick<SalesPage, "template" | "slug" | "media">): PrivAssets {
+  const base = defaultAssets(page.template, page.slug)
+  const media = page.media ?? {}
+  return {
+    coverImage: filled(media.coverImage) ?? base.coverImage,
+    profileImage: filled(media.profileImage) ?? base.profileImage,
+    vipDownsellImage: filled(media.vipDownsellImage) ?? base.vipDownsellImage,
+    basicDownsellVideo: filled(media.basicDownsellVideo) ?? base.basicDownsellVideo,
+    offerImages: {
+      vip: filled(media.offerImages?.vip) ?? base.offerImages.vip,
+      basic: filled(media.offerImages?.basic) ?? base.offerImages.basic,
+      exclusive: filled(media.offerImages?.exclusive) ?? base.offerImages.exclusive,
+    },
+  }
 }

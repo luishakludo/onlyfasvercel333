@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react"
 import { PROFILE_COPY } from "@/lib/page/profile-copy"
 import type { PrivLocale } from "@/lib/page/localization"
 import { cn } from "@/lib/utils"
+import { MediaView } from "./media-view"
 
 export type PlanItem = {
   id: string
@@ -48,12 +49,10 @@ export function PlanList({ offers, locale, onSelect }: PlanListProps) {
               )}
             >
               {offer.image ? (
-                <img
+                <MediaView
                   src={offer.image}
-                  alt=""
                   width={60}
                   height={60}
-                  loading="lazy"
                   className={cn(
                     "shrink-0 rounded-xl object-cover",
                     featured ? "size-[56px] ring-2 ring-white/50 min-[340px]:size-[60px]" : "size-12 min-[340px]:size-14",

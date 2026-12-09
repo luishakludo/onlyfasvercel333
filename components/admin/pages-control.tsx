@@ -3,11 +3,12 @@
 import { useState } from "react"
 import { ChevronDown, ExternalLink, Plus, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { BUILTIN_PAGES, DEFAULT_DOWNSELLS, DEFAULT_PRICES } from "@/lib/admin/defaults"
-import { TEMPLATES } from "@/lib/admin/templates"
+import { BUILTIN_PAGES, DEFAULT_DOWNSELLS, DEFAULT_PRICES, defaultCreator } from "@/lib/admin/defaults"
+import { TEMPLATES, defaultMedia } from "@/lib/admin/templates"
 import { OFFER_KEYS, pagePath, type DownsellKey, type OfferKey, type OfferPrice, type PageDesign, type SalesPage, type TemplateId } from "@/lib/admin/types"
 import { STRIPE_CURRENCIES, currencyLabel } from "@/lib/pricing/currencies"
 import { ClaySwitch, EmptyNote, ErrorNote, Field, NumberInput } from "./clay"
+import { PageMediaEditor } from "./page-media-editor"
 
 const OFFER_NAMES: Record<OfferKey, string> = { vip: "VIP", basic: "Básico", exclusive: "Exclusivo" }
 const DOWNSELL_NAMES: Record<DownsellKey, string> = {
@@ -17,6 +18,7 @@ const DOWNSELL_NAMES: Record<DownsellKey, string> = {
   exit: "Oferta ao tentar sair",
 }
 const DESIGN_NAMES: Record<PageDesign, string> = { inpriv: "In Priv (checkout próprio)", classic: "Clássico (Stripe Checkout)" }
+const CREATOR_FALLBACK_SLUG = "nova-pagina"
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,39}$/
 
 function slugify(value: string) {
@@ -102,6 +104,8 @@ function NewPageForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd: (pag
       builtin: false,
       template,
       design,
+      media: defaultMedia(template, finalSlug),
+      creator: defaultCreator(CREATOR_FALLBACK_SLUG),
       prices: structuredClone(base.prices ?? DEFAULT_PRICES),
       currencyPrices: {},
       downsells: structuredClone(DEFAULT_DOWNSELLS),
@@ -240,6 +244,8 @@ function PageCard({
               )}
             </Field>
           </div>
+
+          {page.design === "inpriv" ? <PageMediaEditor page={page} onChange={onChange} /> : null}
 
           <div className="flex flex-col gap-3">
             <h4 className="font-display text-base font-bold">Preços</h4>
