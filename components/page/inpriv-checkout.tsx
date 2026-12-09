@@ -288,6 +288,14 @@ function CheckoutForm({ offer, slug, currency, minor, loadingPrice, labels, uiLo
       >
         {busy ? labels.processing : `${labels.pay} · ${formatMinor(minor, currency, numberLocale)}`}
       </button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/processed-by-stripe.png"
+        alt="Processado por Stripe"
+        width={310}
+        height={55}
+        className="mx-auto h-7 w-auto"
+      />
       <span className="sr-only" aria-live="polite">
         {uiLocale}
       </span>
