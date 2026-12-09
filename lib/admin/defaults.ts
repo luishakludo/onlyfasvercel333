@@ -33,6 +33,12 @@ const PAGE_PRICES: Record<OfferKey, OfferPrice> = {
   exclusive: { usd: 18, brl: 18 },
 }
 
+const PAGE1_PRICES: Record<OfferKey, OfferPrice> = {
+  vip: { usd: 15, brl: 15, oldUsd: 49.99 },
+  basic: { usd: 9.6, brl: 9.6 },
+  exclusive: { usd: 13.9, brl: 13.9 },
+}
+
 // vip: mesmo preço com bônus; basic/exclusive: VIP pelo valor do pacote; exit: oferta ao tentar sair.
 const PAGE_DOWNSELLS: Record<DownsellKey, DownsellPrice> = {
   vip: { usd: 20, oldUsd: 49.99, brl: 20 },
@@ -67,7 +73,7 @@ const builtinPage = (
 
 export const BUILTIN_PAGES: SalesPage[] = [
   builtinPage("page", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx", "inpriv", PAGE_PRICES, PAGE_DOWNSELLS),
-  builtinPage("page1", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux", "inpriv", PAGE_PRICES, PAGE_DOWNSELLS),
+  builtinPage("page1", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux", "inpriv", PAGE1_PRICES, PAGE_DOWNSELLS),
   builtinPage("page2", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux", "inpriv", PAGE_PRICES, PAGE_DOWNSELLS),
   builtinPage("priv-en5", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
   builtinPage("priv-en6", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
