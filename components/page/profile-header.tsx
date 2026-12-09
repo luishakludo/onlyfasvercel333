@@ -89,7 +89,7 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
           </Popover>
         </div>
         <p className="text-sm text-home-muted">@{creator.handle}</p>
-        <p className="mt-3 text-[15px] font-medium leading-relaxed">{bio}</p>
+        <p className="mt-3 text-[15px] font-medium leading-relaxed whitespace-pre-line text-pretty">{bio}</p>
       </div>
     </div>
   )
