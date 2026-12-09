@@ -12,6 +12,7 @@ export type Creator = typeof CREATOR
 
 const CREATOR_BY_SLUG: Record<string, Creator> = {
   page1: { ...CREATOR, name: "Beatriz Ribeiro", handle: "beatrizribeiro" },
+  page2: { ...CREATOR, name: "Emar BT", handle: "emarbt" },
 }
 
 export function creatorForSlug(slug: string): Creator {
