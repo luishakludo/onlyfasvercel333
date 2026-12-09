@@ -4,6 +4,7 @@ import { Check, X } from "lucide-react"
 import { useEffect } from "react"
 import { PROFILE_COPY } from "@/lib/page/profile-copy"
 import type { PrivLocale } from "@/lib/page/localization"
+import { MediaView } from "./media-view"
 
 type PlanDialogProps = {
   id: string
@@ -50,7 +51,7 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
           <X className="size-4" aria-hidden="true" />
         </button>
 
-        {image && <img src={image} alt="" width={720} height={288} className="h-52 w-full object-cover sm:h-60" />}
+        {image && <MediaView src={image} width={720} height={288} controls className="h-52 w-full object-cover sm:h-60" />}
 
         <div className="space-y-5 p-5 sm:p-6">
           <div>

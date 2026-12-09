@@ -10,7 +10,12 @@ import { ErrorNote, Field } from "./clay"
 
 type SlotId = "coverImage" | "profileImage" | "vipDownsellImage" | "basicDownsellVideo" | `offer-${OfferKey}`
 
-type Slot = { id: SlotId; label: string; hint: string; kind: "image" | "video" }
+type Slot = { id: SlotId; label: string; hint: string; kind: "image" | "video" | "any" }
+
+const IMAGE_TYPES = "image/jpeg,image/png,image/webp,image/gif,image/avif"
+const VIDEO_TYPES = "video/mp4,video/webm,video/quicktime"
+const ACCEPT: Record<Slot["kind"], string> = { image: IMAGE_TYPES, video: VIDEO_TYPES, any: `${IMAGE_TYPES},${VIDEO_TYPES}` }
+const VIDEO_URL = /\.(mp4|webm|mov|m4v)(\?|#|$)/i
 
 const OFFER_NAMES: Record<OfferKey, string> = { vip: "VIP", basic: "Básico", exclusive: "Exclusivo" }
 
@@ -19,9 +24,9 @@ const SLOTS: Slot[] = [
   { id: "profileImage", label: "Foto de perfil", hint: "Foto redonda do perfil.", kind: "image" },
   ...OFFER_KEYS.map((offer) => ({
     id: `offer-${offer}` as SlotId,
-    label: `Imagem do plano ${OFFER_NAMES[offer]}`,
-    hint: "Aparece no card do plano.",
-    kind: "image" as const,
+    label: `Foto ou vídeo do plano ${OFFER_NAMES[offer]}`,
+    hint: "Aparece no card do plano e ao abrir os detalhes. Aceita foto ou vídeo.",
+    kind: "any" as const,
   })),
   { id: "vipDownsellImage", label: "Imagem da oferta de desconto (VIP e Exclusivo)", hint: "Tela de desconto ao fechar o checkout (back redirect).", kind: "image" },
   { id: "basicDownsellVideo", label: "Vídeo da oferta ao tentar sair (Básico)", hint: "Vídeo do popup de saída e do desconto do Básico.", kind: "video" },
@@ -153,7 +158,7 @@ function MediaSlot({
 
       <div className="flex h-36 items-center justify-center overflow-hidden rounded-2xl bg-ink/5">
         {shown ? (
-          slot.kind === "video" ? (
+          slot.kind === "video" || (slot.kind === "any" && VIDEO_URL.test(shown)) ? (
             <video key={shown} src={shown} muted loop playsInline controls className="h-full w-full object-cover" aria-label={slot.label} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
@@ -180,7 +185,7 @@ function MediaSlot({
         <input
           ref={inputRef}
           type="file"
-          accept={slot.kind === "video" ? "video/mp4,video/webm,video/quicktime" : "image/jpeg,image/png,image/webp,image/gif,image/avif"}
+          accept={ACCEPT[slot.kind]}
           className="sr-only"
           aria-label={`Enviar arquivo: ${slot.label}`}
           onChange={(event) => {

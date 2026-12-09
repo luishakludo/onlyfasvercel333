@@ -23,7 +23,7 @@ const CREATOR_BY_SLUG: Record<string, Creator> = {
   page1: { ...CREATOR, name: "Beatriz Ribeiro", handle: "beatrizribeiro" },
   page2: {
     ...CREATOR,
-    name: "Emar BT",
+    name: "Emar B",
     handle: "emarbt",
     bio: BIO_PAGE2.trim(),
   },

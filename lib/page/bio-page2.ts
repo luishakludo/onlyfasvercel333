@@ -1,5 +1,5 @@
 /**
- * BIO DA /page2 (Emar BT)
+ * BIO DA /page2 (Emar B)
  *
  * Edite o texto entre as crases (`) abaixo para trocar a descrição do perfil.
  * - Pode usar emojis.

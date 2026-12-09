@@ -9,6 +9,7 @@ import type { OfferId, PricingTable } from "@/lib/pricing/resolve"
 import type { PrivAssets } from "@/lib/admin/templates"
 import { PROFILE_COPY, creatorForSlug, type Creator } from "@/lib/page/profile-copy"
 import InPrivCheckout, { type CheckoutOffer } from "./inpriv-checkout"
+import { MediaView } from "./media-view"
 import { PlanDialog } from "./plan-dialog"
 import { ExitPopup, OfferScreen } from "./offer-screens"
 import { PlanList } from "./plan-list"
@@ -278,12 +279,11 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
                 className="clay-key group flex min-h-[76px] w-full items-center gap-3.5 rounded-3xl px-3.5 py-3 text-left"
               >
                 {offer.image ? (
-                  <img
+                  <MediaView
                     src={offer.image}
                     alt={offer.title}
                     width={56}
                     height={56}
-                    loading="lazy"
                     className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-[0_8px_14px_-6px_rgba(226,130,60,0.4)]"
                   />
                 ) : (
@@ -353,13 +353,16 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
             >
               <span aria-hidden="true">×</span>
             </button>
-            <img
-              src={selectedOffer.image}
-              alt={selectedOffer.title}
-              width={720}
-              height={288}
-              className="h-64 w-full object-cover sm:h-72"
-            />
+            {selectedOffer.image && (
+              <MediaView
+                src={selectedOffer.image}
+                alt={selectedOffer.title}
+                width={720}
+                height={288}
+                controls
+                className="h-64 w-full object-cover sm:h-72"
+              />
+            )}
             <div className="space-y-4 p-5 text-left sm:p-6">
               <div>
                 <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-home-accent-deep">{selectedOffer.accent}</p>

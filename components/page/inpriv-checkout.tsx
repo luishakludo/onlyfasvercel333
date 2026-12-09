@@ -5,6 +5,7 @@ import { loadStripe, type Appearance, type Stripe, type StripeElementLocale } fr
 import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { Lock, X } from "lucide-react"
 import { STRIPE_CURRENCIES, currencyLabel, formatMinor } from "@/lib/pricing/currencies"
+import { MediaView } from "./media-view"
 
 export type CheckoutLabels = {
   emailLabel: string
@@ -156,7 +157,7 @@ function Summary({ offer, currency, minor, oldMinor, loadingPrice, uiLocale, onC
   return (
     <div className="clay-well flex items-center gap-3 p-3">
       {offer.image ? (
-        <img src={offer.image} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-2xl object-cover" />
+        <MediaView src={offer.image} width={56} height={56} className="h-14 w-14 shrink-0 rounded-2xl object-cover" />
       ) : null}
       <div className="min-w-0 flex-1">
         <h2 id="checkout-title" className="font-display text-[15px] font-bold leading-snug">
