@@ -1,6 +1,16 @@
 import type { PrivLocale } from "./localization"
 
-export const CREATOR = {
+export type Creator = {
+  name: string
+  handle: string
+  followers: number
+  photos: number
+  videos: number
+  /** Custom profile description. When set, it replaces the default translated text for every visitor. */
+  bio?: string
+}
+
+export const CREATOR: Creator = {
   name: "Natally Caroline",
   handle: "natallycaroline",
   followers: 52800,
@@ -8,11 +18,14 @@ export const CREATOR = {
   videos: 57,
 }
 
-export type Creator = typeof CREATOR
-
 const CREATOR_BY_SLUG: Record<string, Creator> = {
   page1: { ...CREATOR, name: "Beatriz Ribeiro", handle: "beatrizribeiro" },
-  page2: { ...CREATOR, name: "Emar BT", handle: "emarbt" },
+  page2: {
+    ...CREATOR,
+    name: "Emar BT",
+    handle: "emarbt",
+    bio: "Conteúdo novo todos os dias",
+  },
 }
 
 export function creatorForSlug(slug: string): Creator {

@@ -226,7 +226,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
             profileImage={profileImage}
             locale={locale}
             intlLocale={intlLocale}
-            bio={clean(t.daily)}
+            bio={creatorForSlug(slug).bio ?? clean(t.daily)}
             creator={creatorForSlug(slug)}
           />
   <div className="px-5 pt-10 sm:px-7">
