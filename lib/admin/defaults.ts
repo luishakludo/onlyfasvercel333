@@ -41,7 +41,7 @@ const PAGE1_PRICES: Record<OfferKey, OfferPrice> = {
 
 const PAGE2_PRICES: Record<OfferKey, OfferPrice> = {
   vip: { usd: 4.9, brl: 4.9, oldUsd: 49.99 },
-  basic: { usd: 3.6, brl: 3.6 },
+  basic: { usd: 3, brl: 3 },
   exclusive: { usd: 4, brl: 4 },
 }
 

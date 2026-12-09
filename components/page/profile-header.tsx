@@ -20,9 +20,9 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
     creator.name === CREATOR.name ? copy.verifiedBody : copy.verifiedBody.replace(/Natally|नैटली/, creator.name.split(" ")[0])
   const compact = new Intl.NumberFormat(intlLocale, { notation: "compact", maximumFractionDigits: 1 })
   const stats = [
-    { value: compact.format(CREATOR.followers), label: copy.followers, Icon: Users },
-    { value: String(CREATOR.photos), label: copy.photos, Icon: Images },
-    { value: String(CREATOR.videos), label: copy.videos, Icon: Clapperboard },
+    { value: compact.format(creator.followers), label: copy.followers, Icon: Users },
+    { value: String(creator.photos), label: copy.photos, Icon: Images },
+    { value: String(creator.videos), label: copy.videos, Icon: Clapperboard },
   ]
 
   return (

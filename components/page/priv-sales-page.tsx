@@ -199,7 +199,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
     const closedId = selectedOffer?.id
     if (closedId) track("popup_close", slug, closedId)
     setSelectedOffer(null)
-    if (!redesign) return
+    if (!redesign || slug === "page2") return
     setShowDownsell(closedId === "priv-vip" ? "vip" : closedId === "priv-basic" ? "basic" : closedId === "priv-exclusive" ? "exclusive" : false)
   }
 
@@ -334,6 +334,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
           locale={locale}
           confirmLabel={t.want}
           closeLabel={t.closeDetails}
+          squareMedia={slug === "page2"}
           onConfirm={openPayment}
           onClose={closeDetails}
         />

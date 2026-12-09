@@ -25,6 +25,7 @@ const CREATOR_BY_SLUG: Record<string, Creator> = {
     ...CREATOR,
     name: "Emar B",
     handle: "emarbt",
+    followers: 157000,
     bio: BIO_PAGE2.trim(),
   },
 }
