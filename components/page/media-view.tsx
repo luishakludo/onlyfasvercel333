@@ -18,21 +18,21 @@ type MediaViewProps = {
 // Mostra imagem ou vídeo conforme o arquivo salvo no painel.
 export function MediaView({ src, alt = "", className, width, height, controls = false }: MediaViewProps) {
   if (isVideoUrl(src)) {
+    // Miniaturas (sem controles) mostram só o primeiro quadro; a visualização grande tem player completo, com som e sem loop.
+    const frameSrc = src.includes("#") ? src : `${src}#t=0.1`
     return (
       <video
         key={src}
-        src={src}
+        src={controls ? src : frameSrc}
         width={width}
         height={height}
         className={className}
-        autoPlay
-        muted
-        loop
-        playsInline
         controls={controls}
+        playsInline
         preload="metadata"
         aria-label={alt || undefined}
         aria-hidden={alt ? undefined : true}
+        {...(controls ? {} : { muted: true })}
       />
     )
   }
