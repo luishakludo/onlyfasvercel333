@@ -1,3 +1,4 @@
+import { BIO_PAGE2 } from "./bio-page2"
 import type { PrivLocale } from "./localization"
 
 export type Creator = {
@@ -24,7 +25,7 @@ const CREATOR_BY_SLUG: Record<string, Creator> = {
     ...CREATOR,
     name: "Emar BT",
     handle: "emarbt",
-    bio: "Conteúdo novo todos os dias",
+    bio: BIO_PAGE2.trim(),
   },
 }
 
