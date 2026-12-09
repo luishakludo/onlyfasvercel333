@@ -207,6 +207,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const closeCheckout = () => {
     const closedId = checkoutTarget?.id
     setCheckoutTarget(null)
+    if (slug === "page2") return
     setShowDownsell(closedId === "priv-vip" ? "vip" : closedId === "priv-basic" ? "basic" : closedId === "priv-exclusive" ? "exclusive" : false)
   }
 
