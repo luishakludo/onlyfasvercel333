@@ -11,9 +11,11 @@ import Script from "next/script"
 export function PixelScripts({
   facebook,
   utmify,
+  utmifyIsStripe = false,
 }: {
   facebook?: string | null
   utmify?: string | null
+  utmifyIsStripe?: boolean
 }) {
   const fb = (facebook ?? "").trim()
   const utm = (utmify ?? "").trim()
@@ -53,6 +55,7 @@ fbq('track', 'PageView');`}
             src="https://cdn.utmify.com.br/scripts/utms/latest.js"
             data-utmify-prevent-xcod-sck=""
             data-utmify-prevent-subids=""
+            {...(utmifyIsStripe ? { "data-utmify-is-stripe": "" } : {})}
             strategy="afterInteractive"
             async
             defer
