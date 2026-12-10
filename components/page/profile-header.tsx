@@ -41,7 +41,7 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
 
       <div className="relative px-4 pb-1 min-[340px]:px-6 sm:px-8">
         <div className="flex items-start gap-2 min-[340px]:gap-3 sm:gap-5">
-          <div className="-mt-10 shrink-0 rounded-full bg-gradient-to-tr from-[#ff8a2b] via-[#f26a1b] to-[#ffb36b] p-[3px] shadow-[0_10px_24px_-10px_rgba(242,106,27,0.7)] min-[340px]:-mt-11 sm:-mt-12">
+          <div className="-mt-10 shrink-0 avatar-ring rounded-full p-[3px] min-[340px]:-mt-11 sm:-mt-12">
             <img
               src={profileImage}
               alt={creator.name}

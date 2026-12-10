@@ -148,7 +148,7 @@
   .text-store-muted { color: var(--store-muted); }
   .border-store-border { border-color: var(--store-border); }
   .ring-store-border { --tw-ring-color: var(--store-border); }
-  .hover\\:ring-store-pink:hover { --tw-ring-color: var(--store-pink); }
+  .hover\:ring-store-pink:hover { --tw-ring-color: var(--store-pink); }
 }
 
 @layer base {
@@ -714,4 +714,87 @@ button.skeu-tab[data-state="active"],
   .home-pop {
     animation: none;
   }
+}
+
+/* Anel do avatar: laranja por padrão, rosa dentro de .theme-rose */
+.avatar-ring {
+  background: linear-gradient(to top right, #ff8a2b, #f26a1b, #ffb36b);
+  box-shadow: 0 10px 24px -10px rgba(242, 106, 27, 0.7);
+}
+
+/*
+ * Tema rosa (page3): as cores do tema usam @theme inline, então os utilitários
+ * têm valores literais; por isso são sobrescritos por classe aqui, fora de @layer.
+ */
+.theme-rose .text-home-accent { color: #e8408a; }
+.theme-rose .text-home-accent-deep { color: #be185d; }
+.theme-rose .text-page-price { color: #db2777; }
+.theme-rose .bg-home-accent { background-color: #e8408a; }
+.theme-rose .border-home-accent\/40 { border-color: rgba(232, 64, 138, 0.4); }
+.theme-rose .border-home-accent\/20 { border-color: rgba(232, 64, 138, 0.2); }
+.theme-rose .focus-visible\:outline-home-accent:focus-visible { outline-color: #e8408a; }
+.theme-rose .border-\[\#f0dcc6\] { border-color: #f9d3e3; }
+
+.theme-rose .page-canvas { background: #fff6fa; }
+
+.theme-rose .page-card {
+  background: #ffffff;
+  border-color: #f9d5e5;
+  box-shadow:
+    0 1px 2px rgba(190, 24, 93, 0.05),
+    0 20px 44px -26px rgba(190, 24, 93, 0.25);
+}
+
+.theme-rose .plan-vip {
+  background: linear-gradient(160deg, #ff7eb6 0%, #ec4899 55%, #db2777 100%);
+  border-color: rgba(157, 23, 77, 0.25);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 14px 28px -14px rgba(219, 39, 119, 0.8);
+}
+
+.theme-rose .plan-regular {
+  border-color: #fbdbe8;
+  box-shadow: 0 10px 22px -16px rgba(190, 24, 93, 0.3);
+}
+
+.theme-rose .plan-cta {
+  background: linear-gradient(160deg, #ff7eb6 0%, #ec4899 55%, #db2777 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 10px 20px -10px rgba(219, 39, 119, 0.85);
+}
+
+.theme-rose .clay-panel {
+  background: linear-gradient(170deg, #fffdfe 0%, #fff4f8 100%);
+  border-color: rgba(244, 163, 199, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(190, 24, 93, 0.08),
+    0 8px 20px -14px rgba(190, 24, 93, 0.22);
+}
+
+.theme-rose .clay-well {
+  background: #fdeaf2;
+  border-color: rgba(244, 163, 199, 0.3);
+}
+
+.theme-rose .clay-key {
+  background: linear-gradient(170deg, #fffefe 0%, #fff0f6 100%);
+  border-color: rgba(244, 163, 199, 0.45);
+}
+
+.theme-rose .clay-orange {
+  background: linear-gradient(170deg, #f472b6 0%, #db2777 100%);
+  color: #ffffff;
+  border-color: rgba(157, 23, 77, 0.25);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 1px 2px rgba(157, 23, 77, 0.2),
+    0 6px 12px -8px rgba(219, 39, 119, 0.5);
+}
+
+.theme-rose .avatar-ring {
+  background: linear-gradient(to top right, #ff7eb6, #ec4899, #ffb3d1);
+  box-shadow: 0 10px 24px -10px rgba(219, 39, 119, 0.7);
 }

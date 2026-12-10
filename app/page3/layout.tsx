@@ -8,7 +8,9 @@ export default function SalesPageThreeLayout({ children }: { children: React.Rea
   return (
     <>
       <PixelScripts facebook={META_PIXEL_ID} utmify={UTMIFY_PIXEL_ID} utmifyIsStripe />
-      <SalesPageLayout>{children}</SalesPageLayout>
+      <div className="theme-rose">
+        <SalesPageLayout>{children}</SalesPageLayout>
+      </div>
     </>
   )
 }
