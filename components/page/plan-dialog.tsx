@@ -55,17 +55,15 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
 
         <div className="min-h-0 flex-1 overflow-y-auto">
         {image && squareMedia && (
-          <div className="flex justify-center bg-black">
-            <div className={featured ? "aspect-square w-[min(62%,30dvh)] shrink-0" : "aspect-square w-full shrink-0"}>
-              <MediaView
-                src={image}
-                width={720}
-                height={720}
-                controls
-                autoPlay
-                className="h-full w-full bg-black object-cover"
-              />
-            </div>
+          <div className={featured ? "aspect-square max-h-[44dvh] w-full shrink-0" : "aspect-square w-full shrink-0"}>
+            <MediaView
+              src={image}
+              width={720}
+              height={720}
+              controls
+              autoPlay
+              className="h-full w-full bg-black object-cover"
+            />
           </div>
         )}
         {image && !squareMedia && (
