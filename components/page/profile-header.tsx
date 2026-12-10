@@ -1,9 +1,57 @@
 "use client"
 
 import { BadgeCheck, Clapperboard, Images, Users } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { CREATOR, PROFILE_COPY, type Creator } from "@/lib/page/profile-copy"
 import type { PrivLocale } from "@/lib/page/localization"
+
+const READ_MORE: Record<PrivLocale, string> = {
+  en: "Read more",
+  es: "Leer más",
+  pt: "Ler mais",
+  hi: "और पढ़ें",
+  zh: "查看更多",
+}
+
+const BIO_CLASS = "text-[15px] font-medium leading-relaxed whitespace-pre-line text-pretty"
+
+function ExpandableBio({ text, label }: { text: string; label: string }) {
+  const textRef = useRef<HTMLParagraphElement>(null)
+  const [expanded, setExpanded] = useState(false)
+  const [overflowing, setOverflowing] = useState(false)
+
+  useEffect(() => {
+    const el = textRef.current
+    if (!el || expanded) return
+    const measure = () => setOverflowing(el.scrollHeight > el.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [text, expanded])
+
+  return (
+    <div className="relative mt-3">
+      <p ref={textRef} className={expanded ? BIO_CLASS : `${BIO_CLASS} line-clamp-2`}>
+        {text}
+      </p>
+      {!expanded && overflowing && (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="absolute bottom-0 right-0 flex h-6 items-center pl-16 text-[15px] font-bold text-home-accent-deep"
+        >
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-transparent via-card/90 to-card backdrop-blur-[3px] [mask-image:linear-gradient(to_right,transparent,black_55%)]"
+          />
+          <span className="relative">{label}</span>
+        </button>
+      )}
+    </div>
+  )
+}
 
 type ProfileHeaderProps = {
   coverImage: string
@@ -12,9 +60,11 @@ type ProfileHeaderProps = {
   intlLocale: string
   bio: string
   creator?: Creator
+  /** Limita a bio a 2 linhas, com botão "Ler mais" quando passar disso. */
+  expandableBio?: boolean
 }
 
-export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bio, creator = CREATOR }: ProfileHeaderProps) {
+export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bio, creator = CREATOR, expandableBio = false }: ProfileHeaderProps) {
   const copy = PROFILE_COPY[locale]
   const verifiedBody =
     creator.name === CREATOR.name ? copy.verifiedBody : copy.verifiedBody.replace(/Natally|नैटली/, creator.name.split(" ")[0])
@@ -89,7 +139,11 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
           </Popover>
         </div>
         <p className="text-sm text-home-muted">@{creator.handle}</p>
-        <p className="mt-3 text-[15px] font-medium leading-relaxed whitespace-pre-line text-pretty">{bio}</p>
+        {expandableBio ? (
+          <ExpandableBio text={bio} label={READ_MORE[locale]} />
+        ) : (
+          <p className={`mt-3 ${BIO_CLASS}`}>{bio}</p>
+        )}
       </div>
     </div>
   )

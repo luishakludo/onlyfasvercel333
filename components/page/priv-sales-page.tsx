@@ -274,6 +274,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
             intlLocale={intlLocale}
             bio={creator.bio ?? clean(t.daily)}
             creator={creator}
+            expandableBio={slug === "page3"}
           />
   <div className="px-5 pt-10 sm:px-7">
   <PlanList
