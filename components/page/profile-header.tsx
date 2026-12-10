@@ -62,9 +62,11 @@ type ProfileHeaderProps = {
   creator?: Creator
   /** Limita a bio a 2 linhas, com botão "Ler mais" quando passar disso. */
   expandableBio?: boolean
+  /** Espelha o banner na horizontal (padrão). Com false, mantém a orientação original da imagem. */
+  mirrorCover?: boolean
 }
 
-export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bio, creator = CREATOR, expandableBio = false }: ProfileHeaderProps) {
+export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bio, creator = CREATOR, expandableBio = false, mirrorCover = true }: ProfileHeaderProps) {
   const copy = PROFILE_COPY[locale]
   const verifiedBody =
     creator.name === CREATOR.name ? copy.verifiedBody : copy.verifiedBody.replace(/Natally|नैटली/, creator.name.split(" ")[0])
@@ -84,7 +86,7 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
           width={720}
           height={160}
           fetchPriority="high"
-          className="h-full w-full -scale-x-100 object-cover object-left sm:object-center"
+          className={`h-full w-full object-cover sm:object-center ${mirrorCover ? "-scale-x-100 object-left" : "object-right"}`}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
       </div>
