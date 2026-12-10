@@ -99,7 +99,7 @@ const builtinRedirector = (slug: string, brUrl: string, intlUrl: string): Redire
 export const BUILTIN_REDIRECTORS: Redirector[] = [
   builtinRedirector("chat", "https://t.me/pretinhageovannabot", "/en"),
   builtinRedirector("chat1", "https://t.me/natyprivbot", "/priv-en5"),
-  builtinRedirector("chat2", "https://t.me/beatrizalbinabot", "/page1"),
+  builtinRedirector("chat2", "https://t.me/beatrizalbinabot", "/priv-en6"),
   builtinRedirector("chat3", "https://t.me/isabelaalbinabot", "/priv-en6"),
   builtinRedirector("chat4", "https://t.me/isabelaalbinabot", "/priv-en8"),
   builtinRedirector("natally", "https://t.me/albinaruivabot", "/priv-en5"),
