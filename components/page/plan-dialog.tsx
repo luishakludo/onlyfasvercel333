@@ -104,7 +104,7 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
         </div>
         </div>
 
-        <div className="flex shrink-0 items-end justify-between gap-3 border-t border-border bg-card px-5 py-4 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-card px-5 py-4 sm:px-6">
           <div>
             {oldPrice && <p className="text-sm text-home-muted line-through">{oldPrice}</p>}
             <p className="font-display text-3xl font-extrabold leading-none text-home-accent-deep">{price}</p>

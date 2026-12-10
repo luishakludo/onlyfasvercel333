@@ -5,7 +5,7 @@ import { pagePath } from "@/lib/admin/types"
 import { isSupportedCurrency } from "@/lib/pricing/currencies"
 import { getRates } from "@/lib/pricing/rates"
 import { isOfferId, minorToUsd, resolveOffer } from "@/lib/pricing/resolve"
-import { STRIPE_KEYS_MISSING } from "@/lib/stripe/keys"
+import { STRIPE_SECRET_KEY } from "@/lib/stripe/keys"
 import { getStripe } from "@/lib/stripe/server"
 
 const bodySchema = z.object({
@@ -19,7 +19,8 @@ const bodySchema = z.object({
 // Checkout hospedado da Stripe: o valor é sempre recalculado aqui a partir do banco,
 // o mesmo cálculo que a página usa para exibir o preço.
 export async function POST(request: Request) {
-  if (STRIPE_KEYS_MISSING) {
+  // O checkout hospedado só precisa da chave secreta (a pública não é usada aqui).
+  if (!STRIPE_SECRET_KEY) {
     return NextResponse.json({ error: "Pagamento indisponível no momento." }, { status: 503 })
   }
 
