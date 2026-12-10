@@ -54,13 +54,24 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
         </button>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-        {image && (
+        {image && squareMedia && (
+          <div className={featured ? "aspect-square max-h-[44dvh] w-full shrink-0" : "aspect-square w-full shrink-0"}>
+            <MediaView
+              src={image}
+              width={720}
+              height={720}
+              controls
+              autoPlay
+              className="h-full w-full bg-black object-cover"
+            />
+          </div>
+        )}
+        {image && !squareMedia && (
           <MediaView
             src={image}
             width={720}
             height={288}
             controls
-            autoPlay={squareMedia}
             className="h-52 w-full shrink-0 bg-black object-cover sm:h-60"
           />
         )}
@@ -90,17 +101,17 @@ export function PlanDialog({ id, name, image, price, oldPrice, lines, locale, co
               ))}
             </ul>
           </div>
-
-          <div className="flex items-end justify-between gap-3 border-t border-border pt-4">
-            <div>
-              {oldPrice && <p className="text-sm text-home-muted line-through">{oldPrice}</p>}
-              <p className="font-display text-3xl font-extrabold leading-none text-home-accent-deep">{price}</p>
-            </div>
-            <button type="button" onClick={onConfirm} className="plan-cta rounded-full px-6 py-3.5 text-[15px] font-extrabold text-white">
-              {confirmLabel}
-            </button>
-          </div>
         </div>
+        </div>
+
+        <div className="flex shrink-0 items-end justify-between gap-3 border-t border-border bg-card px-5 py-4 sm:px-6">
+          <div>
+            {oldPrice && <p className="text-sm text-home-muted line-through">{oldPrice}</p>}
+            <p className="font-display text-3xl font-extrabold leading-none text-home-accent-deep">{price}</p>
+          </div>
+          <button type="button" onClick={onConfirm} className="plan-cta rounded-full px-6 py-3.5 text-[15px] font-extrabold text-white">
+            {confirmLabel}
+          </button>
         </div>
       </div>
     </div>

@@ -102,7 +102,10 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutOffer | null>(null)
   const [showDownsell, setShowDownsell] = useState<Downsell | false>(false)
-  const redesign = slug === "page" || slug === "page1" || slug === "page2"
+  const redesign = slug === "page" || slug === "page1" || slug === "page2" || slug === "page3"
+  const isPage2Style = slug === "page2" || slug === "page3"
+  const useStripeHostedCheckout = slug === "page3"
+  const [redirectingToStripe, setRedirectingToStripe] = useState(false)
 
   const t = translations[locale]
   const ui = localizedUi[locale]
@@ -111,7 +114,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const exitBlocked = Boolean(selectedOffer || checkoutTarget || showDownsell)
 
   useEffect(() => {
-    if (slug === "page2") return
+    if (isPage2Style) return
     const handleExitIntent = (event: MouseEvent) => {
       if (event.clientY <= 0 && !exitOfferShown.current && !exitBlocked) {
         exitOfferShown.current = true
@@ -124,7 +127,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
 
   // Mobile has no mouse leaving the window: catch the browser back button instead.
   useEffect(() => {
-    if (!redesign || slug === "page2") return
+    if (!redesign || isPage2Style) return
     window.history.pushState({ exitGuard: true }, "")
     const handlePop = () => {
       if (exitOfferShown.current) return
@@ -188,9 +191,41 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
     setSelectedOffer(offer)
   }
 
+  const startStripeHostedCheckout = async (offerId: OfferId) => {
+    if (redirectingToStripe) return
+    setRedirectingToStripe(true)
+    try {
+      const response = await fetch("/api/stripe/create-page-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          offerId,
+          currency: table.currency,
+          locale,
+          deliveryProduct: slug,
+          requestId: crypto.randomUUID(),
+        }),
+      })
+      const result = (await response.json().catch(() => ({}))) as { checkoutUrl?: string; error?: string }
+      if (!response.ok || !result.checkoutUrl) {
+        window.alert(result.error || t.labels.somethingWrong)
+        setRedirectingToStripe(false)
+        return
+      }
+      window.location.assign(result.checkoutUrl)
+    } catch {
+      window.alert(t.labels.networkError)
+      setRedirectingToStripe(false)
+    }
+  }
+
   const openPayment = () => {
     if (!selectedOffer) return
     track("checkout", slug, selectedOffer.id)
+    if (useStripeHostedCheckout) {
+      void startStripeHostedCheckout(selectedOffer.id)
+      return
+    }
     const { id, title, description, image, accent } = selectedOffer
     setCheckoutTarget({ id, title, description, image, accent })
     setSelectedOffer(null)
@@ -200,14 +235,14 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
     const closedId = selectedOffer?.id
     if (closedId) track("popup_close", slug, closedId)
     setSelectedOffer(null)
-    if (!redesign || slug === "page2") return
+    if (!redesign || isPage2Style) return
     setShowDownsell(closedId === "priv-vip" ? "vip" : closedId === "priv-basic" ? "basic" : closedId === "priv-exclusive" ? "exclusive" : false)
   }
 
   const closeCheckout = () => {
     const closedId = checkoutTarget?.id
     setCheckoutTarget(null)
-    if (slug === "page2") return
+    if (isPage2Style) return
     setShowDownsell(closedId === "priv-vip" ? "vip" : closedId === "priv-basic" ? "basic" : closedId === "priv-exclusive" ? "exclusive" : false)
   }
 
@@ -334,9 +369,9 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
             ...(selectedOffer.id === "priv-vip" ? [`${clean(t.vipOffer)} ${clean(t.firstAlbum)}`] : []),
           ]}
           locale={locale}
-          confirmLabel={t.want}
+          confirmLabel={redirectingToStripe ? t.labels.processing : t.want}
           closeLabel={t.closeDetails}
-          squareMedia={slug === "page2"}
+          squareMedia={isPage2Style}
           onConfirm={openPayment}
           onClose={closeDetails}
         />

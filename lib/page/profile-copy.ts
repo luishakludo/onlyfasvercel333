@@ -1,4 +1,5 @@
 import { BIO_PAGE2 } from "./bio-page2"
+import { BIO_PAGE3 } from "./bio-page3"
 import type { PrivLocale } from "./localization"
 
 export type Creator = {
@@ -27,6 +28,13 @@ const CREATOR_BY_SLUG: Record<string, Creator> = {
     handle: "emarbt",
     followers: 157000,
     bio: BIO_PAGE2.trim(),
+  },
+  page3: {
+    ...CREATOR,
+    name: "Emar B",
+    handle: "emarbt",
+    followers: 157000,
+    bio: BIO_PAGE3.trim(),
   },
 }
 
