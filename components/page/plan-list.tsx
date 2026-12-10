@@ -66,12 +66,14 @@ export function PlanList({ offers, locale, onSelect }: PlanListProps) {
               )}
 
               {featured ? (
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-[16px] font-bold leading-tight">{name}</span>
-                  <span className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0">
-                    <span className="font-display text-[22px] font-extrabold leading-none">{offer.price}</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1 min-[340px]:flex-row min-[340px]:items-center min-[340px]:justify-between min-[340px]:gap-3">
+                  <span className="min-w-0 font-display text-[16px] font-bold leading-tight">{name}</span>
+                  <span className="flex shrink-0 flex-col whitespace-nowrap min-[340px]:items-end">
+                    <span className="font-display text-[20px] font-extrabold leading-none min-[340px]:text-[22px]">
+                      {offer.price}
+                    </span>
                     {offer.oldPrice && (
-                      <span className="text-[12px] leading-none text-white/80 line-through">{offer.oldPrice}</span>
+                      <span className="mt-1 text-[12px] leading-none text-white/80 line-through">{offer.oldPrice}</span>
                     )}
                   </span>
                 </span>
