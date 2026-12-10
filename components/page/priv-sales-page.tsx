@@ -102,7 +102,8 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutOffer | null>(null)
   const [showDownsell, setShowDownsell] = useState<Downsell | false>(false)
-  const redesign = slug === "page" || slug === "page1" || slug === "page2"
+  const redesign = slug === "page" || slug === "page1" || slug === "page2" || slug === "page3"
+  const isPage2Style = slug === "page2" || slug === "page3"
 
   const t = translations[locale]
   const ui = localizedUi[locale]
@@ -111,7 +112,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const exitBlocked = Boolean(selectedOffer || checkoutTarget || showDownsell)
 
   useEffect(() => {
-    if (slug === "page2") return
+    if (isPage2Style) return
     const handleExitIntent = (event: MouseEvent) => {
       if (event.clientY <= 0 && !exitOfferShown.current && !exitBlocked) {
         exitOfferShown.current = true
@@ -124,7 +125,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
 
   // Mobile has no mouse leaving the window: catch the browser back button instead.
   useEffect(() => {
-    if (!redesign || slug === "page2") return
+    if (!redesign || isPage2Style) return
     window.history.pushState({ exitGuard: true }, "")
     const handlePop = () => {
       if (exitOfferShown.current) return
@@ -200,14 +201,14 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
     const closedId = selectedOffer?.id
     if (closedId) track("popup_close", slug, closedId)
     setSelectedOffer(null)
-    if (!redesign || slug === "page2") return
+    if (!redesign || isPage2Style) return
     setShowDownsell(closedId === "priv-vip" ? "vip" : closedId === "priv-basic" ? "basic" : closedId === "priv-exclusive" ? "exclusive" : false)
   }
 
   const closeCheckout = () => {
     const closedId = checkoutTarget?.id
     setCheckoutTarget(null)
-    if (slug === "page2") return
+    if (isPage2Style) return
     setShowDownsell(closedId === "priv-vip" ? "vip" : closedId === "priv-basic" ? "basic" : closedId === "priv-exclusive" ? "exclusive" : false)
   }
 
@@ -336,7 +337,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
           locale={locale}
           confirmLabel={t.want}
           closeLabel={t.closeDetails}
-          squareMedia={slug === "page2"}
+          squareMedia={isPage2Style}
           onConfirm={openPayment}
           onClose={closeDetails}
         />
