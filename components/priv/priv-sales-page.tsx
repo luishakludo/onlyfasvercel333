@@ -2,6 +2,7 @@
 
 import useSWR from "swr"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { MediaView } from "@/components/page/media-view"
 import { chineseTranslation, currencyConfig, hindiTranslation, localizedUi, resolvePrivLocalization, type DisplayCurrency, type PrivLocale } from "@/lib/priv-localization"
 import type { PrivAssets } from "@/lib/admin/templates"
 import type { OfferKey, OfferPrice } from "@/lib/admin/types"
@@ -215,12 +216,11 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
                 className="group flex min-h-[76px] w-full items-center gap-3 rounded-2xl border border-black/[0.04] bg-white px-3.5 py-2.5 text-left shadow-[0_5px_18px_rgba(0,0,0,0.10)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(0,0,0,0.14)]"
               >
                 {offer.image ? (
-                  <img
+                  <MediaView
                     src={offer.image}
                     alt={offer.title}
                     width={56}
                     height={56}
-                    loading="lazy"
                     className="h-14 w-14 shrink-0 rounded-lg object-cover"
                   />
                 ) : (
@@ -263,11 +263,13 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
             >
               <span aria-hidden="true">×</span>
             </button>
-            <img
+            <MediaView
               src={selectedOffer.image}
               alt={selectedOffer.title}
               width={720}
               height={288}
+              controls
+              autoPlay
               className="h-64 w-full object-cover sm:h-72"
             />
             <div className="space-y-4 p-5 text-left sm:p-6">
