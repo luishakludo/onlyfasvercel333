@@ -6,6 +6,8 @@ import { MediaView } from "@/components/page/media-view"
 import { chineseTranslation, currencyConfig, hindiTranslation, localizedUi, resolvePrivLocalization, type DisplayCurrency, type PrivLocale } from "@/lib/priv-localization"
 import type { PrivAssets } from "@/lib/admin/templates"
 import type { OfferKey, OfferPrice } from "@/lib/admin/types"
+import { formatMinor } from "@/lib/pricing/currencies"
+import type { OfferId, PricingTable } from "@/lib/pricing/resolve"
 
 const translations = {
   en: {
@@ -38,6 +40,8 @@ const translations = {
 
 type Locale = PrivLocale
 
+const INTL_LOCALES: Record<PrivLocale, string> = { en: "en-US", es: "es-ES", pt: "pt-BR", hi: "hi-IN", zh: "zh-CN" }
+
 const fixedCurrencies: DisplayCurrency[] = ["USD", "EUR", "GBP"]
 
 const formatPrice = (usd: string, currency: DisplayCurrency, fixed?: OfferPrice) => {
@@ -66,9 +70,11 @@ type PrivSalesPageProps = {
   slug: string
   assets: PrivAssets
   prices: Record<OfferKey, OfferPrice>
+  initialTable?: PricingTable
 }
 
-export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPageProps) {
+export default function PrivSalesPage({ slug, assets, prices, initialTable }: PrivSalesPageProps) {
+  const table = initialTable
   const { coverImage, profileImage, vipDownsellImage, basicDownsellVideo } = assets
   const offers: Offer[] = useMemo(() => [
     { id: "priv-vip", key: "vip", title: "", description: "", price: `$${prices.vip.usd}`, oldPrice: prices.vip.oldUsd ? `$${prices.vip.oldUsd}` : undefined, accent: "VIP", image: assets.offerImages.vip },
@@ -111,13 +117,20 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
     setCurrency(localization.currency)
   }, [geo?.country])
 
-  const localizedOffers = useMemo(() => offers.map((offer) => ({
-    ...offer,
-    title: offer.id === "priv-vip" ? t.vip : offer.id === "priv-basic" ? t.basic : t.exclusive,
-    description: offer.id === "priv-vip" ? t.vipDescription : offer.id === "priv-basic" ? t.basicDescription : t.exclusiveDescription,
-    price: formatPrice(offer.price, currency, prices[offer.key]),
-    oldPrice: offer.oldPrice ? formatPrice(offer.oldPrice, currency) : undefined,
-  })), [offers, prices, t, currency])
+  const intlLocale = INTL_LOCALES[locale]
+
+  const localizedOffers = useMemo(() => offers.map((offer) => {
+    const tablePrice = table ? table.offers[offer.id as OfferId] : null
+    return {
+      ...offer,
+      title: offer.id === "priv-vip" ? t.vip : offer.id === "priv-basic" ? t.basic : t.exclusive,
+      description: offer.id === "priv-vip" ? t.vipDescription : offer.id === "priv-basic" ? t.basicDescription : t.exclusiveDescription,
+      price: table && tablePrice ? formatMinor(tablePrice.minor, table.currency, intlLocale) : formatPrice(offer.price, currency, prices[offer.key]),
+      oldPrice: table && tablePrice
+        ? tablePrice.oldMinor ? formatMinor(tablePrice.oldMinor, table.currency, intlLocale) : undefined
+        : offer.oldPrice ? formatPrice(offer.oldPrice, currency) : undefined,
+    }
+  }), [offers, prices, t, currency, table, intlLocale])
 
   const handleOfferClick = (offer: Offer) => {
     track("click", slug, offer.id)
@@ -130,12 +143,12 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
     track("checkout", slug, offerId)
 
     try {
-      const response = await fetch("/api/stripe/create-priv-checkout", {
+      const response = await fetch(table ? "/api/stripe/create-page-checkout" : "/api/stripe/create-priv-checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           offerId,
-          currency,
+          currency: table ? table.currency : currency,
           locale,
           deliveryProduct: slug,
           requestId: crypto.randomUUID(),
@@ -183,19 +196,50 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
     void startCheckout(discountOfferId)
   }
 
+  const downsellOfferId: OfferId | null =
+    showDownsell === "vip" ? "priv-vip-discount"
+      : showDownsell === "basic" ? "priv-basic-discount"
+        : showDownsell === "exclusive" ? "priv-exclusive-discount"
+          : showDownsell === "exit" ? "priv-exit-vip"
+            : null
+  const downsellTable = table && downsellOfferId ? table.offers[downsellOfferId] : null
+  const downsellOld = downsellTable?.oldMinor ?? 0
+  const downsellSaving = downsellTable ? Math.max(downsellOld - downsellTable.minor, 0) : 0
+  const money = (minor: number) => formatMinor(minor, table?.currency ?? "USD", intlLocale)
+  const ds = {
+    old: downsellTable ? money(downsellOld) : formatPrice(showDownsell === "basic" ? "$3.60" : "$10.00", currency),
+    now: downsellTable ? money(downsellTable.minor) : formatPrice(showDownsell === "basic" ? "$2.99" : showDownsell === "exclusive" ? "$6.00" : showDownsell === "exit" ? "$3.00" : "$5.00", currency),
+    save: downsellTable ? money(downsellSaving) : formatPrice(showDownsell === "basic" ? "$0.61" : showDownsell === "exclusive" ? "$4.00" : showDownsell === "exit" ? "$7.00" : "$5.00", currency),
+    percent: downsellTable
+      ? downsellOld > 0 ? Math.round((downsellSaving / downsellOld) * 100) : 0
+      : showDownsell === "exclusive" ? 40 : showDownsell === "exit" ? 70 : 50,
+  }
+
   return (
     <main className="min-h-screen bg-[#f3f6fc] px-4 py-7 text-[#07142f]">
       <section className="mx-auto w-full max-w-[720px] overflow-hidden rounded-[28px] bg-white shadow-sm">
         <div className="relative z-10 h-[150px] overflow-visible bg-[#d8dce4]">
           <img src={coverImage} alt="Capa do perfil" width={720} height={150} fetchPriority="high" className="block h-full w-full object-cover object-center" />
           <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/10" />
-          <img
-            src={profileImage}
-            alt="Foto do perfil"
-            width={104}
-            height={104}
-            className="absolute bottom-[-34px] left-1/2 z-20 h-[104px] w-[104px] -translate-x-1/2 rounded-full border-[7px] border-white object-cover shadow-sm"
-          />
+          {table ? (
+            <div className="absolute bottom-[-38px] left-1/2 z-20 -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#ff7eb6] via-[#ec4899] to-[#ffb3d1] p-[4px] shadow-[0_10px_24px_-10px_rgba(219,39,119,0.7)]">
+              <img
+                src={profileImage}
+                alt="Foto do perfil"
+                width={104}
+                height={104}
+                className="h-[104px] w-[104px] rounded-full border-[5px] border-white object-cover"
+              />
+            </div>
+          ) : (
+            <img
+              src={profileImage}
+              alt="Foto do perfil"
+              width={104}
+              height={104}
+              className="absolute bottom-[-34px] left-1/2 z-20 h-[104px] w-[104px] -translate-x-1/2 rounded-full border-[7px] border-white object-cover shadow-sm"
+            />
+          )}
         </div>
 
         <div className="relative z-0 px-5 pb-7 pt-11 text-center font-sans sm:px-10">
@@ -326,17 +370,17 @@ export default function PrivSalesPage({ slug, assets, prices }: PrivSalesPagePro
             <div className="space-y-4 p-5 sm:p-6">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f0008c]">{showDownsell === "basic" ? ui.discountLabel : showDownsell === "exclusive" ? ui.upgradeLabel : showDownsell === "exit" ? ui.exitLabel : ui.discountLabel}</p>
-  <h2 id="downsell-title" className="mt-1 text-xl font-black sm:text-2xl">{showDownsell === "basic" ? ui.basicTitle : showDownsell === "exclusive" ? ui.exclusiveTitle : showDownsell === "exit" ? `${ui.exitTitle} ${formatPrice("$3.00", currency)}` : ui.vipTitle}</h2>
+  <h2 id="downsell-title" className="mt-1 text-xl font-black sm:text-2xl">{showDownsell === "basic" ? ui.basicTitle : showDownsell === "exclusive" ? ui.exclusiveTitle : showDownsell === "exit" ? `${ui.exitTitle} ${ds.now}` : ui.vipTitle}</h2>
   <p className="mt-1 text-sm font-medium text-[#536078]">{showDownsell === "basic" ? ui.basicBody : showDownsell === "exclusive" ? ui.exclusiveBody : ui.generalBody}</p>
               </div>
               <div className="rounded-2xl border-2 border-[#f0008c]/25 bg-[#fff1f9] p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <div><p className="text-xs font-bold uppercase tracking-wider text-[#536078]">{ui.regularPrice}</p><p className="text-lg font-bold text-[#536078] line-through">{formatPrice(showDownsell === "basic" ? "$3.60" : "$10.00", currency)}</p></div>
-                  <div className="text-right"><p className="text-xs font-bold uppercase tracking-wider text-[#f0008c]">{ui.todayOnly}</p><p className="text-3xl font-black text-[#f0008c]">{formatPrice(showDownsell === "basic" ? "$2.99" : showDownsell === "exclusive" ? "$6.00" : showDownsell === "exit" ? "$3.00" : "$5.00", currency)}</p></div>
+                  <div><p className="text-xs font-bold uppercase tracking-wider text-[#536078]">{ui.regularPrice}</p><p className="text-lg font-bold text-[#536078] line-through">{ds.old}</p></div>
+                  <div className="text-right"><p className="text-xs font-bold uppercase tracking-wider text-[#f0008c]">{ui.todayOnly}</p><p className="text-3xl font-black text-[#f0008c]">{ds.now}</p></div>
                 </div>
-                <p className="mt-3 rounded-lg bg-[#f0008c] px-3 py-2 text-center text-sm font-black text-white">{ui.save} {formatPrice(showDownsell === "basic" ? "$0.61" : showDownsell === "exclusive" ? "$4.00" : showDownsell === "exit" ? "$7.00" : "$5.00", currency)}{showDownsell !== "basic" && ` — ${showDownsell === "exclusive" ? "40%" : showDownsell === "exit" ? "70%" : "50%"} ${ui.off}`}</p>
+                <p className="mt-3 rounded-lg bg-[#f0008c] px-3 py-2 text-center text-sm font-black text-white">{ui.save} {ds.save}{showDownsell !== "basic" && ` — ${ds.percent}% ${ui.off}`}</p>
               </div>
-              <button type="button" onClick={acceptDownsell} className="w-full rounded-xl bg-[#00f58b] px-5 py-3.5 text-sm font-extrabold text-[#062a1a] shadow-[0_6px_16px_rgba(57,217,138,0.3)] transition hover:bg-[#24c477]">{showDownsell === "basic" ? `${ui.acceptBasic} ${formatPrice("$2.99", currency)}` : showDownsell === "exclusive" ? `${ui.acceptExclusive} ${formatPrice("$6.00", currency)} — ${ui.save.toLowerCase()} ${formatPrice("$4.00", currency)}` : showDownsell === "exit" ? `${ui.acceptVip} ${formatPrice("$3.00", currency)}` : `${ui.acceptVip} ${formatPrice("$5.00", currency)} — ${ui.save.toLowerCase()} ${formatPrice("$5.00", currency)}`}</button>
+              <button type="button" onClick={acceptDownsell} className="w-full rounded-xl bg-[#00f58b] px-5 py-3.5 text-sm font-extrabold text-[#062a1a] shadow-[0_6px_16px_rgba(57,217,138,0.3)] transition hover:bg-[#24c477]">{showDownsell === "basic" ? `${ui.acceptBasic} ${ds.now}` : showDownsell === "exclusive" ? `${ui.acceptExclusive} ${ds.now} — ${ui.save.toLowerCase()} ${ds.save}` : showDownsell === "exit" ? `${ui.acceptVip} ${ds.now}` : `${ui.acceptVip} ${ds.now} — ${ui.save.toLowerCase()} ${ds.save}`}</button>
             </div>
           </div>
         </div>
