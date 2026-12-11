@@ -14,9 +14,17 @@ const READ_MORE: Record<PrivLocale, string> = {
   zh: "查看更多",
 }
 
+const READ_LESS: Record<PrivLocale, string> = {
+  en: "Show less",
+  es: "Leer menos",
+  pt: "Ler menos",
+  hi: "कम पढ़ें",
+  zh: "收起",
+}
+
 const BIO_CLASS = "text-[15px] font-medium leading-relaxed whitespace-pre-line text-pretty"
 
-function ExpandableBio({ text, label }: { text: string; label: string }) {
+function ExpandableBio({ text, label, lessLabel }: { text: string; label: string; lessLabel: string }) {
   const textRef = useRef<HTMLParagraphElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [overflowing, setOverflowing] = useState(false)
@@ -47,6 +55,15 @@ function ExpandableBio({ text, label }: { text: string; label: string }) {
             className="absolute inset-0 bg-gradient-to-r from-transparent via-card/90 to-card backdrop-blur-[3px] [mask-image:linear-gradient(to_right,transparent,black_55%)]"
           />
           <span className="relative">{label}</span>
+        </button>
+      )}
+      {expanded && overflowing && (
+        <button
+          type="button"
+          onClick={() => setExpanded(false)}
+          className="mt-1 text-[15px] font-bold text-home-accent-deep"
+        >
+          {lessLabel}
         </button>
       )}
     </div>
@@ -142,7 +159,7 @@ export function ProfileHeader({ coverImage, profileImage, locale, intlLocale, bi
         </div>
         <p className="text-sm text-home-muted">@{creator.handle}</p>
         {expandableBio ? (
-          <ExpandableBio text={bio} label={READ_MORE[locale]} />
+          <ExpandableBio text={bio} label={READ_MORE[locale]} lessLabel={READ_LESS[locale]} />
         ) : (
           <p className={`mt-3 ${BIO_CLASS}`}>{bio}</p>
         )}

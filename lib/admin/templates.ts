@@ -49,6 +49,10 @@ export const SLUG_ASSET_OVERRIDES: Record<string, Partial<PrivAssets>> = {
     coverImage: "/images/page3-cover.jpg",
     profileImage: "/images/page3-profile.jpg",
   },
+  page4: {
+    coverImage: "/images/page3-cover.jpg",
+    profileImage: "/images/page3-profile.jpg",
+  },
 }
 
 export const TEMPLATES: Record<TemplateId, { label: string; assets: PrivAssets }> = {
