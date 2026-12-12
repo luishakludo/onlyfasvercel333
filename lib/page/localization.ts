@@ -17,17 +17,34 @@ export function resolvePrivLocalization(country?: string, browserLanguage = "en"
   const languageRegion = browserLanguage.split("-")[1] || (language.startsWith("hi") ? "IN" : language.startsWith("zh") ? "CN" : "")
   const region = (country || languageRegion).trim().toUpperCase()
 
-  const locale: PrivLocale = region === "IN"
-    ? "hi"
-    : region === "CN"
-      ? "zh"
-      : region === "MX"
-        ? "es"
-        : language.startsWith("pt")
-          ? "pt"
-          : language.startsWith("es")
-            ? "es"
-            : "en"
+  const spanishCountries = ["MX", "ES", "AR", "CL", "CO", "PE", "VE", "EC", "UY", "PY", "BO", "CR", "PA", "DO", "GT", "HN", "SV", "NI", "CU"]
+  const portugueseCountries = ["BR", "PT", "AO", "MZ"]
+  const countryCode = (country || "").trim().toUpperCase()
+
+  // Com país detectado, o idioma segue o país; sem país, cai no idioma do navegador.
+  const localeFromCountry: PrivLocale = countryCode === "IN"
+  ? "hi"
+  : countryCode === "CN"
+  ? "zh"
+  : spanishCountries.includes(countryCode)
+  ? "es"
+  : portugueseCountries.includes(countryCode)
+  ? "pt"
+  : "en"
+
+  const localeFromBrowser: PrivLocale = region === "IN"
+  ? "hi"
+  : region === "CN"
+  ? "zh"
+  : region === "MX"
+  ? "es"
+  : language.startsWith("pt")
+  ? "pt"
+  : language.startsWith("es")
+  ? "es"
+  : "en"
+
+  const locale: PrivLocale = countryCode ? localeFromCountry : localeFromBrowser
 
   const currency: DisplayCurrency = region === "BR"
     ? "BRL"

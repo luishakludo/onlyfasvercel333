@@ -221,7 +221,7 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable }: Pr
         <div className="relative z-10 h-[150px] overflow-visible bg-[#d8dce4]">
           <img src={coverImage} alt="Capa do perfil" width={720} height={150} fetchPriority="high" className="block h-full w-full object-cover object-center" />
           <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/10" />
-          {table ? (
+          {slug === "page4" ? (
             <div className="absolute bottom-[-38px] left-1/2 z-20 -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#ff7eb6] via-[#ec4899] to-[#ffb3d1] p-[4px] shadow-[0_10px_24px_-10px_rgba(219,39,119,0.7)]">
               <img
                 src={profileImage}
