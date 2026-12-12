@@ -8,8 +8,8 @@ import { getRates } from "@/lib/pricing/rates"
 import { buildPricingTable } from "@/lib/pricing/resolve"
 import PrivSalesPage from "./priv-sales-page"
 
-// Páginas que usam a tabela de preços por país/moeda da page3 em vez da conversão fixa do priv.
-const LOCALIZED_PRICING_SLUGS = ["page4"]
+// Páginas que usam a tabela de preços por país/moeda da /page (todas as moedas da Stripe) em vez da conversão fixa do priv.
+const LOCALIZED_PRICING_SLUGS = ["page4", "priv-en6"]
 
 export async function SalesPageRoute({ slug }: { slug: string }) {
   const page = await getSalesPage(slug)
