@@ -1,38 +1,88 @@
-import { createHmac, timingSafeEqual } from "node:crypto"
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 import { cookies } from "next/headers"
-import { getServerSupabase } from "@/lib/supabase/server"
 
-export const ADMIN_COOKIE = "admin_session"
-const DEFAULT_ADMIN_PASSWORD = "151515"
-const LEGACY_ADMIN_PASSWORD = "16102812"
+export const ADMIN_COOKIE = "admin_session_v2"
+export const ADMIN_SESSION_TTL_SECONDS = 60 * 60 * 8
+const SESSION_VERSION = "admin-session-v2"
+const MIN_ADMIN_PASSWORD_LENGTH = 16
+const MAX_ADMIN_PASSWORD_LENGTH = 200
 
-async function getAdminPassword() {
-  const { data } = await getServerSupabase().from("settings").select("value").eq("key", "admin_password").maybeSingle()
-  const value = ((data?.value as string | undefined) ?? "").trim()
-  return !value || value === LEGACY_ADMIN_PASSWORD ? DEFAULT_ADMIN_PASSWORD : value
+function getConfiguredAdminPassword() {
+  const password = process.env.ADMIN_PASSWORD
+  if (
+    !password ||
+    password.length < MIN_ADMIN_PASSWORD_LENGTH ||
+    password.length > MAX_ADMIN_PASSWORD_LENGTH ||
+    password.trim() !== password
+  ) {
+    return null
+  }
+  return password
 }
 
-function tokenFor(password: string) {
-  return createHmac("sha256", password).update("admin-session-v1").digest("hex")
+export function isAdminPasswordConfigured() {
+  return getConfiguredAdminPassword() !== null
 }
 
 function safeEqual(a: string, b: string) {
-  const left = Buffer.from(a)
-  const right = Buffer.from(b)
-  return left.length === right.length && timingSafeEqual(left, right)
+  const left = createHmac("sha256", "admin-compare").update(a).digest()
+  const right = createHmac("sha256", "admin-compare").update(b).digest()
+  return timingSafeEqual(left, right)
+}
+
+function signatureFor(payload: string, secret: string) {
+  return createHmac("sha256", secret).update(`${SESSION_VERSION}:${payload}`).digest("base64url")
+}
+
+function createSessionToken(secret: string) {
+  const issuedAt = Math.floor(Date.now() / 1000)
+  const expiresAt = issuedAt + ADMIN_SESSION_TTL_SECONDS
+  const nonce = randomBytes(16).toString("base64url")
+  const payload = `${issuedAt}.${expiresAt}.${nonce}`
+  return `${payload}.${signatureFor(payload, secret)}`
+}
+
+export function isValidAdminSessionToken(
+  token: string,
+  secret: string,
+  now = Math.floor(Date.now() / 1000),
+) {
+  if (token.length > 160) return false
+  const match = /^(\d{10})\.(\d{10})\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/.exec(token)
+  if (!match) return false
+
+  const [, issuedAtText, expiresAtText, nonce, signature] = match
+  const issuedAt = Number(issuedAtText)
+  const expiresAt = Number(expiresAtText)
+  const payload = `${issuedAtText}.${expiresAtText}.${nonce}`
+
+  if (
+    !Number.isSafeInteger(issuedAt) ||
+    !Number.isSafeInteger(expiresAt) ||
+    issuedAt > now + 60 ||
+    expiresAt <= now ||
+    expiresAt - issuedAt > ADMIN_SESSION_TTL_SECONDS ||
+    now - issuedAt > ADMIN_SESSION_TTL_SECONDS
+  ) {
+    return false
+  }
+
+  return safeEqual(signature, signatureFor(payload, secret))
 }
 
 export async function checkPasswordAndGetToken(password: string) {
-  const real = await getAdminPassword()
-  return safeEqual(password.trim(), real) ? tokenFor(real) : null
+  const configuredPassword = getConfiguredAdminPassword()
+  if (!configuredPassword || password.length > MAX_ADMIN_PASSWORD_LENGTH) return null
+  return safeEqual(password, configuredPassword) ? createSessionToken(configuredPassword) : null
 }
 
 export async function isAdminAuthed() {
-  const store = await cookies()
-  const token = store.get(ADMIN_COOKIE)?.value
-  if (!token) return false
   try {
-    return safeEqual(token, tokenFor(await getAdminPassword()))
+    const secret = getConfiguredAdminPassword()
+    if (!secret) return false
+    const store = await cookies()
+    const token = store.get(ADMIN_COOKIE)?.value
+    return token ? isValidAdminSessionToken(token, secret) : false
   } catch {
     return false
   }

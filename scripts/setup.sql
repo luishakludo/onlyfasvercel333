@@ -59,7 +59,6 @@ INSERT INTO public.settings (key, value) VALUES ('hyzepay_public_key', '') ON CO
 INSERT INTO public.settings (key, value) VALUES ('hyzepay_secret_key', '') ON CONFLICT (key) DO NOTHING;
 INSERT INTO public.settings (key, value) VALUES ('nexuspag_secret_key', '') ON CONFLICT (key) DO NOTHING;
 INSERT INTO public.settings (key, value) VALUES ('active_gateway', 'hyzepay') ON CONFLICT (key) DO NOTHING;
-INSERT INTO public.settings (key, value) VALUES ('admin_password', '16102812') ON CONFLICT (key) DO NOTHING;
 
 -- ===========================================================
 -- 3) TABELA: payments (pagamentos PIX)
