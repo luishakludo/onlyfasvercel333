@@ -17,7 +17,14 @@ function visitorId() {
 
 export function trackEvent(type: TrackType, target: string, offer?: string) {
   try {
-    const body = JSON.stringify({ type, target, offer, vid: visitorId() })
+    const body = JSON.stringify({
+      type,
+      target,
+      offer,
+      vid: visitorId(),
+      eventId: crypto.randomUUID(),
+      eventAt: new Date().toISOString(),
+    })
     if (navigator.sendBeacon?.("/api/admin/track", new Blob([body], { type: "application/json" }))) return
     void fetch("/api/admin/track", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {})
   } catch {

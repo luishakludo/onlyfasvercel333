@@ -80,10 +80,14 @@ export async function getSalesPage(slug: string) {
   return config.pages.find((p) => p.slug === slug) ?? null
 }
 
-export async function recordEvent(event: Omit<AdminEvent, "t"> & { t?: string }, uniqueId?: string): Promise<boolean> {
+export async function recordEvent(
+  event: Omit<AdminEvent, "t"> & { t?: string },
+  uniqueId?: string,
+  idempotent = false,
+): Promise<boolean> {
   const t = event.t ?? new Date().toISOString()
   const id = uniqueId ?? crypto.randomUUID().slice(0, 12)
-  const key = `${EVENT_PREFIX}${t}:${event.type}:${id}`
+  const key = idempotent ? `${EVENT_PREFIX}${t}:${event.type}:id:${id}` : `${EVENT_PREFIX}${t}:${event.type}:${id}`
   try {
     const { error } = await getServerSupabase()
       .from("settings")
