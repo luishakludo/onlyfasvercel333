@@ -9,17 +9,8 @@ const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'Privacy',
-  description: 'A maior plataforma de conteúdos privados do Brasil.',
-  icons: {
-    icon: [
-      {
-        url: '/icon.png',
-        type: 'image/png',
-      },
-    ],
-    apple: '/icon.png',
-  },
+  title: 'Privacy | Plataforma de conteúdo privado',
+  description: 'Plataforma para acessar e gerenciar conteúdos privados.',
 }
 
 export default function RootLayout({

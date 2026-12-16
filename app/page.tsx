@@ -1,14 +1,27 @@
 import type { Metadata } from "next"
 import { PrivacyPage } from "@/components/landing/privacy-page"
-import { HOME_MODEL_NAME } from "@/lib/landing/home-content"
 import { getHomeContentServer } from "@/lib/landing/overrides-server"
 
 // Sempre lê o conteúdo atual no servidor (override do banco tem prioridade sobre o hard code).
 export const dynamic = "force-dynamic"
 
+const ROOT_TITLE = "Privacy | Plataforma de conteúdo privado"
+const ROOT_DESCRIPTION = "Plataforma para acessar e gerenciar conteúdos privados."
+
 export const metadata: Metadata = {
-  title: `Privacy | ${HOME_MODEL_NAME}`,
-  description: "A maior plataforma de conteúdos privados do Brasil.",
+  title: ROOT_TITLE,
+  description: ROOT_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    title: ROOT_TITLE,
+    description: ROOT_DESCRIPTION,
+    siteName: "Privacy",
+  },
+  twitter: {
+    card: "summary",
+    title: ROOT_TITLE,
+    description: ROOT_DESCRIPTION,
+  },
 }
 
 export default async function Page() {
