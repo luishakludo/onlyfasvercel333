@@ -1,0 +1,56 @@
+"use client"
+
+import { DefaultAvatar } from "@/components/home/default-avatar"
+import type { Account } from "@/lib/home/session"
+
+type HomeHeaderProps = {
+  account: Account | null
+  ready: boolean
+  onOpenAccount: () => void
+  onLogin: () => void
+  onSignup: () => void
+}
+
+export function HomeHeader({ account, ready, onOpenAccount, onLogin, onSignup }: HomeHeaderProps) {
+  return (
+    <header className="sticky top-0 z-30 px-4 pt-3">
+      <div className="clay-panel home-drop mx-auto flex max-w-xl items-center justify-between gap-2 rounded-full py-2 pr-2 pl-5">
+        <span className="font-display text-2xl font-extrabold tracking-tight">
+          In <span className="text-home-accent">Priv</span>
+        </span>
+
+        <div className="flex min-h-11 items-center gap-2">
+          {ready && account && (
+            <button
+              type="button"
+              onClick={onOpenAccount}
+              className="clay-key flex h-11 max-w-40 items-center gap-2 pr-4 pl-1.5 text-sm font-semibold"
+              aria-label={`Abrir conta de @${account.username}`}
+            >
+              <DefaultAvatar className="size-8" />
+              <span className="truncate">@{account.username}</span>
+            </button>
+          )}
+          {ready && !account && (
+            <>
+              <button
+                type="button"
+                onClick={onLogin}
+                className="clay-key h-11 px-4 text-sm font-semibold whitespace-nowrap"
+              >
+                Entrar
+              </button>
+              <button
+                type="button"
+                onClick={onSignup}
+                className="clay-orange h-11 px-4 text-sm font-bold whitespace-nowrap"
+              >
+                Criar conta
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </header>
+  )
+}
