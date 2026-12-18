@@ -1,13 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronDown, ExternalLink, Plus, Trash2 } from "lucide-react"
+import { ExternalLink, Plus, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { BUILTIN_PAGES, DEFAULT_DOWNSELLS, DEFAULT_PRICES, defaultCreator } from "@/lib/admin/defaults"
-import { TEMPLATES, defaultMedia } from "@/lib/admin/templates"
+import { TEMPLATES, defaultMedia, resolveAssets } from "@/lib/admin/templates"
 import { OFFER_KEYS, pagePath, type DownsellKey, type OfferKey, type OfferPrice, type PageDesign, type SalesPage, type TemplateId } from "@/lib/admin/types"
 import { STRIPE_CURRENCIES, currencyLabel } from "@/lib/pricing/currencies"
-import { ClaySwitch, EmptyNote, ErrorNote, Field, NumberInput } from "./clay"
+import { ClaySwitch, ErrorNote, Field, NumberInput, Segmented } from "./clay"
 import { PageMediaEditor } from "./page-media-editor"
 
 const OFFER_NAMES: Record<OfferKey, string> = { vip: "VIP", basic: "Básico", exclusive: "Exclusivo" }
@@ -31,58 +31,7 @@ function slugify(value: string) {
     .slice(0, 40)
 }
 
-export function PagesPanel({
-  pages,
-  otherSlugs,
-  onChange,
-}: {
-  pages: SalesPage[]
-  otherSlugs: string[]
-  onChange: (pages: SalesPage[]) => void
-}) {
-  const [newSlug, setNewSlug] = useState<string | null>(null)
-  const usedSlugs = new Set([...pages.map((page) => page.slug), ...otherSlugs])
-
-  const updatePage = (slug: string, patch: Partial<SalesPage>) =>
-    onChange(pages.map((page) => (page.slug === slug ? { ...page, ...patch } : page)))
-
-  const updatePrice = (slug: string, offer: OfferKey, patch: Partial<OfferPrice>) =>
-    onChange(
-      pages.map((page) =>
-        page.slug === slug ? { ...page, prices: { ...page.prices, [offer]: { ...page.prices[offer], ...patch } } } : page,
-      ),
-    )
-
-  return (
-    <div className="flex flex-col gap-4">
-      <NewPageForm
-        usedSlugs={usedSlugs}
-        onAdd={(page) => {
-          onChange([...pages, page])
-          setNewSlug(page.slug)
-        }}
-      />
-
-      {pages.length === 0 ? (
-        <EmptyNote>Nenhuma página cadastrada.</EmptyNote>
-      ) : (
-        pages.map((page) => (
-          <PageCard
-            key={page.slug}
-            page={page}
-            defaultOpen={page.slug === newSlug}
-            onChange={(patch) => updatePage(page.slug, patch)}
-            onPrice={(offer, patch) => updatePrice(page.slug, offer, patch)}
-            onRemove={() => onChange(pages.filter((item) => item.slug !== page.slug))}
-          />
-        ))
-      )}
-    </div>
-  )
-}
-
-function NewPageForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd: (page: SalesPage) => void }) {
-  const [open, setOpen] = useState(false)
+export function NewPageForm({ usedSlugs, onAdd, onCancel }: { usedSlugs: Set<string>; onAdd: (page: SalesPage) => void; onCancel: () => void }) {
   const [name, setName] = useState("")
   const [slug, setSlug] = useState("")
   const [template, setTemplate] = useState<TemplateId>("priv-en5")
@@ -115,16 +64,6 @@ function NewPageForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd: (pag
     setName("")
     setSlug("")
     setError("")
-    setOpen(false)
-  }
-
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="clay-btn-soft w-full sm:w-fit">
-        <Plus className="size-4" aria-hidden="true" />
-        Nova página de venda
-      </button>
-    )
   }
 
   return (
@@ -169,7 +108,7 @@ function NewPageForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd: (pag
         <button type="submit" className="clay-btn">
           Adicionar
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="clay-btn-soft">
+        <button type="button" onClick={onCancel} className="clay-btn-soft">
           Cancelar
         </button>
       </div>
@@ -177,78 +116,151 @@ function NewPageForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd: (pag
   )
 }
 
-function PageCard({
+export function PageTile({
   page,
-  defaultOpen,
+  onOpen,
+  onToggle,
+}: {
+  page: SalesPage
+  onOpen: () => void
+  onToggle: (active: boolean) => void
+}) {
+  const cover = resolveAssets(page).coverImage
+  return (
+    <div className="clay admin-rise relative w-44 overflow-hidden sm:w-48">
+      <button type="button" onClick={onOpen} aria-label={`Editar ${page.name}`} className="block w-full text-left">
+        <span className="relative block aspect-[3/4] w-full bg-ink/10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={cover || "/placeholder.svg"}
+            alt=""
+            loading="lazy"
+            className={cn("size-full object-cover", !page.active && "opacity-50 grayscale")}
+          />
+          <span className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent" aria-hidden="true" />
+          <span className="absolute inset-x-3 bottom-3 flex min-w-0 flex-col">
+            <span className="font-display truncate text-lg leading-tight font-bold text-sand">{page.name}</span>
+            <span className="truncate text-sm text-sand/80">{pagePath(page)}</span>
+            <span className="mt-1 text-sm font-semibold text-sand">VIP US$ {page.prices.vip.usd}</span>
+          </span>
+        </span>
+      </button>
+      <span
+        className={cn(
+          "pointer-events-none absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-sm font-semibold",
+          page.active ? "bg-jade text-sand" : "bg-sand/90 text-ink/70",
+        )}
+      >
+        {page.active ? "No ar" : "Fora do ar"}
+      </span>
+      <div className="absolute top-2 right-2">
+        <ClaySwitch checked={page.active} onChange={onToggle} label={`Página ${page.name} no ar`} />
+      </div>
+    </div>
+  )
+}
+
+type EditorTab = "general" | "prices" | "visual"
+
+export function PageEditor({
+  page,
   onChange,
   onPrice,
   onRemove,
 }: {
   page: SalesPage
-  defaultOpen: boolean
   onChange: (patch: Partial<SalesPage>) => void
   onPrice: (offer: OfferKey, patch: Partial<OfferPrice>) => void
   onRemove: () => void
 }) {
-  const [open, setOpen] = useState(defaultOpen)
+  const [tab, setTab] = useState<EditorTab>("general")
   const [confirmRemove, setConfirmRemove] = useState(false)
-  const panelId = `page-${page.slug}`
 
   return (
-    <article className="clay flex min-w-0 flex-col">
-      <div className="flex items-center gap-3 p-4 sm:p-5">
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          aria-controls={panelId}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl text-left"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="font-display block truncate text-lg font-bold">{page.name}</span>
-            <span className="block truncate text-sm text-ink/60">
-              {pagePath(page)} · {page.active ? "No ar" : "Fora do ar"}
-            </span>
-          </span>
-          <ChevronDown className={cn("size-5 shrink-0 text-ink/55 transition-transform", open && "rotate-180")} aria-hidden="true" />
-        </button>
+    <>
+      <div className="clay flex items-center justify-between gap-3 p-4">
+        <div className="min-w-0">
+          <p className="font-display text-lg font-bold">{page.active ? "Página no ar" : "Página fora do ar"}</p>
+          <a href={pagePath(page)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm font-semibold text-jade">
+            <ExternalLink className="size-4" aria-hidden="true" />
+            Abrir {pagePath(page)}
+          </a>
+        </div>
         <ClaySwitch checked={page.active} onChange={(active) => onChange({ active })} label={`Página ${page.name} no ar`} />
       </div>
 
-      {open ? (
-        <div id={panelId} className="flex flex-col gap-5 border-t border-ink/5 p-4 sm:p-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nome">
-              {(id) => <input id={id} value={page.name} onChange={(event) => onChange({ name: event.target.value })} className="clay-input" />}
-            </Field>
-            <Field label="Design da página">
-              {(id) => (
-                <select id={id} value={page.design ?? "classic"} disabled={page.builtin} onChange={(event) => onChange({ design: event.target.value as PageDesign })} className="clay-input">
-                  {(Object.keys(DESIGN_NAMES) as PageDesign[]).map((key) => (
-                    <option key={key} value={key}>
-                      {DESIGN_NAMES[key]}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-            <Field label="Fotos e vídeos">
-              {(id) => (
-                <select id={id} value={page.template} disabled={page.builtin} onChange={(event) => onChange({ template: event.target.value as TemplateId })} className="clay-input">
-                  {(Object.keys(TEMPLATES) as TemplateId[]).map((key) => (
-                    <option key={key} value={key}>
-                      {TEMPLATES[key].label}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
+      <Segmented
+        label="Seção"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "general", label: "Geral" },
+          { value: "prices", label: "Preços" },
+          { value: "visual", label: "Fotos e vídeos" },
+        ]}
+      />
+
+      {tab === "general" ? (
+        <div className="flex flex-col gap-4">
+          <Field label="Nome">
+            {(id) => <input id={id} value={page.name} onChange={(event) => onChange({ name: event.target.value })} className="clay-input" />}
+          </Field>
+          <Field label="Design da página">
+            {(id) => (
+              <select id={id} value={page.design ?? "classic"} disabled={page.builtin} onChange={(event) => onChange({ design: event.target.value as PageDesign })} className="clay-input">
+                {(Object.keys(DESIGN_NAMES) as PageDesign[]).map((key) => (
+                  <option key={key} value={key}>
+                    {DESIGN_NAMES[key]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Modelo de fotos e vídeos" hint="É o ponto de partida. Você troca cada foto na aba Fotos e vídeos.">
+            {(id) => (
+              <select id={id} value={page.template} disabled={page.builtin} onChange={(event) => onChange({ template: event.target.value as TemplateId })} className="clay-input">
+                {(Object.keys(TEMPLATES) as TemplateId[]).map((key) => (
+                  <option key={key} value={key}>
+                    {TEMPLATES[key].label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Link de entrega (VIP e Exclusivo)" hint="Para onde a pessoa vai depois de pagar.">
+            {(id) => <input id={id} type="url" value={page.deliveryLink} onChange={(event) => onChange({ deliveryLink: event.target.value })} className="clay-input" />}
+          </Field>
+          <Field label="Link de entrega (Básico)">
+            {(id) => <input id={id} type="url" value={page.deliveryLinkBasic} onChange={(event) => onChange({ deliveryLinkBasic: event.target.value })} className="clay-input" />}
+          </Field>
+
+          <div className="border-t border-ink/10 pt-4">
+            {page.builtin ? (
+              <p className="text-sm text-ink/55">Página original: dá para tirar do ar, mas não remover.</p>
+            ) : confirmRemove ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="w-full text-sm font-semibold text-red-800">Remover esta página para sempre?</p>
+                <button type="button" onClick={() => setConfirmRemove(false)} className="clay-btn-soft">
+                  Manter
+                </button>
+                <button type="button" onClick={onRemove} className="clay-btn">
+                  Sim, remover
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirmRemove(true)} className="clay-btn-soft text-red-800">
+                <Trash2 className="size-4" aria-hidden="true" />
+                Remover página
+              </button>
+            )}
           </div>
+        </div>
+      ) : null}
 
-          {page.design === "inpriv" ? <PageMediaEditor page={page} onChange={onChange} /> : null}
-
+      {tab === "prices" ? (
+        <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
-            <h4 className="font-display text-base font-bold">Preços</h4>
+            <h4 className="font-display text-base font-bold">Preços dos planos</h4>
             {OFFER_KEYS.map((offer) => (
               <fieldset key={offer} className="clay-inset flex flex-col gap-3 p-3 sm:p-4">
                 <legend className="sr-only">Plano {OFFER_NAMES[offer]}</legend>
@@ -267,49 +279,13 @@ function PageCard({
               </fieldset>
             ))}
           </div>
-
-          {page.design === "inpriv" ? (
-            <>
-              <CurrencyPricesEditor page={page} onChange={onChange} />
-              <DownsellsEditor page={page} onChange={onChange} />
-            </>
-          ) : null}
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Link de entrega (VIP e Exclusivo)" hint="Para onde a pessoa vai depois de pagar.">
-              {(id) => <input id={id} type="url" value={page.deliveryLink} onChange={(event) => onChange({ deliveryLink: event.target.value })} className="clay-input" />}
-            </Field>
-            <Field label="Link de entrega (Básico)">
-              {(id) => <input id={id} type="url" value={page.deliveryLinkBasic} onChange={(event) => onChange({ deliveryLinkBasic: event.target.value })} className="clay-input" />}
-            </Field>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <a href={pagePath(page)} target="_blank" rel="noreferrer" className="clay-btn-soft">
-              <ExternalLink className="size-4" aria-hidden="true" />
-              Abrir página
-            </a>
-            {page.builtin ? (
-              <p className="text-sm text-ink/55">Página original: dá para desligar, mas não remover.</p>
-            ) : confirmRemove ? (
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setConfirmRemove(false)} className="clay-btn-soft">
-                  Manter
-                </button>
-                <button type="button" onClick={onRemove} className="clay-btn !bg-none !bg-red-700 !border-red-900/40">
-                  Confirmar remoção
-                </button>
-              </div>
-            ) : (
-              <button type="button" onClick={() => setConfirmRemove(true)} className="clay-btn-soft text-red-800">
-                <Trash2 className="size-4" aria-hidden="true" />
-                Remover
-              </button>
-            )}
-          </div>
+          <CurrencyPricesEditor page={page} onChange={onChange} />
+          {page.design === "inpriv" ? <DownsellsEditor page={page} onChange={onChange} /> : null}
         </div>
       ) : null}
-    </article>
+
+      {tab === "visual" ? <PageMediaEditor page={page} onChange={onChange} /> : null}
+    </>
   )
 }
 

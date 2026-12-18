@@ -1,339 +1,243 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { BadgeDollarSign, RefreshCw, ShoppingCart, TrendingUp, Undo2, Users } from "lucide-react"
-import { OFFER_LABELS, type MetricsRange, type MetricsResponse } from "@/lib/admin/types"
-import { EmptyNote, ErrorNote, Segmented } from "./clay"
+import { BadgeDollarSign, ChevronRight, Globe, RefreshCw, ShoppingCart, TrendingUp, Users } from "lucide-react"
+import { resolveAssets } from "@/lib/admin/templates"
+import type { MetricsRange, PageMetrics, RedirectorMetrics } from "@/lib/admin/types"
+import { EmptyNote, ErrorNote } from "./clay"
 import { Flag } from "./flag"
 import { countryName, formatInt, formatPct, formatUsd } from "./format"
+import { ActivityChart, Funnel, Kpi, Panel, RangeTabs, RankRow, RecentSales } from "./metric-parts"
 import { PageDetail } from "./page-detail"
-import { ActivityChart, Funnel, Panel, RangeTabs, RankRow, RecentSales, SummaryCard } from "./metric-parts"
+import { Overlay, Rail, Section } from "./rail"
 import { useAdminConfig, useMetrics } from "./use-admin-data"
-
-type Tab = "pages" | "redirectors" | "back" | "countries" | "sales"
-
-const TABS: { value: Tab; label: string }[] = [
-  { value: "pages", label: "Páginas" },
-  { value: "redirectors", label: "Redirecionadores" },
-  { value: "back", label: "Back redirect" },
-  { value: "countries", label: "Países" },
-  { value: "sales", label: "Vendas" },
-]
 
 export function MetricsView() {
   const [range, setRange] = useState<MetricsRange>("7d")
-  const [target, setTarget] = useState("all")
-  const [tab, setTab] = useState<Tab>("pages")
-  const { data, error, isValidating, mutate } = useMetrics(range, target)
+  const [selected, setSelected] = useState<string | null>(null)
+  const { data, error, isValidating, mutate } = useMetrics(range)
+  const { data: scoped } = useMetrics(range, selected ? `page:${selected}` : "all")
   const { data: config } = useAdminConfig()
   const totals = data?.totals
 
+  const covers = useMemo(
+    () => new Map((config?.pages ?? []).map((page) => [page.slug, resolveAssets(page).coverImage])),
+    [config],
+  )
+  const pages = useMemo(
+    () => [...(data?.pages ?? [])].sort((a, b) => b.revenueUsd - a.revenueUsd || b.views - a.views),
+    [data?.pages],
+  )
+  const selectedName = pages.find((page) => page.slug === selected)?.name ?? "Página"
+  const topCountries = (data?.countries ?? []).slice(0, 6)
+  const topCountry = Math.max(...topCountries.map((country) => country.acessos), 1)
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="font-display hidden text-3xl font-bold lg:block">Métricas</h2>
-          <p className="text-sm text-ink/60 lg:mt-1">Veja o desempenho de cada página e de cada link, separado.</p>
+          <p className="text-sm text-ink/60 text-pretty lg:mt-1">O que está acontecendo no seu site, do mais importante para o menos.</p>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:w-64 sm:flex-none">
-            <label htmlFor="metrics-target" className="text-sm font-semibold text-ink/75">
-              Filtrar por
-            </label>
-            <select id="metrics-target" value={target} onChange={(event) => setTarget(event.target.value)} className="clay-input">
-              <option value="all">Todo o site</option>
-              {config?.pages.length ? (
-                <optgroup label="Páginas de venda">
-                  {config.pages.map((page) => (
-                    <option key={page.slug} value={`page:${page.slug}`}>
-                      {page.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null}
-              {config?.redirectors.length ? (
-                <optgroup label="Redirecionadores">
-                  {config.redirectors.map((redirector) => (
-                    <option key={redirector.slug} value={`redirect:${redirector.slug}`}>
-                      {redirector.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null}
-            </select>
-          </div>
-          <button type="button" onClick={() => mutate()} aria-label="Atualizar números" className="clay-btn-soft clay-btn-icon">
+        <div className="flex items-center gap-2">
+          <RangeTabs value={range} onChange={setRange} />
+          <button type="button" onClick={() => mutate()} aria-label="Atualizar números" className="clay-btn-soft clay-btn-icon shrink-0">
             <RefreshCw className={isValidating ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <RangeTabs value={range} onChange={setRange} />
-
       {error ? <ErrorNote>{error.message}</ErrorNote> : null}
 
-      <SummaryCard
-        statsClassName="grid-cols-2 sm:grid-cols-4"
-        lead={[
-          {
-            icon: BadgeDollarSign,
-            tone: "honey",
-            label: "Faturamento",
-            value: totals ? formatUsd(totals.revenueUsd) : null,
-            sub: "Convertido para dólar",
-          },
-        ]}
-        stats={[
-          {
-            icon: ShoppingCart,
-            label: "Vendas",
-            value: totals ? formatInt(totals.sales) : null,
-            sub: totals ? `${formatInt(totals.checkouts)} checkouts` : undefined,
-          },
-          {
-            icon: TrendingUp,
-            label: "Conversão",
-            value: totals ? formatPct(totals.sales, totals.checkouts) : null,
-            sub: "Sobre checkouts",
-          },
-          {
-            icon: Users,
-            label: "Acessos",
-            value: totals ? formatInt(totals.visits + totals.views) : null,
-            sub: "Em links e páginas",
-          },
-          {
-            icon: Undo2,
-            label: "Back redirect",
-            value: totals ? formatInt(totals.backs) : null,
-            sub: "Voltaram e foram",
-          },
-        ]}
-      />
+      <Section title="Resumo">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Kpi
+            hero
+            accent="honey"
+            className="col-span-2 lg:col-span-1"
+            icon={BadgeDollarSign}
+            label="Faturamento"
+            value={totals ? formatUsd(totals.revenueUsd) : null}
+            sub="Em dólar"
+          />
+          <Kpi
+            icon={ShoppingCart}
+            label="Vendas"
+            value={totals ? formatInt(totals.sales) : null}
+            sub={totals ? `${formatInt(totals.checkouts)} checkouts` : undefined}
+          />
+          <Kpi
+            icon={TrendingUp}
+            label="Conversão"
+            value={totals ? formatPct(totals.sales, totals.checkouts) : null}
+            sub="Checkouts que viraram venda"
+          />
+          <Kpi
+            icon={Users}
+            label="Acessos"
+            value={totals ? formatInt(totals.visits + totals.views) : null}
+            sub="Em páginas e links"
+            className="col-span-2 lg:col-span-1"
+          />
+        </div>
+      </Section>
+
+      <Section title="Suas páginas" description="Toque numa página para ver o que as pessoas fazem nela.">
+        {!data ? (
+          <div className="clay-inset h-48 animate-pulse" />
+        ) : pages.length === 0 ? (
+          <EmptyNote>Nenhuma página cadastrada.</EmptyNote>
+        ) : (
+          <Rail label="Páginas de venda">
+            {pages.map((page, index) => (
+              <PageTile key={page.slug} page={page} rank={index + 1} cover={covers.get(page.slug)} onOpen={() => setSelected(page.slug)} />
+            ))}
+          </Rail>
+        )}
+      </Section>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Panel title="Movimento" description="Acessos e vendas ao longo do período.">
+        <Panel title="Movimento" description="Acessos e vendas dia a dia.">
           <ActivityChart series={data?.series ?? []} />
         </Panel>
-        {target.startsWith("redirect:") && data ? (
-          <RedirectorsTab data={{ ...data, redirectors: data.redirectors.filter((r) => r.slug === target.slice(9)) }} />
-        ) : (
-          <Panel title="Funil de conversão" description="Onde as pessoas desistem até a compra.">
-            {totals ? <Funnel totals={totals} /> : <div className="clay-inset h-48 animate-pulse" />}
-          </Panel>
-        )}
+        <Panel title="Funil" description="Onde as pessoas desistem até comprar.">
+          {totals ? (
+            <>
+              <Funnel totals={totals} />
+              {totals.backs > 0 ? (
+                <p className="clay-inset px-3.5 py-3 text-sm text-ink/70 text-pretty">
+                  <strong className="tabular-nums">{formatInt(totals.backs)}</strong> pessoas tentaram voltar e foram redirecionadas.
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <div className="clay-inset h-48 animate-pulse" />
+          )}
+        </Panel>
       </div>
 
-      {data?.detail ? <PageDetail detail={data.detail} /> : null}
+      <Section title="Seus links" description="Quantas pessoas entraram por cada link e de onde.">
+        {!data ? (
+          <div className="clay-inset h-32 animate-pulse" />
+        ) : data.redirectors.length === 0 ? (
+          <EmptyNote>Nenhum link cadastrado.</EmptyNote>
+        ) : (
+          <Rail label="Links">
+            {[...data.redirectors].sort((a, b) => b.visits - a.visits).map((item) => (
+              <LinkTile key={item.slug} item={item} />
+            ))}
+          </Rail>
+        )}
+      </Section>
 
-      <Segmented label="Detalhes" value={tab} options={TABS} onChange={setTab} />
-
-      {!data ? (
-        <div className="clay-inset h-40 animate-pulse" />
-      ) : tab === "pages" ? (
-        <PagesTab
-          data={data}
-          focusedSlug={target.startsWith("page:") ? target.slice(5) : null}
-          onFocus={(slug) => {
-            setTarget(slug ? `page:${slug}` : "all")
-            window.scrollTo({ top: 0, behavior: "smooth" })
-          }}
-        />
-      ) : tab === "redirectors" ? (
-        <RedirectorsTab data={data} />
-      ) : tab === "back" ? (
-        <BackRedirectTab data={data} />
-      ) : tab === "countries" ? (
-        <CountriesTab data={data} />
-      ) : (
-        <Panel title="Últimas vendas" description="As compras mais recentes do filtro atual.">
-          <RecentSales sales={data.recentSales} />
-        </Panel>
-      )}
-    </div>
-  )
-}
-
-function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="flex min-w-0 flex-col">
-      <dt className="truncate text-sm text-ink/60">{label}</dt>
-      <dd className="flex items-baseline gap-1.5">
-        <span className="font-display text-lg leading-tight font-bold tabular-nums">{value}</span>
-        {hint ? <span className="text-sm text-ink/50 tabular-nums">{hint}</span> : null}
-      </dd>
-    </div>
-  )
-}
-
-function PagesTab({
-  data,
-  focusedSlug,
-  onFocus,
-}: {
-  data: MetricsResponse
-  focusedSlug: string | null
-  onFocus: (slug: string | null) => void
-}) {
-  const pages = useMemo(
-    () => [...data.pages].sort((a, b) => b.revenueUsd - a.revenueUsd || b.views - a.views),
-    [data.pages],
-  )
-  if (pages.length === 0) return <EmptyNote>Nenhuma página cadastrada.</EmptyNote>
-
-  return (
-    <div className="grid gap-3 md:grid-cols-2">
-      {pages.map((page) => {
-        const offers = Object.entries(page.offers).sort((a, b) => b[1] - a[1])
-        const focused = focusedSlug === page.slug
-        return (
-          <article key={page.slug} className="clay admin-rise flex min-w-0 flex-col gap-3 p-4">
-            <header className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="font-display truncate text-lg leading-tight font-bold">{page.name}</h3>
-                <p className="truncate text-sm text-ink/55">{page.path}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onFocus(focused ? null : page.slug)}
-                aria-pressed={focused}
-                className="clay-btn-soft shrink-0 px-3 py-1.5 text-sm font-semibold"
-              >
-                {focused ? "Ver tudo" : "Só esta"}
-              </button>
-            </header>
-
-            <dl className="grid grid-cols-[0.7fr_0.9fr_1.4fr] gap-3 border-y border-ink/10 py-3">
-              <div className="flex min-w-0 flex-col">
-                <dt className="truncate text-sm text-ink/60">Vendas</dt>
-                <dd className="font-display truncate text-xl leading-tight font-bold tabular-nums text-jade">{formatInt(page.sales)}</dd>
-              </div>
-              <div className="flex min-w-0 flex-col">
-                <dt className="truncate text-sm text-ink/60">Conversão</dt>
-                <dd className="font-display truncate text-xl leading-tight font-bold tabular-nums text-jade">
-                  {formatPct(page.sales, page.checkouts)}
-                </dd>
-              </div>
-              <div className="flex min-w-0 flex-col">
-                <dt className="truncate text-sm text-ink/60">Faturamento</dt>
-                <dd className="font-display truncate text-xl leading-tight font-bold tabular-nums text-jade">{formatUsd(page.revenueUsd)}</dd>
-              </div>
-            </dl>
-
-            <dl className="clay-inset grid grid-cols-2 gap-x-4 gap-y-3 px-3.5 py-3">
-              <Metric label="Visualizações" value={formatInt(page.views)} />
-              <Metric label="Cliques" value={formatInt(page.clicks)} hint={formatPct(page.clicks, page.views)} />
-              <Metric label="Checkouts" value={formatInt(page.checkouts)} hint={formatPct(page.checkouts, page.clicks)} />
-              <Metric label="Back redirect" value={formatInt(page.backs)} />
-            </dl>
-
-            {offers.length > 0 ? (
-              <ul className="flex flex-wrap gap-2" aria-label="Vendas por plano">
-                {offers.map(([offer, count]) => (
-                  <li key={offer} className="clay-pill clay-pill-honey">
-                    {OFFER_LABELS[offer] ?? offer} · {formatInt(count)}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </article>
-        )
-      })}
-    </div>
-  )
-}
-
-function RedirectorsTab({ data }: { data: MetricsResponse }) {
-  if (data.redirectors.length === 0) return <EmptyNote>Nenhum redirecionador cadastrado.</EmptyNote>
-  return (
-    <div className="grid gap-3 md:grid-cols-2">
-      {data.redirectors.map((redirector) => (
-        <article key={redirector.slug} className="clay admin-rise flex min-w-0 flex-col gap-3 p-4">
-          <header className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3 className="font-display truncate text-lg leading-tight font-bold">{redirector.name}</h3>
-              <p className="truncate text-sm text-ink/55">{redirector.path}</p>
-            </div>
-            <p className="font-display shrink-0 text-2xl leading-tight font-bold tabular-nums">{formatInt(redirector.visits)}</p>
-          </header>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex justify-between gap-3 text-sm text-ink/70">
-              <span className="flex items-center gap-1.5">
-                <Flag code="BR" className="h-4 w-6" /> {formatInt(redirector.br)}
-              </span>
-              <span>Fora do Brasil: {formatInt(redirector.intl)}</span>
-            </div>
-            <div className="clay-bar thin">
-              <span style={{ width: `${redirector.visits ? (redirector.br / redirector.visits) * 100 : 0}%` }} />
-            </div>
-          </div>
-          {redirector.topCountries.length === 0 ? (
-            <p className="text-sm text-ink/55">Sem acessos neste período.</p>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="De onde vêm" description="Os países que mais acessam.">
+          {topCountries.length === 0 ? (
+            <EmptyNote>Sem dados de localização neste período.</EmptyNote>
           ) : (
-            <ul className="flex flex-wrap gap-2" aria-label="Principais países">
-              {redirector.topCountries.map((item) => (
-                <li key={item.country} className="clay-inset flex items-center gap-2 py-1.5 pr-3 pl-2 text-sm">
-                  <Flag code={item.country} className="h-4 w-6" />
-                  <span>{countryName(item.country)}</span>
-                  <strong className="tabular-nums">{formatInt(item.count)}</strong>
-                </li>
+            <ul className="flex flex-col gap-3.5">
+              {topCountries.map((country) => (
+                <RankRow
+                  key={country.country}
+                  lead={<Flag code={country.country} />}
+                  title={countryName(country.country)}
+                  sub={`${formatInt(country.vendas)} ${country.vendas === 1 ? "venda" : "vendas"}`}
+                  value={`${formatInt(country.acessos)} acessos`}
+                  share={(country.acessos / topCountry) * 100}
+                  tone="jade"
+                />
               ))}
             </ul>
           )}
-        </article>
-      ))}
+        </Panel>
+        <Panel title="Últimas vendas" description="As compras mais recentes.">
+          <RecentSales sales={data?.recentSales ?? []} />
+        </Panel>
+      </div>
+
+      <Overlay open={selected !== null} title={selectedName} subtitle="Detalhes da página" onClose={() => setSelected(null)}>
+        {scoped?.detail && scoped.detail.slug === selected ? (
+          <PageDetail detail={scoped.detail} />
+        ) : (
+          <div className="clay-inset h-64 animate-pulse" />
+        )}
+      </Overlay>
     </div>
   )
 }
 
-function BackRedirectTab({ data }: { data: MetricsResponse }) {
-  const top = Math.max(...data.backRedirects.map((item) => item.count), 1)
+function PageTile({ page, rank, cover, onOpen }: { page: PageMetrics; rank: number; cover?: string; onOpen: () => void }) {
+  const idle = page.views === 0 && page.sales === 0
   return (
-    <Panel
-      title="Back redirect"
-      description="Quem tentou voltar e foi redirecionado, por página de origem."
-      action={<p className="font-display text-2xl leading-tight font-bold tabular-nums">{formatInt(data.totals.backs)}</p>}
+    <button
+      type="button"
+      onClick={onOpen}
+      className="clay admin-rise flex w-60 flex-col overflow-hidden text-left transition-transform active:scale-[0.98]"
     >
-      {data.backRedirects.length === 0 ? (
-        <EmptyNote>Ninguém caiu no back redirect neste período.</EmptyNote>
-      ) : (
-        <ul className="flex flex-col gap-3.5">
-          {data.backRedirects.map((item) => (
-            <RankRow
-              key={item.target}
-              title={`/${item.target === "home" ? "" : item.target}`}
-              value={formatInt(item.count)}
-              share={(item.count / top) * 100}
-              tone="jade"
-            />
-          ))}
-        </ul>
-      )}
-    </Panel>
+      <span className="relative block aspect-[16/10] w-full overflow-hidden bg-ink/10">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover || "/placeholder.svg"} alt="" loading="lazy" className={idle ? "size-full object-cover opacity-60 grayscale" : "size-full object-cover"} />
+        ) : null}
+        <span className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/10 to-transparent" aria-hidden="true" />
+        <span className="absolute top-2 left-2 grid size-7 place-items-center rounded-lg bg-sand/90 text-sm font-bold text-ink tabular-nums">
+          {rank}
+        </span>
+        <span className="absolute inset-x-3 bottom-2 flex min-w-0 flex-col">
+          <span className="font-display truncate text-lg leading-tight font-bold text-sand">{page.name}</span>
+          <span className="truncate text-sm text-sand/80">{page.path}</span>
+        </span>
+      </span>
+      <span className="flex flex-col gap-1 p-3.5">
+        <span className="font-display text-2xl leading-none font-bold tabular-nums text-jade">{formatUsd(page.revenueUsd)}</span>
+        <span className="text-sm text-ink/65">
+          {idle ? "Sem acessos neste período" : `${formatInt(page.sales)} vendas · ${formatPct(page.sales, page.checkouts)} conversão`}
+        </span>
+        <span className="mt-1 flex items-center gap-1 text-sm font-semibold text-ink/70">
+          Ver detalhes
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </span>
+      </span>
+    </button>
   )
 }
 
-function CountriesTab({ data }: { data: MetricsResponse }) {
-  const top = useMemo(() => Math.max(...data.countries.map((country) => country.acessos), 1), [data.countries])
+function LinkTile({ item }: { item: RedirectorMetrics }) {
+  const brShare = item.visits ? (item.br / item.visits) * 100 : 0
   return (
-    <Panel title="Países" description="De onde vêm os acessos e as vendas.">
-      {data.countries.length === 0 ? (
-        <EmptyNote>Sem dados de localização neste período.</EmptyNote>
+    <article className="clay admin-rise flex w-64 flex-col gap-3 p-4">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="font-display truncate text-lg leading-tight font-bold">{item.name}</h3>
+          <p className="truncate text-sm text-ink/55">{item.path}</p>
+        </div>
+        <p className="font-display shrink-0 text-2xl leading-tight font-bold tabular-nums">{formatInt(item.visits)}</p>
+      </header>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-3 text-sm text-ink/70">
+          <span className="flex items-center gap-1.5">
+            <Flag code="BR" className="h-4 w-6" /> {formatInt(item.br)}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Globe className="size-4" aria-hidden="true" /> {formatInt(item.intl)}
+          </span>
+        </div>
+        <div className="clay-bar thin">
+          <span style={{ width: `${brShare}%` }} />
+        </div>
+      </div>
+      {item.topCountries.length === 0 ? (
+        <p className="text-sm text-ink/55">Sem acessos neste período.</p>
       ) : (
-        <ul className="flex flex-col gap-3.5">
-          {data.countries.map((country) => (
-            <RankRow
-              key={country.country}
-              lead={<Flag code={country.country} />}
-              title={countryName(country.country)}
-              sub={`${formatInt(country.vendas)} ${country.vendas === 1 ? "venda" : "vendas"}`}
-              value={`${formatInt(country.acessos)} acessos`}
-              share={(country.acessos / top) * 100}
-              tone="jade"
-            />
+        <ul className="flex flex-wrap gap-1.5" aria-label="Principais países">
+          {item.topCountries.slice(0, 3).map((entry) => (
+            <li key={entry.country} className="clay-inset flex items-center gap-1.5 py-1 pr-2.5 pl-2 text-sm">
+              <Flag code={entry.country} className="h-3.5 w-5" />
+              <strong className="tabular-nums">{formatInt(entry.count)}</strong>
+            </li>
           ))}
         </ul>
       )}
-    </Panel>
+    </article>
   )
 }

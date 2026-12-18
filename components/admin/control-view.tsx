@@ -1,19 +1,21 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { FileText, Shuffle } from "lucide-react"
-import { ErrorNote, Segmented } from "./clay"
-import { PagesPanel } from "./pages-control"
-import { RedirectorsPanel } from "./redirectors-control"
+import { Plus } from "lucide-react"
+import type { OfferKey, OfferPrice, Redirector, SalesPage } from "@/lib/admin/types"
+import { EmptyNote, ErrorNote } from "./clay"
+import { PageEditor, PageTile, NewPageForm } from "./pages-control"
+import { Overlay, Rail, Section } from "./rail"
+import { InternalPaths, LinkEditor, LinkTile, NewRedirectorForm } from "./redirectors-control"
 import { SaveBar } from "./save-bar"
 import { useConfigEditor } from "./use-config-editor"
 
-type Tab = "pages" | "links"
+type Editing = { kind: "page"; slug: string } | { kind: "link"; slug: string } | { kind: "new-page" } | { kind: "new-link" } | null
 
 export function ControlView() {
   const editor = useConfigEditor()
   const { draft, setDraft } = editor
-  const [tab, setTab] = useState<Tab>("pages")
+  const [editing, setEditing] = useState<Editing>(null)
   const [justSaved, setJustSaved] = useState(false)
 
   useEffect(() => {
@@ -25,48 +27,159 @@ export function ControlView() {
 
   if (editor.loadError) return <ErrorNote>{editor.loadError.message}</ErrorNote>
 
-  const activePages = draft?.pages.filter((page) => page.active).length ?? 0
-  const activeLinks = draft?.redirectors.filter((item) => item.active).length ?? 0
+  const pages = draft?.pages ?? []
+  const redirectors = draft?.redirectors ?? []
+  const activePages = pages.filter((page) => page.active).length
+  const activeLinks = redirectors.filter((item) => item.active).length
+
+  const setPages = (next: SalesPage[]) => draft && setDraft({ ...draft, pages: next })
+  const setRedirectors = (next: Redirector[]) => draft && setDraft({ ...draft, redirectors: next })
+
+  const updatePage = (slug: string, patch: Partial<SalesPage>) =>
+    setPages(pages.map((page) => (page.slug === slug ? { ...page, ...patch } : page)))
+  const updatePrice = (slug: string, offer: OfferKey, patch: Partial<OfferPrice>) =>
+    setPages(
+      pages.map((page) =>
+        page.slug === slug ? { ...page, prices: { ...page.prices, [offer]: { ...page.prices[offer], ...patch } } } : page,
+      ),
+    )
+  const updateLink = (slug: string, patch: Partial<Redirector>) =>
+    setRedirectors(redirectors.map((item) => (item.slug === slug ? { ...item, ...patch } : item)))
+
+  const close = () => setEditing(null)
+  const page = editing?.kind === "page" ? pages.find((item) => item.slug === editing.slug) : undefined
+  const link = editing?.kind === "link" ? redirectors.find((item) => item.slug === editing.slug) : undefined
+
+  const overlayTitle =
+    editing?.kind === "new-page" ? "Nova página de venda"
+    : editing?.kind === "new-link" ? "Novo link"
+    : page?.name ?? link?.name ?? "Editar"
+  const overlaySubtitle = editing?.kind === "page" ? "Página de venda" : editing?.kind === "link" ? "Link de entrada" : undefined
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-7">
       <div>
         <h2 className="font-display hidden text-3xl font-bold lg:block">Controle</h2>
         <p className="text-sm text-ink/60 text-pretty lg:mt-1">
-          Páginas de venda e links num lugar só. Mexa no que quiser e toque em Salvar uma única vez.
+          Ligue e desligue com o botão de cada cartão. Toque no cartão para editar. Depois é só salvar uma vez.
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <SummaryCard icon={FileText} label="Páginas no ar" value={draft ? `${activePages} de ${draft.pages.length}` : "—"} />
-        <SummaryCard icon={Shuffle} label="Links ativos" value={draft ? `${activeLinks} de ${draft.redirectors.length}` : "—"} />
-      </div>
+      <InternalPaths pages={pages} />
 
-      <Segmented
-        label="O que controlar"
-        value={tab}
-        onChange={setTab}
-        options={[
-          { value: "pages", label: "Páginas de venda" },
-          { value: "links", label: "Links" },
-        ]}
-      />
+      <Section
+        title="Páginas de venda"
+        description={draft ? `${activePages} de ${pages.length} no ar` : undefined}
+        action={
+          <button type="button" onClick={() => setEditing({ kind: "new-page" })} className="clay-btn-soft shrink-0">
+            <Plus className="size-4" aria-hidden="true" />
+            Nova
+          </button>
+        }
+      >
+        {!draft ? (
+          <div className="clay-inset h-56 animate-pulse" />
+        ) : pages.length === 0 ? (
+          <EmptyNote>Nenhuma página cadastrada.</EmptyNote>
+        ) : (
+          <Rail label="Páginas de venda">
+            {pages.map((item) => (
+              <PageTile
+                key={item.slug}
+                page={item}
+                onOpen={() => setEditing({ kind: "page", slug: item.slug })}
+                onToggle={(active) => updatePage(item.slug, { active })}
+              />
+            ))}
+          </Rail>
+        )}
+      </Section>
 
-      {!draft ? (
-        <div className="clay-inset h-48 animate-pulse" />
-      ) : tab === "pages" ? (
-        <PagesPanel
-          pages={draft.pages}
-          otherSlugs={draft.redirectors.map((item) => item.slug)}
-          onChange={(pages) => setDraft({ ...draft, pages })}
-        />
-      ) : (
-        <RedirectorsPanel
-          redirectors={draft.redirectors}
-          pages={draft.pages}
-          onChange={(redirectors) => setDraft({ ...draft, redirectors })}
-        />
-      )}
+      <Section
+        title="Links de entrada"
+        description={draft ? `${activeLinks} de ${redirectors.length} ativos` : undefined}
+        action={
+          <button type="button" onClick={() => setEditing({ kind: "new-link" })} className="clay-btn-soft shrink-0">
+            <Plus className="size-4" aria-hidden="true" />
+            Novo
+          </button>
+        }
+      >
+        {!draft ? (
+          <div className="clay-inset h-32 animate-pulse" />
+        ) : redirectors.length === 0 ? (
+          <EmptyNote>Nenhum link cadastrado.</EmptyNote>
+        ) : (
+          <Rail label="Links de entrada">
+            {redirectors.map((item) => (
+              <LinkTile
+                key={item.slug}
+                item={item}
+                onOpen={() => setEditing({ kind: "link", slug: item.slug })}
+                onToggle={(active) => updateLink(item.slug, { active })}
+              />
+            ))}
+          </Rail>
+        )}
+      </Section>
+
+      <Overlay
+        open={editing !== null && (editing.kind.startsWith("new") || Boolean(page) || Boolean(link))}
+        title={overlayTitle}
+        subtitle={overlaySubtitle}
+        onClose={close}
+        footer={
+          editing?.kind === "page" || editing?.kind === "link" ? (
+            <button type="button" onClick={close} className="clay-btn w-full">
+              Pronto
+            </button>
+          ) : undefined
+        }
+      >
+        {editing?.kind === "new-page" ? (
+          <NewPageForm
+            usedSlugs={new Set([...pages.map((item) => item.slug), ...redirectors.map((item) => item.slug)])}
+            onCancel={close}
+            onAdd={(created) => {
+              setPages([...pages, created])
+              setEditing({ kind: "page", slug: created.slug })
+            }}
+          />
+        ) : null}
+        {editing?.kind === "new-link" ? (
+          <NewRedirectorForm
+            usedSlugs={new Set([...pages.map((item) => item.slug), ...redirectors.map((item) => item.slug)])}
+            onCancel={close}
+            onAdd={(created) => {
+              setRedirectors([...redirectors, created])
+              setEditing({ kind: "link", slug: created.slug })
+            }}
+          />
+        ) : null}
+        {page ? (
+          <PageEditor
+            key={page.slug}
+            page={page}
+            onChange={(patch) => updatePage(page.slug, patch)}
+            onPrice={(offer, patch) => updatePrice(page.slug, offer, patch)}
+            onRemove={() => {
+              setPages(pages.filter((item) => item.slug !== page.slug))
+              close()
+            }}
+          />
+        ) : null}
+        {link ? (
+          <LinkEditor
+            key={link.slug}
+            item={link}
+            onChange={(patch) => updateLink(link.slug, patch)}
+            onRemove={() => {
+              setRedirectors(redirectors.filter((item) => item.slug !== link.slug))
+              close()
+            }}
+          />
+        ) : null}
+      </Overlay>
 
       <SaveBar
         dirty={editor.dirty}
@@ -76,20 +189,6 @@ export function ControlView() {
         onSave={editor.save}
         onDiscard={editor.discard}
       />
-    </div>
-  )
-}
-
-function SummaryCard({ icon: Icon, label, value }: { icon: typeof FileText; label: string; value: string }) {
-  return (
-    <div className="clay flex items-center gap-3 p-3 sm:p-4">
-      <span className="clay-chip shrink-0">
-        <Icon className="size-[18px] text-jade" aria-hidden="true" />
-      </span>
-      <div className="min-w-0 leading-tight">
-        <p className="truncate text-sm text-ink/60">{label}</p>
-        <p className="font-display text-lg font-bold tabular-nums">{value}</p>
-      </div>
     </div>
   )
 }

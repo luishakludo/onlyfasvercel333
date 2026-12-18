@@ -1,10 +1,11 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronDown, ExternalLink, Plus, Trash2 } from "lucide-react"
+import { ExternalLink, Globe, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { pagePath, redirectorPath, type Redirector, type SalesPage } from "@/lib/admin/types"
-import { ClaySwitch, EmptyNote, ErrorNote, Field } from "./clay"
+import { ClaySwitch, ErrorNote, Field } from "./clay"
+import { Flag } from "./flag"
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,39}$/
 
@@ -18,56 +19,7 @@ function slugify(value: string) {
     .slice(0, 40)
 }
 
-export function RedirectorsPanel({
-  redirectors,
-  pages,
-  onChange,
-}: {
-  redirectors: Redirector[]
-  pages: SalesPage[]
-  onChange: (redirectors: Redirector[]) => void
-}) {
-  const [newSlug, setNewSlug] = useState<string | null>(null)
-  const usedSlugs = new Set([...redirectors.map((item) => item.slug), ...pages.map((page) => page.slug)])
-
-  const update = (slug: string, patch: Partial<Redirector>) =>
-    onChange(redirectors.map((item) => (item.slug === slug ? { ...item, ...patch } : item)))
-
-  return (
-    <div className="flex flex-col gap-4">
-      <NewRedirectorForm
-        usedSlugs={usedSlugs}
-        onAdd={(item) => {
-          onChange([...redirectors, item])
-          setNewSlug(item.slug)
-        }}
-      />
-
-      <datalist id="internal-paths">
-        {pages.map((page) => (
-          <option key={page.slug} value={pagePath(page)} />
-        ))}
-      </datalist>
-
-      {redirectors.length === 0 ? (
-        <EmptyNote>Nenhum redirecionador cadastrado.</EmptyNote>
-      ) : (
-        redirectors.map((item) => (
-          <RedirectorCard
-            key={item.slug}
-            item={item}
-            defaultOpen={item.slug === newSlug}
-            onChange={(patch) => update(item.slug, patch)}
-            onRemove={() => onChange(redirectors.filter((other) => other.slug !== item.slug))}
-          />
-        ))
-      )}
-    </div>
-  )
-}
-
-function NewRedirectorForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd: (item: Redirector) => void }) {
-  const [open, setOpen] = useState(false)
+export function NewRedirectorForm({ usedSlugs, onAdd, onCancel }: { usedSlugs: Set<string>; onAdd: (item: Redirector) => void; onCancel: () => void }) {
   const [name, setName] = useState("")
   const [slug, setSlug] = useState("")
   const [brUrl, setBrUrl] = useState("")
@@ -88,16 +40,6 @@ function NewRedirectorForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd
     setBrUrl("")
     setIntlUrl("")
     setError("")
-    setOpen(false)
-  }
-
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="clay-btn-soft w-full sm:w-fit">
-        <Plus className="size-4" aria-hidden="true" />
-        Novo redirecionador
-      </button>
-    )
   }
 
   return (
@@ -122,7 +64,7 @@ function NewRedirectorForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd
         <button type="submit" className="clay-btn">
           Adicionar
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="clay-btn-soft">
+        <button type="button" onClick={onCancel} className="clay-btn-soft">
           Cancelar
         </button>
       </div>
@@ -130,81 +72,108 @@ function NewRedirectorForm({ usedSlugs, onAdd }: { usedSlugs: Set<string>; onAdd
   )
 }
 
-function RedirectorCard({
+export function InternalPaths({ pages }: { pages: SalesPage[] }) {
+  return (
+    <datalist id="internal-paths">
+      {pages.map((page) => (
+        <option key={page.slug} value={pagePath(page)} />
+      ))}
+    </datalist>
+  )
+}
+
+const shortUrl = (url: string) => url.replace(/^https?:\/\//, "")
+
+export function LinkTile({
   item,
-  defaultOpen,
+  onOpen,
+  onToggle,
+}: {
+  item: Redirector
+  onOpen: () => void
+  onToggle: (active: boolean) => void
+}) {
+  return (
+    <div className={cn("clay admin-rise relative w-64", !item.active && "opacity-70")}>
+      <button type="button" onClick={onOpen} aria-label={`Editar ${item.name}`} className="flex w-full flex-col gap-3 p-4 text-left">
+        <span className="min-w-0 pr-16">
+          <span className="font-display block truncate text-lg leading-tight font-bold">{item.name}</span>
+          <span className="block truncate text-sm text-ink/60">
+            {redirectorPath(item)} · {item.active ? "Ativo" : "Desligado"}
+          </span>
+        </span>
+        <span className="clay-inset flex flex-col gap-1.5 px-3 py-2.5 text-sm">
+          <span className="flex min-w-0 items-center gap-2">
+            <Flag code="BR" className="h-4 w-6 shrink-0" />
+            <span className="truncate">{shortUrl(item.brUrl)}</span>
+          </span>
+          <span className="flex min-w-0 items-center gap-2">
+            <Globe className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{shortUrl(item.intlUrl)}</span>
+          </span>
+        </span>
+      </button>
+      <div className="absolute top-3 right-3">
+        <ClaySwitch checked={item.active} onChange={onToggle} label={`Link ${item.name} ativo`} />
+      </div>
+    </div>
+  )
+}
+
+export function LinkEditor({
+  item,
   onChange,
   onRemove,
 }: {
   item: Redirector
-  defaultOpen: boolean
   onChange: (patch: Partial<Redirector>) => void
   onRemove: () => void
 }) {
-  const [open, setOpen] = useState(defaultOpen)
   const [confirmRemove, setConfirmRemove] = useState(false)
-  const panelId = `redirector-${item.slug}`
 
   return (
-    <article className="clay flex min-w-0 flex-col">
-      <div className="flex items-center gap-3 p-4 sm:p-5">
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          aria-controls={panelId}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl text-left"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="font-display block truncate text-lg font-bold">{item.name}</span>
-            <span className="block truncate text-sm text-ink/60">
-              {redirectorPath(item)} · {item.active ? "Ativo" : "Desligado"}
-            </span>
-          </span>
-          <ChevronDown className={cn("size-5 shrink-0 text-ink/55 transition-transform", open && "rotate-180")} aria-hidden="true" />
-        </button>
-        <ClaySwitch checked={item.active} onChange={(active) => onChange({ active })} label={`Redirecionador ${item.name} ativo`} />
+    <>
+      <div className="clay flex items-center justify-between gap-3 p-4">
+        <div className="min-w-0">
+          <p className="font-display text-lg font-bold">{item.active ? "Link ativo" : "Link desligado"}</p>
+          <a href={redirectorPath(item)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm font-semibold text-jade">
+            <ExternalLink className="size-4" aria-hidden="true" />
+            Testar {redirectorPath(item)}
+          </a>
+        </div>
+        <ClaySwitch checked={item.active} onChange={(active) => onChange({ active })} label={`Link ${item.name} ativo`} />
       </div>
 
-      {open ? (
-        <div id={panelId} className="flex flex-col gap-5 border-t border-ink/5 p-4 sm:p-5">
-          <Field label="Nome">
-            {(id) => <input id={id} value={item.name} onChange={(event) => onChange({ name: event.target.value })} className="clay-input" />}
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Destino no Brasil" hint="Link https:// ou caminho começando com /.">
-              {(id) => <input id={id} list="internal-paths" value={item.brUrl} onChange={(event) => onChange({ brUrl: event.target.value })} className="clay-input" />}
-            </Field>
-            <Field label="Destino fora do Brasil" hint="Normalmente uma página de venda.">
-              {(id) => <input id={id} list="internal-paths" value={item.intlUrl} onChange={(event) => onChange({ intlUrl: event.target.value })} className="clay-input" />}
-            </Field>
-          </div>
+      <Field label="Nome">
+        {(id) => <input id={id} value={item.name} onChange={(event) => onChange({ name: event.target.value })} className="clay-input" />}
+      </Field>
+      <Field label="Quem está no Brasil vai para" hint="Link https:// ou caminho começando com /.">
+        {(id) => <input id={id} list="internal-paths" value={item.brUrl} onChange={(event) => onChange({ brUrl: event.target.value })} className="clay-input" />}
+      </Field>
+      <Field label="Quem está fora do Brasil vai para" hint="Normalmente uma página de venda.">
+        {(id) => <input id={id} list="internal-paths" value={item.intlUrl} onChange={(event) => onChange({ intlUrl: event.target.value })} className="clay-input" />}
+      </Field>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <a href={redirectorPath(item)} target="_blank" rel="noreferrer" className="clay-btn-soft">
-              <ExternalLink className="size-4" aria-hidden="true" />
-              Testar link
-            </a>
-            {item.builtin ? (
-              <p className="text-sm text-ink/55">Link original: dá para desligar, mas não remover.</p>
-            ) : confirmRemove ? (
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setConfirmRemove(false)} className="clay-btn-soft">
-                  Manter
-                </button>
-                <button type="button" onClick={onRemove} className="clay-btn !bg-none !bg-red-700 !border-red-900/40">
-                  Confirmar remoção
-                </button>
-              </div>
-            ) : (
-              <button type="button" onClick={() => setConfirmRemove(true)} className="clay-btn-soft text-red-800">
-                <Trash2 className="size-4" aria-hidden="true" />
-                Remover
-              </button>
-            )}
+      <div className="border-t border-ink/10 pt-4">
+        {item.builtin ? (
+          <p className="text-sm text-ink/55">Link original: dá para desligar, mas não remover.</p>
+        ) : confirmRemove ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="w-full text-sm font-semibold text-red-800">Remover este link para sempre?</p>
+            <button type="button" onClick={() => setConfirmRemove(false)} className="clay-btn-soft">
+              Manter
+            </button>
+            <button type="button" onClick={onRemove} className="clay-btn">
+              Sim, remover
+            </button>
           </div>
-        </div>
-      ) : null}
-    </article>
+        ) : (
+          <button type="button" onClick={() => setConfirmRemove(true)} className="clay-btn-soft text-red-800">
+            <Trash2 className="size-4" aria-hidden="true" />
+            Remover link
+          </button>
+        )}
+      </div>
+    </>
   )
 }
