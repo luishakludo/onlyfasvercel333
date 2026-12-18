@@ -32,15 +32,15 @@ export function Section({
   )
 }
 
-/** Fileira de cartões que rola de lado, como as prateleiras de uma plataforma de vídeo. */
+/** Cartões lado a lado que quebram de linha sozinhos, sem barra de rolagem. */
 export function Rail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <ul
       aria-label={label}
-      className="-mx-4 flex snap-x snap-proximity gap-3 overflow-x-auto px-4 pt-1 pb-4 lg:-mx-1 lg:px-1 [scrollbar-width:thin]"
+      className="flex flex-wrap gap-3 pt-1 pb-1"
     >
       {Children.toArray(children).map((child, index) => (
-        <li key={index} className="shrink-0 snap-start">
+        <li key={index} className="max-w-full">
           {child}
         </li>
       ))}

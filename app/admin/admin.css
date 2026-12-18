@@ -376,3 +376,15 @@ select.clay-input {
     animation: none;
   }
 }
+
+.admin-root .overflow-x-auto,
+.admin-root .overflow-y-auto,
+.admin-root.overflow-y-auto {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.admin-root .overflow-x-auto::-webkit-scrollbar,
+.admin-root .overflow-y-auto::-webkit-scrollbar {
+  display: none;
+}

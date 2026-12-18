@@ -2,52 +2,57 @@
 
 import { useState } from "react"
 import { BadgeDollarSign, Eye, Landmark, RefreshCw, ShoppingCart, TrendingUp, Users } from "lucide-react"
-import type { MetricsRange } from "@/lib/admin/types"
+import type { Period } from "@/lib/admin/types"
 import { ErrorNote } from "./clay"
 import { formatInt, formatMoney, formatPct, formatUsd } from "./format"
-import { ActivityChart, Kpi, Panel, RangeTabs, RecentSales } from "./metric-parts"
+import { ActivityChart, Kpi, Panel, PeriodPicker, RecentSales } from "./metric-parts"
 import { useMetrics } from "./use-admin-data"
 
 const salesText = (count: number) => `${formatInt(count)} ${count === 1 ? "venda aprovada" : "vendas aprovadas"}`
 
 export function OverviewView() {
-  const [range, setRange] = useState<MetricsRange>("today")
-  const { data, error, isLoading, isValidating, mutate } = useMetrics(range)
+  const [period, setPeriod] = useState<Period>({ range: "today" })
+  const { data, error, isLoading, isValidating, mutate } = useMetrics(period)
   const totals = data?.totals
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display hidden text-3xl font-bold lg:block">Visão geral</h2>
-          <p className="text-sm text-ink/60 lg:mt-1">O essencial do site, atualizado sozinho.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <RangeTabs value={range} onChange={setRange} />
-          <button type="button" onClick={() => mutate()} aria-label="Atualizar números" className="clay-btn-soft clay-btn-icon">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display hidden text-3xl font-bold lg:block">Visão geral</h2>
+            <p className="text-sm text-ink/60 lg:mt-1">O essencial do site, atualizado sozinho.</p>
+          </div>
+          <button type="button" onClick={() => mutate()} aria-label="Atualizar números" className="clay-btn-soft clay-btn-icon shrink-0">
             <RefreshCw className={isValidating ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
           </button>
         </div>
+        <PeriodPicker value={period} onChange={setPeriod} />
       </div>
 
       {error ? <ErrorNote>{error.message}</ErrorNote> : null}
 
+      <Kpi
+        hero
+        accent="honey"
+        icon={BadgeDollarSign}
+        label="Faturamento total (em dólar)"
+        value={totals ? formatUsd(totals.totalRevenueUsd) : null}
+        sub={totals ? `${salesText(totals.sales + totals.sharkSales)} · Stripe + Shark convertida` : undefined}
+      />
+
       <div className="grid gap-3 sm:grid-cols-2">
         <Kpi
-          hero
-          accent="honey"
           icon={BadgeDollarSign}
-          label="Faturamento Stripe"
+          label="Stripe"
           value={totals ? formatUsd(totals.revenueUsd) : null}
           sub={totals ? salesText(totals.sales) : undefined}
         />
         <Kpi
-          hero
-          accent="jade"
           icon={Landmark}
-          label="Faturamento Shark"
+          label="Shark"
           value={totals ? formatMoney(totals.sharkRevenueBrl, "BRL") : null}
-          sub={totals ? salesText(totals.sharkSales) : undefined}
+          sub={totals ? `≈ ${formatUsd(totals.sharkRevenueUsd)} · ${salesText(totals.sharkSales)}` : undefined}
         />
       </div>
 
@@ -74,7 +79,7 @@ export function OverviewView() {
           {isLoading ? <div className="clay-inset h-64 animate-pulse" /> : <ActivityChart series={data?.series ?? []} />}
         </Panel>
         <Panel title="Últimas vendas" description="As compras mais recentes aprovadas.">
-          <RecentSales sales={data?.recentSales.slice(0, 5) ?? []} />
+          <RecentSales sales={data?.recentSales.slice(0, 5) ?? []} inUsd />
         </Panel>
       </div>
     </div>

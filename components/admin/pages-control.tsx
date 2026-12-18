@@ -31,12 +31,20 @@ function slugify(value: string) {
     .slice(0, 40)
 }
 
+type VisualKind = "priv-en" | "page" | "page3"
+
+const VISUAL_OPTIONS: { value: VisualKind; label: string; hint: string; baseSlug: string }[] = [
+  { value: "priv-en", label: "priv-en", hint: "Visual das páginas priv-en (checkout pelo Stripe).", baseSlug: "priv-en5" },
+  { value: "page", label: "page", hint: "Visual da page, com checkout próprio e ofertas de desconto.", baseSlug: "page" },
+  { value: "page3", label: "page3", hint: "Visual da page3, com os mesmos ajustes e preços dela.", baseSlug: "page3" },
+]
+
 export function NewPageForm({ usedSlugs, onAdd, onCancel }: { usedSlugs: Set<string>; onAdd: (page: SalesPage) => void; onCancel: () => void }) {
   const [name, setName] = useState("")
   const [slug, setSlug] = useState("")
-  const [template, setTemplate] = useState<TemplateId>("priv-en5")
-  const [design, setDesign] = useState<PageDesign>("inpriv")
+  const [visual, setVisual] = useState<VisualKind>("page3")
   const [error, setError] = useState("")
+  const visualOption = VISUAL_OPTIONS.find((option) => option.value === visual) ?? VISUAL_OPTIONS[0]
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -45,19 +53,20 @@ export function NewPageForm({ usedSlugs, onAdd, onCancel }: { usedSlugs: Set<str
     if (!SLUG_RE.test(finalSlug)) return setError("O endereço precisa ter de 2 a 40 letras minúsculas, números ou hífen.")
     if (usedSlugs.has(finalSlug)) return setError(`O endereço "${finalSlug}" já está em uso.`)
 
-    const base = BUILTIN_PAGES.find((page) => page.slug === template) ?? BUILTIN_PAGES[0]
+    const base = BUILTIN_PAGES.find((page) => page.slug === visualOption.baseSlug) ?? BUILTIN_PAGES[0]
+    const template = base.template
     onAdd({
       slug: finalSlug,
       name: name.trim(),
       active: true,
       builtin: false,
       template,
-      design,
+      design: base.design,
       media: defaultMedia(template, finalSlug),
       creator: defaultCreator(CREATOR_FALLBACK_SLUG),
       prices: structuredClone(base.prices ?? DEFAULT_PRICES),
       currencyPrices: {},
-      downsells: structuredClone(DEFAULT_DOWNSELLS),
+      downsells: structuredClone(base.downsells ?? DEFAULT_DOWNSELLS),
       deliveryLink: base.deliveryLink,
       deliveryLinkBasic: base.deliveryLinkBasic,
     })
@@ -79,29 +88,10 @@ export function NewPageForm({ usedSlugs, onAdd, onCancel }: { usedSlugs: Set<str
           )}
         </Field>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Design da página">
-          {(id) => (
-            <select id={id} value={design} onChange={(event) => setDesign(event.target.value as PageDesign)} className="clay-input">
-              {(Object.keys(DESIGN_NAMES) as PageDesign[]).map((key) => (
-                <option key={key} value={key}>
-                  {DESIGN_NAMES[key]}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label="Fotos e vídeos">
-          {(id) => (
-            <select id={id} value={template} onChange={(event) => setTemplate(event.target.value as TemplateId)} className="clay-input">
-              {(Object.keys(TEMPLATES) as TemplateId[]).map((key) => (
-                <option key={key} value={key}>
-                  {TEMPLATES[key].label}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-semibold">Qual visual usar?</p>
+        <Segmented label="Visual da página" value={visual} options={VISUAL_OPTIONS} onChange={setVisual} />
+        <p className="text-sm text-ink/60 text-pretty">{visualOption.hint}</p>
       </div>
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       <div className="flex flex-wrap gap-2">

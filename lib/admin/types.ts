@@ -70,6 +70,7 @@ export type EventType =
   | "popup_close"
   | "downsell_view"
   | "downsell_close"
+  | "payment_failed"
 
 export type AdminEvent = {
   t: string
@@ -85,9 +86,14 @@ export type AdminEvent = {
   usd?: number
   dest?: "br" | "intl"
   source?: "shark"
+  /** Motivo da falha de pagamento (código curto da Stripe). */
+  reason?: string
 }
 
-export type MetricsRange = "today" | "7d" | "30d" | "all"
+export type MetricsRange = "today" | "yesterday" | "3d" | "7d" | "30d" | "all" | "custom"
+
+/** Período escolhido no painel. `from`/`to` são datas (AAAA-MM-DD, horário de Brasília) usadas só em "custom". */
+export type Period = { range: MetricsRange; from?: string; to?: string }
 
 export type PageMetrics = {
   slug: string
@@ -161,8 +167,33 @@ export type PageDetail = {
   countries: CountryDetail[]
 }
 
+export type OfferStat = { id: string; label: string; clicks: number; closes: number; checkouts: number; sales: number }
+
+export type SiteStats = {
+  /** Pessoas diferentes que abriram alguma página de venda. */
+  visitors: number
+  /** Pessoas que voltaram em mais de um dia. */
+  returning: number
+  /** Pessoas que abriram a página e não clicaram em nada. */
+  withoutClick: number
+  clickers: number
+  checkoutPeople: number
+  offers: OfferStat[]
+  failures: {
+    total: number
+    people: number
+    /** Pessoas que falharam mais de uma vez (tentaram de novo). */
+    retried: number
+    reasons: { reason: string; count: number }[]
+  }
+}
+
 export type MetricsResponse = {
   range: MetricsRange
+  from?: string
+  to?: string
+  /** Quando o período é um dia só, o gráfico mostra horas em vez de dias. */
+  hourly: boolean
   detail?: PageDetail
   totals: {
     visits: number
@@ -174,8 +205,16 @@ export type MetricsResponse = {
     revenueUsd: number
     sharkSales: number
     sharkRevenueBrl: number
+    /** Shark (real) já convertida para dólar. */
+    sharkRevenueUsd: number
+    /** Stripe + Shark, tudo em dólar. */
+    totalRevenueUsd: number
+    paymentFailures: number
   }
-  series: { label: string; acessos: number; vendas: number; faturamento: number; shark: number }[]
+  series: { label: string; acessos: number; vendas: number; faturamento: number; shark: number; total: number }[]
+  hours: { hour: number; acessos: number; vendas: number; faturamento: number }[]
+  countrySeries: Record<string, { label: string; acessos: number; vendas: number }[]>
+  site: SiteStats
   recentShark: { t: string; plan: string; amount: number; currency: string }[]
   backRedirects: { target: string; count: number }[]
   pages: PageMetrics[]

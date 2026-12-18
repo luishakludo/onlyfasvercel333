@@ -1,23 +1,44 @@
 "use client"
 
 import { useState } from "react"
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { ChevronDown, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { MetricsRange, MetricsResponse } from "@/lib/admin/types"
+import type { MetricsResponse } from "@/lib/admin/types"
 import { formatDateTime, formatInt, formatMoney, formatPct, countryName } from "./format"
-import { EmptyNote, Segmented } from "./clay"
+import { EmptyNote } from "./clay"
 import { Flag } from "./flag"
 
-export const RANGE_OPTIONS: { value: MetricsRange; label: string }[] = [
-  { value: "today", label: "Hoje" },
-  { value: "7d", label: "7 dias" },
-  { value: "30d", label: "30 dias" },
-  { value: "all", label: "Tudo" },
-]
+export { PeriodPicker } from "./period-picker"
 
-export function RangeTabs({ value, onChange }: { value: MetricsRange; onChange: (next: MetricsRange) => void }) {
-  return <Segmented label="Período" value={value} options={RANGE_OPTIONS} onChange={onChange} />
+export function HoursChart({
+  data,
+  dataKey,
+  name,
+  color,
+  formatValue = formatInt,
+}: {
+  data: MetricsResponse["hours"]
+  dataKey: "acessos" | "vendas" | "faturamento"
+  name: string
+  color: string
+  formatValue?: (value: number) => string
+}) {
+  if (!data.some((point) => point[dataKey] > 0)) return <EmptyNote>Ainda não há dados por horário neste período.</EmptyNote>
+  const rows = data.map((point) => ({ ...point, label: `${point.hour}h` }))
+  return (
+    <div className="h-48 w-full" role="img" aria-label={`Gráfico de ${name.toLowerCase()} por horário do dia`}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="rgba(42,38,32,0.07)" strokeDasharray="3 5" />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} interval={3} tick={{ fontSize: 12, fill: "rgba(42,38,32,0.55)" }} />
+          <YAxis width={44} allowDecimals={false} tickLine={false} axisLine={false} tickFormatter={compactNumber} tick={{ fontSize: 12, fill: "rgba(42,38,32,0.55)" }} />
+          <Tooltip content={<ChartTooltip formatValue={formatValue} />} cursor={{ fill: "rgba(42,38,32,0.05)" }} />
+          <Bar dataKey={dataKey} name={name} fill={color} radius={[6, 6, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  )
 }
 
 export type Tone = "jade" | "honey"
@@ -152,19 +173,32 @@ export function ChartLegend({ items }: { items: { label: string; color: string }
 const AXIS_TICK = { fontSize: 12, fill: "rgba(42,38,32,0.55)" }
 export const CHART_CURSOR = { stroke: "rgba(42,38,32,0.18)", strokeDasharray: "4 4" }
 
-export function ActivityChart({ series }: { series: MetricsResponse["series"] }) {
+export function ActivityChart({
+  series,
+  variant = "activity",
+  hourly = false,
+}: {
+  series: Pick<MetricsResponse["series"][number], "label" | "acessos" | "vendas">[]
+  variant?: "activity" | "revenue"
+  hourly?: boolean
+}) {
+  const revenue = variant === "revenue"
   const hasData = series.some((point) => point.acessos > 0 || point.vendas > 0)
   if (!hasData) return <EmptyNote>Ainda não há atividade neste período.</EmptyNote>
 
   return (
     <div className="flex flex-col gap-3">
       <ChartLegend
-        items={[
-          { label: "Acessos", color: "#2f7d69" },
-          { label: "Vendas", color: "#d9992e" },
-        ]}
+        items={
+          revenue
+            ? [{ label: hourly ? "Faturamento por hora" : "Faturamento por dia", color: "#d9992e" }]
+            : [
+                { label: "Acessos", color: "#2f7d69" },
+                { label: "Vendas", color: "#d9992e" },
+              ]
+        }
       />
-      <div className="h-64 w-full" role="img" aria-label="Gráfico de acessos e vendas ao longo do período">
+      <div className="h-64 w-full" role="img" aria-label="Gráfico ao longo do período">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <defs>
@@ -180,28 +214,30 @@ export function ActivityChart({ series }: { series: MetricsResponse["series"] })
             <CartesianGrid vertical={false} stroke="rgba(42,38,32,0.07)" strokeDasharray="3 5" />
             <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={28} tick={AXIS_TICK} />
             <YAxis
-              width={52}
-              allowDecimals={false}
+              width={56}
+              allowDecimals={revenue}
               tickLine={false}
               axisLine={false}
-              tickFormatter={compactNumber}
+              tickFormatter={revenue ? (value: number) => `$${compactNumber(value)}` : compactNumber}
               tick={AXIS_TICK}
             />
-            <Tooltip content={<ChartTooltip />} cursor={CHART_CURSOR} />
-            <Area
-              type="monotone"
-              dataKey="acessos"
-              name="Acessos"
-              stroke="#2f7d69"
-              strokeWidth={2.5}
-              fill="url(#admin-acessos)"
-              dot={false}
-              activeDot={{ r: 5, strokeWidth: 2, stroke: "#fcfaf5" }}
-            />
+            <Tooltip content={<ChartTooltip formatValue={revenue ? (value) => formatMoney(value, "USD") : formatInt} />} cursor={CHART_CURSOR} />
+            {revenue ? null : (
+              <Area
+                type="monotone"
+                dataKey="acessos"
+                name="Acessos"
+                stroke="#2f7d69"
+                strokeWidth={2.5}
+                fill="url(#admin-acessos)"
+                dot={false}
+                activeDot={{ r: 5, strokeWidth: 2, stroke: "#fcfaf5" }}
+              />
+            )}
             <Area
               type="monotone"
               dataKey="vendas"
-              name="Vendas"
+              name={revenue ? "Faturamento" : "Vendas"}
               stroke="#d9992e"
               strokeWidth={2.5}
               fill="url(#admin-vendas)"

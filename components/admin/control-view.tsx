@@ -71,9 +71,9 @@ export function ControlView() {
         title="Páginas de venda"
         description={draft ? `${activePages} de ${pages.length} no ar` : undefined}
         action={
-          <button type="button" onClick={() => setEditing({ kind: "new-page" })} className="clay-btn-soft shrink-0">
+          <button type="button" onClick={() => setEditing({ kind: "new-page" })} className="clay-btn shrink-0">
             <Plus className="size-4" aria-hidden="true" />
-            Nova
+            Criar página
           </button>
         }
       >
@@ -99,9 +99,9 @@ export function ControlView() {
         title="Links de entrada"
         description={draft ? `${activeLinks} de ${redirectors.length} ativos` : undefined}
         action={
-          <button type="button" onClick={() => setEditing({ kind: "new-link" })} className="clay-btn-soft shrink-0">
+          <button type="button" onClick={() => setEditing({ kind: "new-link" })} className="clay-btn shrink-0">
             <Plus className="size-4" aria-hidden="true" />
-            Novo
+            Criar link
           </button>
         }
       >
