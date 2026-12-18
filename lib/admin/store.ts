@@ -23,13 +23,16 @@ function mergeWithBuiltins(stored: Partial<AdminConfig> | null): AdminConfig {
 
   const storedPages = Array.isArray(stored.pages) ? stored.pages : []
   const storedRedirectors = Array.isArray(stored.redirectors) ? stored.redirectors : []
+  const page3 = storedPages.find((page) => page.slug === "page3") ?? BUILTIN_PAGES.find((page) => page.slug === "page3")
 
   const pages = [
     ...BUILTIN_PAGES.map((builtin) => {
       const saved = storedPages.find((p) => p.slug === builtin.slug)
-      return saved
-        ? { ...builtin, ...saved, builtin: true, template: builtin.template, design: builtin.design }
-        : structuredClone(builtin)
+      if (saved) return { ...builtin, ...saved, builtin: true, template: builtin.template, design: builtin.design }
+      if (builtin.slug === "page5" && page3) {
+        return { ...builtin, ...structuredClone(page3), slug: builtin.slug, builtin: true, template: builtin.template, design: builtin.design }
+      }
+      return structuredClone(builtin)
     }),
     ...storedPages
       .filter((p) => !BUILTIN_PAGES.some((b) => b.slug === p.slug))

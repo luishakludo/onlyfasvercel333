@@ -102,9 +102,10 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutOffer | null>(null)
   const [showDownsell, setShowDownsell] = useState<Downsell | false>(false)
-  const redesign = slug === "page" || slug === "page1" || slug === "page2" || slug === "page3"
-  const isPage2Style = slug === "page2" || slug === "page3"
-  const useStripeHostedCheckout = slug === "page3"
+  const isPage3Clone = slug === "page3" || slug === "page5"
+  const redesign = slug === "page" || slug === "page1" || slug === "page2" || isPage3Clone
+  const isPage2Style = slug === "page2" || isPage3Clone
+  const useStripeHostedCheckout = isPage3Clone
   const [redirectingToStripe, setRedirectingToStripe] = useState(false)
 
   const t = translations[locale]
@@ -274,8 +275,8 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
             intlLocale={intlLocale}
             bio={creator.bio ?? clean(t.daily)}
             creator={creator}
-            expandableBio={slug === "page3"}
-            mirrorCover={slug !== "page3"}
+            expandableBio={isPage3Clone}
+            mirrorCover={!isPage3Clone}
           />
   <div className="px-5 pt-10 sm:px-7">
   <PlanList
