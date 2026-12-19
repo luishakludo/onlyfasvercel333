@@ -28,8 +28,9 @@ export function useConfigEditor() {
     setSaveError("")
   }
 
-  async function save() {
-    if (!draft) return
+  async function save(override?: ControlDraft) {
+    const toSave = override ?? draft
+    if (!toSave) return
     setSaving(true)
     setSaveError("")
     try {
@@ -37,7 +38,7 @@ export function useConfigEditor() {
       const res = await fetch("/api/admin/config", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...latest, ...draft }),
+        body: JSON.stringify({ ...latest, ...toSave }),
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) {

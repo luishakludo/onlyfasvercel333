@@ -130,8 +130,16 @@ export function ControlView() {
         onClose={close}
         footer={
           editing?.kind === "page" || editing?.kind === "link" ? (
-            <button type="button" onClick={close} className="clay-btn w-full">
-              Pronto
+            <button
+              type="button"
+              disabled={editor.saving}
+              onClick={() => {
+                if (editor.dirty) void editor.save()
+                close()
+              }}
+              className="clay-btn w-full"
+            >
+              {editor.dirty ? "Salvar e fechar" : "Pronto"}
             </button>
           ) : undefined
         }
@@ -141,8 +149,11 @@ export function ControlView() {
             usedSlugs={new Set([...pages.map((item) => item.slug), ...redirectors.map((item) => item.slug)])}
             onCancel={close}
             onAdd={(created) => {
-              setPages([...pages, created])
+              if (!draft) return
+              const next = { ...draft, pages: [...pages, created] }
+              setDraft(next)
               setEditing({ kind: "page", slug: created.slug })
+              void editor.save(next)
             }}
           />
         ) : null}
@@ -151,8 +162,11 @@ export function ControlView() {
             usedSlugs={new Set([...pages.map((item) => item.slug), ...redirectors.map((item) => item.slug)])}
             onCancel={close}
             onAdd={(created) => {
-              setRedirectors([...redirectors, created])
+              if (!draft) return
+              const next = { ...draft, redirectors: [...redirectors, created] }
+              setDraft(next)
               setEditing({ kind: "link", slug: created.slug })
+              void editor.save(next)
             }}
           />
         ) : null}
