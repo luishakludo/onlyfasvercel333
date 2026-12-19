@@ -10,6 +10,9 @@ export type TemplateId = "priv-en5" | "priv-en6" | "priv-en8" | "priv-en9"
 
 export type PageDesign = "classic" | "inpriv"
 
+// Qual visual da In Priv a página usa: o da /page, o da /page2 ou o da /page3.
+export type PageLook = "page" | "page2" | "page3"
+
 export type DownsellKey = "vip" | "basic" | "exclusive" | "exit"
 
 // `brl` opcional: quando definido, o real usa o mesmo número do dólar em vez de conversão por câmbio.
@@ -37,6 +40,7 @@ export type SalesPage = {
   builtin: boolean
   template: TemplateId
   design?: PageDesign
+  look?: PageLook
   media?: PageMedia
   creator?: PageCreator
   prices: Record<OfferKey, OfferPrice>

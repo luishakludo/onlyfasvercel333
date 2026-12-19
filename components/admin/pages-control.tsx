@@ -5,6 +5,7 @@ import { ExternalLink, Plus, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { BUILTIN_PAGES, DEFAULT_DOWNSELLS, DEFAULT_PRICES, defaultCreator } from "@/lib/admin/defaults"
 import { TEMPLATES, defaultMedia, resolveAssets } from "@/lib/admin/templates"
+import { resolveLook } from "@/lib/admin/look"
 import { OFFER_KEYS, pagePath, type DownsellKey, type OfferKey, type OfferPrice, type PageDesign, type SalesPage, type TemplateId } from "@/lib/admin/types"
 import { STRIPE_CURRENCIES, currencyLabel } from "@/lib/pricing/currencies"
 import { ClaySwitch, ErrorNote, Field, NumberInput, Segmented } from "./clay"
@@ -39,7 +40,17 @@ const VISUAL_OPTIONS: { value: VisualKind; label: string; hint: string; baseSlug
   { value: "page3", label: "page3", hint: "Visual da page3, com os mesmos ajustes e preços dela.", baseSlug: "page3" },
 ]
 
-export function NewPageForm({ usedSlugs, onAdd, onCancel }: { usedSlugs: Set<string>; onAdd: (page: SalesPage) => void; onCancel: () => void }) {
+export function NewPageForm({
+  usedSlugs,
+  basePages,
+  onAdd,
+  onCancel,
+}: {
+  usedSlugs: Set<string>
+  basePages: SalesPage[]
+  onAdd: (page: SalesPage) => void
+  onCancel: () => void
+}) {
   const [name, setName] = useState("")
   const [slug, setSlug] = useState("")
   const [visual, setVisual] = useState<VisualKind>("page3")
@@ -53,8 +64,12 @@ export function NewPageForm({ usedSlugs, onAdd, onCancel }: { usedSlugs: Set<str
     if (!SLUG_RE.test(finalSlug)) return setError("O endereço precisa ter de 2 a 40 letras minúsculas, números ou hífen.")
     if (usedSlugs.has(finalSlug)) return setError(`O endereço "${finalSlug}" já está em uso.`)
 
-    const base = BUILTIN_PAGES.find((page) => page.slug === visualOption.baseSlug) ?? BUILTIN_PAGES[0]
+    const base =
+      basePages.find((page) => page.slug === visualOption.baseSlug) ??
+      BUILTIN_PAGES.find((page) => page.slug === visualOption.baseSlug) ??
+      BUILTIN_PAGES[0]
     const template = base.template
+    const copiesBase = base.design === "inpriv"
     onAdd({
       slug: finalSlug,
       name: name.trim(),
@@ -62,10 +77,11 @@ export function NewPageForm({ usedSlugs, onAdd, onCancel }: { usedSlugs: Set<str
       builtin: false,
       template,
       design: base.design,
-      media: defaultMedia(template, finalSlug),
-      creator: defaultCreator(CREATOR_FALLBACK_SLUG),
+      look: copiesBase ? resolveLook(base.slug, base.look) : undefined,
+      media: copiesBase ? structuredClone(resolveAssets(base)) : defaultMedia(template, finalSlug),
+      creator: copiesBase ? structuredClone(base.creator ?? defaultCreator(base.slug)) : defaultCreator(CREATOR_FALLBACK_SLUG),
       prices: structuredClone(base.prices ?? DEFAULT_PRICES),
-      currencyPrices: {},
+      currencyPrices: structuredClone(base.currencyPrices ?? {}),
       downsells: structuredClone(base.downsells ?? DEFAULT_DOWNSELLS),
       deliveryLink: base.deliveryLink,
       deliveryLinkBasic: base.deliveryLinkBasic,
