@@ -1,13 +1,13 @@
 "use client"
 
-import { Flame, MessageCircle, Rows3, UserRound, type LucideIcon } from "lucide-react"
+import { Crown, MessageCircle, Rows3, UserRound, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-export type HomeTab = "feed" | "trending" | "chat" | "account"
+export type HomeTab = "feed" | "subs" | "chat" | "account"
 
 const ITEMS: { id: HomeTab; label: string; icon: LucideIcon }[] = [
   { id: "feed", label: "Feed", icon: Rows3 },
-  { id: "trending", label: "Em alta", icon: Flame },
+  { id: "subs", label: "Acessos", icon: Crown },
   { id: "chat", label: "Chat", icon: MessageCircle },
   { id: "account", label: "Conta", icon: UserRound },
 ]
@@ -25,7 +25,7 @@ export function BottomNav({ tab, onChange }: BottomNavProps) {
       aria-label="Navegação principal"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-      <ul className="clay-panel home-pop pointer-events-auto relative mx-auto grid max-w-[19rem] grid-cols-4 gap-1 rounded-full p-1.5">
+      <ul className="clay-panel home-pop pointer-events-auto relative mx-auto grid max-w-[23rem] grid-cols-4 gap-1 rounded-full p-1.5">
         <li
           aria-hidden="true"
           className="clay-orange home-pill pointer-events-none absolute top-1.5 left-1.5 h-11 w-[calc((100%-1.5rem)/4)]"

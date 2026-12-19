@@ -10,6 +10,7 @@ import {
   LogOut,
   Smartphone,
   SlidersHorizontal,
+  Users,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -23,6 +24,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/metricas", label: "Métricas", short: "Métricas", icon: ChartColumn },
       { href: "/admin/faturamento", label: "Faturamento", short: "Faturamento", icon: CircleDollarSign },
       { href: "/admin/controle", label: "Controle", short: "Controle", icon: SlidersHorizontal },
+      { href: "/admin/membros", label: "Área de membros", short: "Membros", icon: Users, dock: false },
     ],
   },
   {

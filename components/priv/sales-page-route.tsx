@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 import { notFound } from "next/navigation"
 import { SalesPageRoute as InPrivSalesPageRoute } from "@/components/page/sales-page-route"
 import { getSalesPage } from "@/lib/admin/store"
+import { getExitChat } from "@/lib/members/config"
 import { resolveAssets } from "@/lib/admin/templates"
 import { currencyForCountry } from "@/lib/pricing/currencies"
 import { getRates } from "@/lib/pricing/rates"
@@ -22,5 +23,15 @@ export async function SalesPageRoute({ slug }: { slug: string }) {
     initialTable = buildPricingTable(page, currencyForCountry(country), await getRates(), country)
   }
 
-  return <PrivSalesPage slug={page.slug} assets={resolveAssets(page)} prices={page.prices} initialTable={initialTable} />
+  const exitChat = await getExitChat(page.slug)
+
+  return (
+    <PrivSalesPage
+      slug={page.slug}
+      assets={resolveAssets(page)}
+      prices={page.prices}
+      initialTable={initialTable}
+      exitChat={exitChat}
+    />
+  )
 }

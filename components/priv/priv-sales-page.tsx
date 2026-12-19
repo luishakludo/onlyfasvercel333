@@ -3,6 +3,8 @@
 import useSWR from "swr"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { MediaView } from "@/components/page/media-view"
+import { ExitChat } from "@/components/members/exit-chat"
+import type { ExitChatConfig } from "@/lib/members/types"
 import { chineseTranslation, currencyConfig, hindiTranslation, localizedUi, resolvePrivLocalization, type DisplayCurrency, type PrivLocale } from "@/lib/priv-localization"
 import type { PrivAssets } from "@/lib/admin/templates"
 import type { OfferKey, OfferPrice } from "@/lib/admin/types"
@@ -71,9 +73,10 @@ type PrivSalesPageProps = {
   assets: PrivAssets
   prices: Record<OfferKey, OfferPrice>
   initialTable?: PricingTable
+  exitChat?: ExitChatConfig | null
 }
 
-export default function PrivSalesPage({ slug, assets, prices, initialTable }: PrivSalesPageProps) {
+export default function PrivSalesPage({ slug, assets, prices, initialTable, exitChat }: PrivSalesPageProps) {
   const table = initialTable
   const { coverImage, profileImage, vipDownsellImage, basicDownsellVideo } = assets
   const offers: Offer[] = useMemo(() => [
@@ -92,17 +95,43 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable }: Pr
   const t = translations[locale]
   const ui = localizedUi[locale]
   const exitOfferShown = useRef(false)
+  const [chatOpen, setChatOpen] = useState(false)
 
   useEffect(() => {
     const handleExitIntent = (event: MouseEvent) => {
-      if (event.clientY <= 0 && !exitOfferShown.current && !selectedOffer && !showDownsell) {
+      if (event.clientY <= 0 && !exitOfferShown.current && !selectedOffer && !showDownsell && !chatOpen) {
         exitOfferShown.current = true
-        setShowDownsell("exit")
+        if (exitChat) setChatOpen(true)
+        else setShowDownsell("exit")
       }
     }
     document.addEventListener("mouseout", handleExitIntent)
     return () => document.removeEventListener("mouseout", handleExitIntent)
-  }, [selectedOffer, showDownsell])
+  }, [selectedOffer, showDownsell, chatOpen, exitChat])
+
+  const exitBlocked = useRef(false)
+  exitBlocked.current = Boolean(selectedOffer) || Boolean(showDownsell) || chatOpen
+
+  // No celular não existe mouse saindo da janela: o botão voltar do navegador abre o chat.
+  useEffect(() => {
+    if (!exitChat) return
+    window.history.pushState({ exitGuard: true }, "")
+    const handlePop = () => {
+      if (exitBlocked.current) {
+        window.history.pushState({ exitGuard: true }, "")
+        return
+      }
+      if (exitOfferShown.current) {
+        window.history.back()
+        return
+      }
+      exitOfferShown.current = true
+      window.history.pushState({ exitGuard: true }, "")
+      setChatOpen(true)
+    }
+    window.addEventListener("popstate", handlePop)
+    return () => window.removeEventListener("popstate", handlePop)
+  }, [exitChat])
 
   const viewTracked = useRef(false)
   useEffect(() => {
@@ -386,6 +415,14 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable }: Pr
         </div>
       )}
 
+      {chatOpen && exitChat && <ExitChat
+          config={exitChat}
+          onClose={() => setChatOpen(false)}
+          onOfferWithoutLink={() => {
+            setChatOpen(false)
+            setShowDownsell("exit")
+          }}
+        />}
     </main>
   )
 }

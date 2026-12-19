@@ -45,6 +45,7 @@ export async function POST(request: Request) {
         description: `In Priv · ${offerId}`,
         metadata: {
           source: "inpriv",
+          flow: "intent",
           offerId,
           deliveryProduct,
           country,
