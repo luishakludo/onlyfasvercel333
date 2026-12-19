@@ -8,6 +8,7 @@ import { BottomNav, type HomeTab } from "@/components/home/bottom-nav"
 import { ChatView } from "@/components/home/chat-view"
 import { FeedView } from "@/components/home/feed-view"
 import { HomeHeader } from "@/components/home/home-header"
+import { SubscriptionsView } from "@/components/home/subscriptions-view"
 import { TrendingView } from "@/components/home/trending-view"
 
 export function HomeShell() {
@@ -53,6 +54,14 @@ export function HomeShell() {
         <div key={tab} className="home-page">
           {tab === "feed" && <FeedView likedIds={likedIds} onToggleLike={toggleLike} />}
           {tab === "trending" && <TrendingView />}
+          {tab === "subs" && (
+            <SubscriptionsView
+              loggedIn={Boolean(account)}
+              token={token}
+              onLogin={() => setAuthMode("login")}
+              onSignup={() => setAuthMode("signup")}
+            />
+          )}
           {tab === "chat" && (
             <ChatView
               loggedIn={Boolean(account)}

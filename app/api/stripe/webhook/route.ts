@@ -2,6 +2,16 @@ import { NextResponse } from "next/server"
 import type Stripe from "stripe"
 import { getStripe } from "@/lib/stripe/server"
 import { recordSaleFromIntent, recordSaleFromSession } from "@/lib/admin/store"
+import { membersConfigured } from "@/lib/members/db"
+import { grantFromIntent, grantFromSession, saveGrant, type GrantInput } from "@/lib/members/entitlements"
+
+// Libera o acesso à área de membros. Falha aqui nunca derruba o webhook: a entrega também confirma o pagamento na Stripe.
+async function grantAccess(grant: GrantInput | null) {
+  if (!grant || !membersConfigured()) return
+  await saveGrant(grant).catch((error) => {
+    console.error("[stripe-webhook] falha ao liberar acesso", error instanceof Error ? error.message : "unknown")
+  })
+}
 
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature")
@@ -27,6 +37,7 @@ export async function POST(request: Request) {
           await recordSaleFromSession(object as Stripe.Checkout.Session).catch((error) => {
             console.error("[stripe-webhook] falha ao registrar venda", error instanceof Error ? error.message : "unknown")
           })
+          await grantAccess(grantFromSession(object as Stripe.Checkout.Session))
         }
         console.log("[stripe-webhook] pagamento confirmado", {
           eventId: event.id,
@@ -39,6 +50,7 @@ export async function POST(request: Request) {
         await recordSaleFromIntent(event.data.object as Stripe.PaymentIntent).catch((error) => {
           console.error("[stripe-webhook] falha ao registrar venda", error instanceof Error ? error.message : "unknown")
         })
+        await grantAccess(grantFromIntent(event.data.object as Stripe.PaymentIntent))
         break
       }
       case "invoice.payment_failed": {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { after } from "next/server"
+import { DeliveryExtras } from "@/components/entrega/delivery-extras"
 import { PaymentStatus } from "@/components/entrega/payment-status"
 import { getStripe } from "@/lib/stripe/server"
 import { getSalesPage, recordSaleFromIntent, recordSaleFromSession } from "@/lib/admin/store"
@@ -116,6 +117,7 @@ export default async function EntregaPage({
             <p className="mt-5 text-xs leading-5 text-white/40">
               Se o botão não abrir, toque nele novamente para continuar no Telegram.
             </p>
+            {(paymentIntentId || sessionId) && <DeliveryExtras refId={(paymentIntentId || sessionId) as string} />}
           </>
         )}
       </section>
