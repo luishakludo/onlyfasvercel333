@@ -246,6 +246,22 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
       : showDownsell === "exclusive" ? 40 : showDownsell === "exit" ? 70 : 50,
   }
 
+  const chatDeal = (id: OfferId, fallbackOld: string, fallbackNow: string, fallbackPercent: number) => {
+    const row = table?.offers[id]
+    if (table && row) {
+      const old = row.oldMinor ?? 0
+      return { old: old > 0 ? money(old) : "", now: money(row.minor), percent: old > 0 ? Math.round(((old - row.minor) / old) * 100) : 0 }
+    }
+    return { old: formatPrice(fallbackOld, currency), now: formatPrice(fallbackNow, currency), percent: fallbackPercent }
+  }
+  const chatDeals = {
+    exit: chatDeal("priv-exit-vip", "$10.00", "$3.00", 70),
+    basic: chatDeal("priv-basic-discount", "$3.60", "$2.99", 17),
+  }
+  const chatPreviews = [assets.offerImages.vip, assets.offerImages.exclusive, assets.offerImages.basic, profileImage].filter(
+    (src, index, all) => Boolean(src) && all.indexOf(src) === index,
+  )
+
   return (
     <main className="min-h-screen bg-[#f3f6fc] px-4 py-7 text-[#07142f]">
       <section className="mx-auto w-full max-w-[720px] overflow-hidden rounded-[28px] bg-white shadow-sm">
@@ -430,10 +446,12 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
 
       {chatOpen && exitChat && <ExitChat
           config={exitChat}
+          deals={chatDeals}
+          previews={chatPreviews}
           onClose={() => setChatOpen(false)}
-          onOfferWithoutLink={() => {
+          onOffer={(deal) => {
             setChatOpen(false)
-            setShowDownsell("exit")
+            setShowDownsell(deal === "basic" ? "basic" : "exit")
           }}
         />}
     </main>
