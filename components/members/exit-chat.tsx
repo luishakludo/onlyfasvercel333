@@ -4,7 +4,17 @@ import Image from "next/image"
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { Check, CheckCheck, ChevronLeft, SendHorizontal } from "lucide-react"
 import { MediaView } from "@/components/page/media-view"
-import { advanceChat, startChat, type BotMessage, type DealKey, type RecoveryContext, type RecoveryState } from "@/lib/members/recovery-chat"
+import {
+  advanceChat,
+  BETWEEN_MESSAGES,
+  readingDelay,
+  startChat,
+  typingTime,
+  type BotMessage,
+  type DealKey,
+  type RecoveryContext,
+  type RecoveryState,
+} from "@/lib/members/recovery-chat"
 import type { ExitChatConfig } from "@/lib/members/types"
 import { inprivFontClass } from "./chat-fonts"
 
@@ -13,12 +23,6 @@ type Line = { key: string; from: "bot" | "user"; time: string; read: boolean; me
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms))
 
 const nowLabel = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-
-/** Tempo de "digitando..." proporcional ao tamanho da mensagem, como uma pessoa de verdade. */
-function typingDelay(message: BotMessage) {
-  if (message.kind !== "text") return 1100
-  return Math.min(2400, Math.max(800, 450 + message.text.length * 32))
-}
 
 type ExitChatProps = {
   config: ExitChatConfig
@@ -41,17 +45,21 @@ export function ExitChat({ config, deals, previews, onClose, onOffer }: ExitChat
 
   const context = useMemo<RecoveryContext>(() => ({ botName: config.botName, deals, previews }), [config.botName, deals, previews])
 
-  const playBot = useCallback(async (turn: { state: RecoveryState; bot: BotMessage[] }, id: number) => {
+  const playBot = useCallback(async (turn: { state: RecoveryState; bot: BotMessage[] }, id: number, userText = "") => {
     stateRef.current = turn.state
     setBusy(true)
-    await wait(450)
+    // Ela primeiro vê a mensagem (visto), depois leva um tempo lendo antes de começar a digitar.
+    const reading = userText ? readingDelay(userText) : 1500
+    await wait(Math.min(700, reading))
     if (runId.current !== id) return
     setLines((current) => current.map((line) => (line.read ? line : { ...line, read: true })))
-    for (const message of turn.bot) {
-      await wait(250)
+    await wait(Math.max(0, reading - 700))
+    for (const [index, message] of turn.bot.entries()) {
+      if (runId.current !== id) return
+      if (index > 0) await wait(BETWEEN_MESSAGES)
       if (runId.current !== id) return
       setTyping(true)
-      await wait(typingDelay(message))
+      await wait(typingTime(message))
       if (runId.current !== id) return
       setTyping(false)
       setLines((current) => [...current, { key: `l${(counter.current += 1)}`, from: "bot", time: nowLabel(), read: true, message }])
@@ -94,7 +102,7 @@ export function ExitChat({ config, deals, previews, onClose, onOffer }: ExitChat
       ...current,
       { key: `l${(counter.current += 1)}`, from: "user", time: nowLabel(), read: false, message: { kind: "text", text } },
     ])
-    void playBot(advanceChat(state, text, context), runId.current)
+    void playBot(advanceChat(state, text, context), runId.current, text)
   }
 
   return (
