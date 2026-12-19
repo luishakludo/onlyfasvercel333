@@ -4,6 +4,7 @@ import { SalesPageRoute as InPrivSalesPageRoute } from "@/components/page/sales-
 import { getSalesPage } from "@/lib/admin/store"
 import { getExitChat } from "@/lib/members/config"
 import { resolveAssets } from "@/lib/admin/templates"
+import { resolveCreator } from "@/lib/page/profile-copy"
 import { currencyForCountry } from "@/lib/pricing/currencies"
 import { getRates } from "@/lib/pricing/rates"
 import { buildPricingTable } from "@/lib/pricing/resolve"
@@ -23,12 +24,20 @@ export async function SalesPageRoute({ slug }: { slug: string }) {
     initialTable = buildPricingTable(page, currencyForCountry(country), await getRates(), country)
   }
 
-  const exitChat = await getExitChat(page.slug)
+  const assets = resolveAssets(page)
+  const savedChat = await getExitChat(page.slug)
+  // Atendente é a própria modelo da página, a menos que o painel tenha definido outro nome/foto.
+  const model = resolveCreator(page.slug, page.creator)
+  const exitChat = savedChat && {
+    ...savedChat,
+    botName: savedChat.botName && savedChat.botName !== "Support" ? savedChat.botName : model.name,
+    botAvatar: savedChat.botAvatar || assets.profileImage,
+  }
 
   return (
     <PrivSalesPage
       slug={page.slug}
-      assets={resolveAssets(page)}
+      assets={assets}
       prices={page.prices}
       initialTable={initialTable}
       exitChat={exitChat}
