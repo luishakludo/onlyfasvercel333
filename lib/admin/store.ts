@@ -53,18 +53,26 @@ function mergeWithBuiltins(stored: Partial<AdminConfig> | null): AdminConfig {
   return { pages, redirectors }
 }
 
+async function loadStoredConfig(): Promise<AdminConfig> {
+  const { data, error } = await withTimeout(
+    getServerSupabase().from("settings").select("value").eq("key", CONFIG_KEY).maybeSingle(),
+    5000,
+  )
+  if (error) throw error
+  const raw = (data?.value as string | undefined) ?? ""
+  return mergeWithBuiltins(raw ? (JSON.parse(raw) as AdminConfig) : null)
+}
+
 export const getAdminConfig = cache(async (): Promise<AdminConfig> => {
-  try {
-    const { data } = await withTimeout(
-      getServerSupabase().from("settings").select("value").eq("key", CONFIG_KEY).maybeSingle(),
-      2500,
-    )
-    const raw = (data?.value as string | undefined) ?? ""
-    return mergeWithBuiltins(raw ? (JSON.parse(raw) as AdminConfig) : null)
-  } catch (error) {
-    console.error("[admin] config load failed", error instanceof Error ? error.message : "unknown")
-    return defaultConfig()
+  // Duas tentativas: uma falha passageira não pode derrubar páginas criadas no painel (404).
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await loadStoredConfig()
+    } catch (error) {
+      console.error("[admin] config load failed", error instanceof Error ? error.message : "unknown")
+    }
   }
+  return defaultConfig()
 })
 
 export async function saveAdminConfig(config: AdminConfig) {
