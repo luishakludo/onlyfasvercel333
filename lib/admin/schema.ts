@@ -86,6 +86,7 @@ export const salesPageSchema = z.object({
   builtin: z.boolean(),
   template: z.enum(["priv-en5", "priv-en6", "priv-en8", "priv-en9"]),
   design: z.enum(["classic", "inpriv"]).optional(),
+  look: z.enum(["page", "page2", "page3"]).optional(),
   media: mediaSchema.optional(),
   creator: creatorSchema.optional(),
   prices: z.object({ vip: offerPrice, basic: offerPrice, exclusive: offerPrice }),

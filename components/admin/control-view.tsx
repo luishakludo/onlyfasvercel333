@@ -146,6 +146,7 @@ export function ControlView() {
       >
         {editing?.kind === "new-page" ? (
           <NewPageForm
+            basePages={pages}
             usedSlugs={new Set([...pages.map((item) => item.slug), ...redirectors.map((item) => item.slug)])}
             onCancel={close}
             onAdd={(created) => {

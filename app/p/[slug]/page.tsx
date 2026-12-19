@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation"
-import { SalesPageRoute } from "@/components/priv/sales-page-route"
+import { SalesPageRoute } from "@/components/page/sales-page-route"
 import { BUILTIN_PAGE_SLUGS } from "@/lib/admin/defaults"
 
 export const dynamic = "force-dynamic"

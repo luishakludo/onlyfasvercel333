@@ -20,6 +20,7 @@ export async function SalesPageRoute({ slug }: { slug: string }) {
   return (
     <PrivSalesPage
       slug={page.slug}
+      look={page.look}
       assets={resolveAssets(page)}
       creator={resolveCreator(page.slug, page.creator)}
       publishableKey={STRIPE_PUBLISHABLE_KEY}

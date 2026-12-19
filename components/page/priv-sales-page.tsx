@@ -9,6 +9,8 @@ import { trackEvent } from "@/lib/track-client"
 import type { OfferId, PricingTable } from "@/lib/pricing/resolve"
 import type { PrivAssets } from "@/lib/admin/templates"
 import { PROFILE_COPY, creatorForSlug, type Creator } from "@/lib/page/profile-copy"
+import { resolveLook } from "@/lib/admin/look"
+import type { PageLook } from "@/lib/admin/types"
 import InPrivCheckout, { type CheckoutOffer } from "./inpriv-checkout"
 import { MediaView } from "./media-view"
 import { PlanDialog } from "./plan-dialog"
@@ -74,13 +76,14 @@ type PrivSalesPageProps = {
   publishableKey: string
   initialTable: PricingTable
   creator?: Creator
+  look?: PageLook
 }
 
 const INTL_LOCALES: Record<PrivLocale, string> = { en: "en-US", es: "es-ES", pt: "pt-BR", hi: "hi-IN", zh: "zh-CN" }
 
 type Downsell = "vip" | "basic" | "exclusive" | "exit"
 
-export default function PrivSalesPage({ slug, assets, publishableKey, initialTable, creator: creatorProp }: PrivSalesPageProps) {
+export default function PrivSalesPage({ slug, assets, publishableKey, initialTable, creator: creatorProp, look }: PrivSalesPageProps) {
   const creator = creatorProp ?? creatorForSlug(slug)
   const { coverImage, profileImage, vipDownsellImage, basicDownsellVideo } = assets
   const baseOffers = useMemo(() => [
@@ -102,9 +105,10 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutOffer | null>(null)
   const [showDownsell, setShowDownsell] = useState<Downsell | false>(false)
-  const isPage3Clone = slug === "page3" || slug === "page5"
-  const redesign = slug === "page" || slug === "page1" || slug === "page2" || isPage3Clone
-  const isPage2Style = slug === "page2" || isPage3Clone
+  const resolvedLook = resolveLook(slug, look)
+  const isPage3Clone = resolvedLook === "page3"
+  const redesign = true
+  const isPage2Style = resolvedLook === "page2" || isPage3Clone
   const useStripeHostedCheckout = isPage3Clone
   const [redirectingToStripe, setRedirectingToStripe] = useState(false)
 
