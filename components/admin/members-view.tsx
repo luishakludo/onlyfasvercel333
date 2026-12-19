@@ -29,7 +29,7 @@ export function MembersView() {
       </header>
 
       {!members.configured && (
-        <ErrorNote>A área de membros ainda não está ativa. Rode o arquivo scripts/membros.sql no Supabase e configure SUPABASE_SERVICE_ROLE_KEY.</ErrorNote>
+        <ErrorNote>A área de membros ainda não está ativa. Rode o arquivo scripts/membros.sql no SQL Editor do Supabase.</ErrorNote>
       )}
       {members.loadError && <ErrorNote>{members.loadError}</ErrorNote>}
 
