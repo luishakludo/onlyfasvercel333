@@ -9,7 +9,6 @@ import { ChatView } from "@/components/home/chat-view"
 import { FeedView } from "@/components/home/feed-view"
 import { HomeHeader } from "@/components/home/home-header"
 import { SubscriptionsView } from "@/components/home/subscriptions-view"
-import { TrendingView } from "@/components/home/trending-view"
 
 export function HomeShell() {
   const { account, token, ready, refresh } = useAccount()
@@ -53,7 +52,6 @@ export function HomeShell() {
       <main className="mx-auto w-full max-w-xl px-4 pt-5 pb-36">
         <div key={tab} className="home-page">
           {tab === "feed" && <FeedView likedIds={likedIds} onToggleLike={toggleLike} />}
-          {tab === "trending" && <TrendingView />}
           {tab === "subs" && (
             <SubscriptionsView
               loggedIn={Boolean(account)}
