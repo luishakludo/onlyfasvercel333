@@ -1,11 +1,14 @@
 /**
- * Conversa de recuperação baseada em árvore de decisão (sem IA em tempo real).
+ * Conversa de recuperação baseada em árvore de decisão.
+ *
+ * O texto do motor é sempre escrito em inglês; a tradução para o idioma do navegador
+ * acontece na camada de interface. A leitura do que o visitante escreveu pode vir de
+ * duas fontes: regex em inglês (rápido) ou uma dica (`ReplyHint`) vinda da IA ou de um
+ * botão de resposta rápida, que funciona em qualquer idioma.
  *
  * Etapa 1: quebra-gelo curto.
  * Etapa 2: descobrir por que a pessoa ia embora (preço, dúvida, desconfiança, indecisão...).
  * Etapa 3: apresentar uma possibilidade adequada, sempre deixando a decisão livre.
- *
- * O estado guarda o que já foi dito, mostrado e recusado para a conversa não ficar circular.
  */
 
 export type DealKey = "exit" | "basic"
@@ -25,6 +28,19 @@ export type BotMessage =
   | { kind: "offer"; deal: DealKey }
 
 export type Objection = "price" | "info" | "trust" | "undecided" | "wrong" | "curious"
+
+export type Intent = "irritated" | "ai" | "notInterested" | "interested" | Objection | "other"
+
+/** Leitura já interpretada de uma resposta (vinda da IA ou de um botão). */
+export type ReplyHint = {
+  intent?: Intent
+  answer?: "yes" | "no" | "neither"
+  priceKind?: "value" | "moment" | "unclear"
+  wants?: "basic" | "full" | "none"
+  positive?: boolean
+}
+
+export type ReplyOption = { label: string; hint: ReplyHint }
 
 export type Stage =
   | "greet"
@@ -53,12 +69,14 @@ export type RecoveryState = {
   peekDeclined: boolean
   shown: DealKey[]
   declined: DealKey[]
-  /** Respostas que não foram entendidas em sequência. */
+  /** Respostas não entendidas em sequência. */
   unknown: number
+  /** Total de vezes que a conversa se perdeu; evita voltar a perguntar para sempre. */
+  confused: number
   turns: number
 }
 
-export type RecoveryTurn = { state: RecoveryState; bot: BotMessage[] }
+export type RecoveryTurn = { state: RecoveryState; bot: BotMessage[]; options?: ReplyOption[] }
 
 /* ------------------------------------------------------------------ */
 /* Ritmo das mensagens                                                 */
@@ -118,26 +136,62 @@ const POSITIVE = /\b(nice|beautiful|pretty|hot|sexy|wow|love|great|amazing|good|
 const WANTS_BASIC = /\b(basic|small|smaller|cheap|cheaper|few|less|first|lowest|simple)\b/
 const WANTS_FULL = /\b(full|vip|everything|all|premium|complete|bigger|more|exclusive)\b/
 
-type Intent = "irritated" | "ai" | "notInterested" | "interested" | Objection | "other"
+type Reading = {
+  text: string
+  intent: Intent
+  yes: boolean
+  no: boolean
+  priceKind: "value" | "moment" | "unclear"
+  wants: "basic" | "full" | "none"
+  positive: boolean
+}
 
-type Reading = { text: string; intent: Intent; yes: boolean; no: boolean }
+function regexIntent(text: string): Intent {
+  if (matches(text, IRRITATED)) return "irritated"
+  if (matches(text, ASKS_AI)) return "ai"
+  if (matches(text, NOT_INTERESTED)) return "notInterested"
+  if (matches(text, WANTS_TO_BUY)) return "interested"
+  if (matches(text, TRUST)) return "trust"
+  if (matches(text, PRICE)) return "price"
+  if (matches(text, WRONG)) return "wrong"
+  if (matches(text, INFO)) return "info"
+  if (matches(text, CURIOUS)) return "curious"
+  if (matches(text, UNDECIDED)) return "undecided"
+  return "other"
+}
 
-function read(raw: string): Reading {
+function read(raw: string, hint?: ReplyHint): Reading {
   const text = clean(raw)
+
+  if (hint) {
+    return {
+      text,
+      intent: hint.intent ?? "other",
+      yes: hint.answer === "yes",
+      no: hint.answer === "no",
+      priceKind: hint.priceKind ?? "unclear",
+      wants: hint.wants ?? "none",
+      positive: hint.positive ?? false,
+    }
+  }
+
   const hasYes = matches(text, YES)
   const hasNo = matches(text, NO)
-  let intent: Intent = "other"
-  if (matches(text, IRRITATED)) intent = "irritated"
-  else if (matches(text, ASKS_AI)) intent = "ai"
-  else if (matches(text, NOT_INTERESTED)) intent = "notInterested"
-  else if (matches(text, WANTS_TO_BUY)) intent = "interested"
-  else if (matches(text, TRUST)) intent = "trust"
-  else if (matches(text, PRICE)) intent = "price"
-  else if (matches(text, WRONG)) intent = "wrong"
-  else if (matches(text, INFO)) intent = "info"
-  else if (matches(text, CURIOUS)) intent = "curious"
-  else if (matches(text, UNDECIDED)) intent = "undecided"
-  return { text, intent, yes: hasYes && !hasNo, no: hasNo && !hasYes }
+  return {
+    text,
+    intent: regexIntent(text),
+    yes: hasYes && !hasNo,
+    no: hasNo && !hasYes,
+    priceKind: matches(text, VALUE) ? "value" : matches(text, MOMENT) ? "moment" : "unclear",
+    wants: matches(text, WANTS_BASIC) ? "basic" : matches(text, WANTS_FULL) ? "full" : "none",
+    positive: matches(text, POSITIVE),
+  }
+}
+
+/** Indica se o regex em inglês não conseguiu entender a mensagem e vale pedir ajuda à IA. */
+export function needsHelp(input: string) {
+  const reading = read(input)
+  return reading.intent === "other" && !reading.yes && !reading.no
 }
 
 const OBJECTIONS: Intent[] = ["price", "info", "trust", "undecided", "wrong", "curious"]
@@ -157,6 +211,53 @@ const unique = <T>(list: T[], item: T) => (list.includes(item) ? list : [...list
 const go = (state: RecoveryState, patch: Partial<RecoveryState> = {}): RecoveryState => ({ ...state, unknown: 0, ...patch })
 
 const available = (state: RecoveryState, deal: DealKey) => !state.shown.includes(deal) && !state.declined.includes(deal)
+
+/* ------------------------------------------------------------------ */
+/* Respostas rápidas (no máximo 3 por pergunta)                        */
+/* ------------------------------------------------------------------ */
+
+const REASON_OPTIONS: ReplyOption[] = [
+  { label: "The price", hint: { intent: "price" } },
+  { label: "What's inside", hint: { intent: "info" } },
+  { label: "Just looking around", hint: { intent: "curious" } },
+]
+
+const PRICE_KIND_OPTIONS: ReplyOption[] = [
+  { label: "Not worth it for me", hint: { intent: "price", priceKind: "value" } },
+  { label: "Bad timing, money-wise", hint: { intent: "price", priceKind: "moment" } },
+]
+
+const SHOW_ME_OPTIONS: ReplyOption[] = [
+  { label: "Yes, show me", hint: { answer: "yes" } },
+  { label: "No thanks", hint: { answer: "no" } },
+]
+
+const PLAN_CHECK_OPTIONS: ReplyOption[] = [
+  { label: "Yes, I saw", hint: { answer: "yes" } },
+  { label: "Not really", hint: { answer: "no" } },
+]
+
+const PLAN_CHOOSE_OPTIONS: ReplyOption[] = [
+  { label: "The full album", hint: { wants: "full" } },
+  { label: "The basic one", hint: { wants: "basic" } },
+]
+
+const TRUST_OPTIONS: ReplyOption[] = [
+  { label: "Yes, that helps", hint: { answer: "yes" } },
+  { label: "Still not sure", hint: { intent: "trust" } },
+]
+
+const AFTER_PREVIEW_OPTIONS: ReplyOption[] = [
+  { label: "Love it", hint: { answer: "yes", positive: true } },
+  { label: "Still too pricey", hint: { intent: "price" } },
+  { label: "Not really my thing", hint: { answer: "no" } },
+]
+
+const UNDECIDED_OPTIONS: ReplyOption[] = [
+  { label: "The price", hint: { intent: "price" } },
+  { label: "What's inside", hint: { intent: "info" } },
+  { label: "Nothing specific", hint: { answer: "no" } },
+]
 
 /* ------------------------------------------------------------------ */
 /* Início                                                              */
@@ -189,6 +290,7 @@ export function startChat(context: RecoveryContext): RecoveryTurn {
       shown: [],
       declined: [],
       unknown: 0,
+      confused: 0,
       turns: 0,
     },
     bot: lines(...chosen.bot),
@@ -213,6 +315,7 @@ function askOffer(state: RecoveryState, deal: DealKey, context: RecoveryContext,
   return {
     state: go(state, { stage: "offerAsk", pending: deal }),
     bot: lines(...lead, offerPitch(deal, context), ask),
+    options: SHOW_ME_OPTIONS,
   }
 }
 
@@ -238,22 +341,27 @@ function declineOffer(state: RecoveryState, context: RecoveryContext, lead: stri
   return farewell(next)
 }
 
+function nextDeal(state: RecoveryState): DealKey | null {
+  return available(state, "exit") ? "exit" : available(state, "basic") ? "basic" : null
+}
+
 /* ------------------------------------------------------------------ */
 /* Ramificações de objeção                                             */
 /* ------------------------------------------------------------------ */
 
-function priceReply(state: RecoveryState, context: RecoveryContext, text: string): RecoveryTurn {
+function priceReply(state: RecoveryState, context: RecoveryContext, kind: Reading["priceKind"]): RecoveryTurn {
   const next = go(state, { objections: unique(state.objections, "price") })
 
-  if (matches(text, VALUE)) {
+  if (kind === "value") {
     if (next.previewSeen) return askOffer(next, "exit", context, ["fair, I get it"])
     return {
       state: go(next, { stage: "previewAsk", infoGiven: true }),
       bot: lines("fair, I get it haha", "the full album has everything unlocked, not just a few pics", "want a little peek at what's in it?"),
+      options: SHOW_ME_OPTIONS,
     }
   }
 
-  if (matches(text, MOMENT)) {
+  if (kind === "moment") {
     if (available(next, "basic")) return askOffer(next, "basic", context, ["totally get it, no stress"])
     return farewell(next)
   }
@@ -261,19 +369,21 @@ function priceReply(state: RecoveryState, context: RecoveryContext, text: string
   return {
     state: go(next, { stage: "planCheck" }),
     bot: lines("yeah, makes sense", "did you get to see the difference between the plans?"),
+    options: PLAN_CHECK_OPTIONS,
   }
 }
 
-function priceBranch(state: RecoveryState, context: RecoveryContext, text: string): RecoveryTurn {
+function priceBranch(state: RecoveryState, context: RecoveryContext, kind: Reading["priceKind"]): RecoveryTurn {
   if (state.objections.includes("price")) {
-    const deal: DealKey | null = available(state, "exit") ? "exit" : available(state, "basic") ? "basic" : null
+    const deal = nextDeal(state)
     if (!deal) return farewell(state)
     return askOffer(go(state), deal, context, ["yeah, got it"])
   }
-  if (matches(text, VALUE) || matches(text, MOMENT)) return priceReply(state, context, text)
+  if (kind !== "unclear") return priceReply(state, context, kind)
   return {
     state: go(state, { stage: "priceDetail", objections: unique(state.objections, "price") }),
     bot: lines(pick(["ahh got it", "okay, I get it"], state.turns), "was it more the price itself, or just not the right moment?"),
+    options: PRICE_KIND_OPTIONS,
   }
 }
 
@@ -281,11 +391,16 @@ function infoBranch(state: RecoveryState, context: RecoveryContext): RecoveryTur
   const next = go(state, { objections: unique(state.objections, "info") })
   if (next.infoGiven) {
     if (next.previewSeen) return askOffer(next, "exit", context, ["that's pretty much it"])
-    return { state: go(next, { stage: "previewAsk" }), bot: lines("I explained the main stuff above haha", "want a peek instead?") }
+    return {
+      state: go(next, { stage: "previewAsk" }),
+      bot: lines("I explained the main stuff above haha", "want a peek instead?"),
+      options: SHOW_ME_OPTIONS,
+    }
   }
   return {
     state: go(next, { stage: "previewAsk", infoGiven: true }),
     bot: lines("sure, quick version", "the full album has everything unlocked, the basic one is just a few selected photos", "want a little peek at what's inside?"),
+    options: SHOW_ME_OPTIONS,
   }
 }
 
@@ -299,6 +414,7 @@ function trustBranch(state: RecoveryState): RecoveryTurn {
   return {
     state: go(state, { stage: "trustAsk", objections: unique(state.objections, "trust") }),
     bot: lines("totally fair, good to check first", "payment goes through Stripe and you get your access right after paying", "does that help, or is something else bugging you?"),
+    options: TRUST_OPTIONS,
   }
 }
 
@@ -307,6 +423,7 @@ function undecidedBranch(state: RecoveryState): RecoveryTurn {
   return {
     state: go(state, { stage: "undecidedAsk", objections: unique(state.objections, "undecided") }),
     bot: lines("no rush at all haha", "is something specific still making you unsure?"),
+    options: UNDECIDED_OPTIONS,
   }
 }
 
@@ -321,6 +438,7 @@ function curiousBranch(state: RecoveryState): RecoveryTurn {
   return {
     state: go(state, { stage: "previewAsk", objections: unique(state.objections, "curious") }),
     bot: lines("ahh nice, no rush at all", "you pick a package and get access to the content", "want a quick peek first?"),
+    options: SHOW_ME_OPTIONS,
   }
 }
 
@@ -328,7 +446,7 @@ function curiousBranch(state: RecoveryState): RecoveryTurn {
 function routeObjection(state: RecoveryState, reading: Reading, context: RecoveryContext): RecoveryTurn | null {
   switch (reading.intent) {
     case "price":
-      return priceBranch(state, context, reading.text)
+      return priceBranch(state, context, reading.priceKind)
     case "info":
       return infoBranch(state, context)
     case "trust":
@@ -355,29 +473,49 @@ function showPreview(state: RecoveryState, context: RecoveryContext): RecoveryTu
       ...images.map<BotMessage>((src) => ({ kind: "image", src })),
       t("and that's only a small part, what do you think?"),
     ],
+    options: AFTER_PREVIEW_OPTIONS,
   }
 }
 
-function unknownReply(state: RecoveryState): RecoveryTurn {
+/**
+ * Resposta não entendida. Nunca repete "what do you mean": primeiro oferece as opções
+ * mais comuns, depois muda de assunto (prévia/oferta) e, se continuar perdida, encerra.
+ */
+function unknownReply(state: RecoveryState, context: RecoveryContext): RecoveryTurn {
   const count = state.unknown + 1
-  if (count === 1) {
-    return { state: { ...state, unknown: count }, bot: lines("hmm, I didn't quite get that haha", "what do you mean?") }
+  const confused = state.confused + 1
+
+  if (confused > 3) {
+    return { state: { ...state, stage: "end", unknown: 2, confused }, bot: lines("no problem at all", "I'm here if you need anything :)") }
   }
-  if (count === 2) {
+
+  if (count === 1) {
     return {
-      state: { ...state, stage: "discover", unknown: count },
-      bot: lines("sorry, still lost haha", "is it more the price, what's inside, or you're just looking around?"),
+      state: { ...state, stage: "discover", unknown: count, confused },
+      bot: lines(pick(["sorry, I lost you for a sec haha", "hmm, I'm not sure I followed haha"], state.turns), "which one is closer to what happened?"),
+      options: REASON_OPTIONS,
     }
   }
-  return { state: { ...state, stage: "end", unknown: 2 }, bot: lines("no problem at all", "I'm here if you need anything :)") }
+
+  if (state.previewSeen) {
+    const deal = nextDeal(state)
+    if (deal) return { ...askOffer({ ...state, confused }, deal, context, ["no worries, let me just show you something"]) }
+    return { state: { ...state, stage: "end", unknown: 2, confused }, bot: lines("no problem at all", "I'm here if you need anything :)") }
+  }
+
+  return {
+    state: go({ ...state, confused }, { stage: "previewAsk", infoGiven: true }),
+    bot: lines("no worries, let me show you something instead", "want a little peek at what's inside?"),
+    options: SHOW_ME_OPTIONS,
+  }
 }
 
 /* ------------------------------------------------------------------ */
 /* Roteador principal                                                  */
 /* ------------------------------------------------------------------ */
 
-function route(state: RecoveryState, input: string, context: RecoveryContext): RecoveryTurn {
-  const reading = read(input)
+function route(state: RecoveryState, input: string, context: RecoveryContext, hint?: ReplyHint): RecoveryTurn {
+  const reading = read(input, hint)
 
   if (reading.intent === "irritated") return farewell(state, true)
 
@@ -391,7 +529,7 @@ function route(state: RecoveryState, input: string, context: RecoveryContext): R
   if (reading.intent === "notInterested") return farewell(go(state))
 
   if (reading.intent === "interested") {
-    const deal: DealKey = matches(reading.text, WANTS_BASIC) ? "basic" : (state.pending ?? "exit")
+    const deal: DealKey = reading.wants === "basic" ? "basic" : (state.pending ?? "exit")
     if (state.shown.includes(deal)) return { state: go(state), bot: lines("just tap the button on the card :)") }
     return showOffer(state, deal, ["sure, here you go :)"])
   }
@@ -405,6 +543,7 @@ function route(state: RecoveryState, input: string, context: RecoveryContext): R
         return {
           state: go(state, { stage: "discover" }),
           bot: lines("so I saw you were about to leave", pick(DISCOVER_QUESTIONS, state.turns)),
+          options: REASON_OPTIONS,
         }
       }
 
@@ -418,110 +557,127 @@ function route(state: RecoveryState, input: string, context: RecoveryContext): R
           : good
             ? "good good haha"
             : "haha nice"
-      return { state: go(state, { stage: "discover" }), bot: lines(mood, pick(DISCOVER_QUESTIONS, state.turns)) }
+      return {
+        state: go(state, { stage: "discover" }),
+        bot: lines(mood, pick(DISCOVER_QUESTIONS, state.turns)),
+        options: REASON_OPTIONS,
+      }
     }
 
     case "discover": {
       const branch = routeObjection(state, reading, context)
       if (branch) return branch
       if (reading.yes) {
-        return { state: go(state), bot: lines("what was it?", "the price, what's inside, something else?") }
+        return { state: go(state), bot: lines("what was it?", "the price, what's inside, something else?"), options: REASON_OPTIONS }
       }
       if (reading.no) {
-        return { state: go(state, { stage: "lookingAsk" }), bot: lines("ahh okay", "so you were just looking around?") }
+        return { state: go(state, { stage: "lookingAsk" }), bot: lines("ahh okay", "so you were just looking around?"), options: SHOW_ME_OPTIONS.map((o, i) => (i === 0 ? { ...o, label: "Yes, just looking" } : { ...o, label: "No, something else" })) }
       }
-      return unknownReply(state)
+      return unknownReply(state, context)
     }
 
     case "lookingAsk": {
       const branch = routeObjection(state, reading, context)
       if (branch) return branch
       if (reading.yes) return curiousBranch(state)
-      if (reading.no) return { state: go(state, { stage: "discover" }), bot: lines("then what made you leave?") }
-      return unknownReply(state)
+      if (reading.no) return { state: go(state, { stage: "discover" }), bot: lines("then what made you leave?"), options: REASON_OPTIONS }
+      return unknownReply(state, context)
     }
 
     case "priceDetail": {
-      // Respostas vagas ("idk", "a lot") continuam no assunto do preço; só mudam de ramo se citarem outro tema.
+      // Respostas vagas continuam no assunto do preço; só mudam de ramo se citarem outro tema.
       if (reading.intent === "info" || reading.intent === "trust" || reading.intent === "wrong") {
-        return routeObjection(state, reading, context) ?? priceReply(state, context, reading.text)
+        return routeObjection(state, reading, context) ?? priceReply(state, context, reading.priceKind)
       }
-      return priceReply(state, context, reading.text)
+      return priceReply(state, context, reading.priceKind)
     }
 
     case "planCheck": {
       if (reading.yes || reading.no) {
         if (state.infoGiven) {
-          return { state: go(state, { stage: "planChoose" }), bot: lines("so which feels closer, the full album or the basic one?") }
+          return {
+            state: go(state, { stage: "planChoose" }),
+            bot: lines("so which feels closer, the full album or the basic one?"),
+            options: PLAN_CHOOSE_OPTIONS,
+          }
         }
         return {
           state: go(state, { stage: "planChoose", infoGiven: true }),
           bot: lines("quick version", "the full album has everything unlocked, the basic one is just a few selected photos", "which one feels closer to what you want?"),
+          options: PLAN_CHOOSE_OPTIONS,
         }
       }
       const branch = routeObjection(state, reading, context)
       if (branch) return branch
-      return unknownReply(state)
+      return unknownReply(state, context)
     }
 
     case "planChoose": {
-      if (matches(reading.text, WANTS_BASIC) && available(state, "basic")) return askOffer(state, "basic", context, ["makes sense"])
-      if (matches(reading.text, WANTS_FULL) && available(state, "exit")) return askOffer(state, "exit", context, ["nice choice"])
+      if (reading.wants === "basic" && available(state, "basic")) return askOffer(state, "basic", context, ["makes sense"])
+      if (reading.wants === "full" && available(state, "exit")) return askOffer(state, "exit", context, ["nice choice"])
       if (reading.yes && available(state, "exit")) return askOffer(state, "exit", context)
       if (reading.no) return farewell(state)
       const branch = routeObjection(state, reading, context)
       if (branch) return branch
-      return unknownReply(state)
+      return unknownReply(state, context)
     }
 
     case "previewAsk": {
       if (reading.yes) return state.previewSeen ? askOffer(state, "exit", context) : showPreview(state, context)
       if (reading.no) {
         if (state.peekDeclined) return farewell(state)
-        return { state: go(state, { stage: "discover", peekDeclined: true }), bot: lines("all good", "is there anything else you were unsure about?") }
+        return {
+          state: go(state, { stage: "discover", peekDeclined: true }),
+          bot: lines("all good", "is there anything else you were unsure about?"),
+          options: REASON_OPTIONS,
+        }
       }
       const branch = routeObjection(state, reading, context)
       if (branch) return branch
-      return unknownReply(state)
+      return unknownReply(state, context)
     }
 
     case "afterPreview": {
-      if (reading.intent === "price") return priceBranch(state, context, reading.text)
+      if (reading.intent === "price") return priceBranch(state, context, reading.priceKind)
       if (reading.intent === "trust") return trustBranch(state)
-      if (reading.yes || matches(reading.text, POSITIVE)) {
-        const deal: DealKey | null = available(state, "exit") ? "exit" : available(state, "basic") ? "basic" : null
+      if (reading.yes || reading.positive) {
+        const deal = nextDeal(state)
         if (!deal) return farewell(state)
         return askOffer(state, deal, context, ["glad you liked it"])
       }
-      if (reading.no) return { state: go(state, { stage: "discover" }), bot: lines("ahh okay", "what was missing for you?") }
+      if (reading.no) return { state: go(state, { stage: "discover" }), bot: lines("ahh okay", "what was missing for you?"), options: REASON_OPTIONS }
       const branch = routeObjection(state, reading, context)
       if (branch) return branch
-      return unknownReply(state)
+      return unknownReply(state, context)
     }
 
     case "trustAsk": {
-      if (reading.intent === "price" || reading.intent === "info") return routeObjection(state, reading, context) ?? unknownReply(state)
+      if (reading.intent === "price" || reading.intent === "info") return routeObjection(state, reading, context) ?? unknownReply(state, context)
       if (reading.yes) {
-        const deal: DealKey | null = available(state, "exit") ? "exit" : available(state, "basic") ? "basic" : null
+        const deal = nextDeal(state)
         if (!deal) return farewell(state)
         return askOffer(state, deal, context, ["glad it helps :)"])
       }
       if (reading.no || reading.intent === "trust") return trustBranch(state)
       const branch = routeObjection(state, reading, context)
       if (branch) return branch
-      return unknownReply(state)
+      return unknownReply(state, context)
     }
 
     case "undecidedAsk": {
       if (reading.intent === "undecided") return undecidedBranch(state)
       const branch = routeObjection(state, reading, context)
       if (branch) return branch
-      if (reading.yes) return { state: go(state, { stage: "discover" }), bot: lines("what is it?") }
+      if (reading.yes) return { state: go(state, { stage: "discover" }), bot: lines("what is it?"), options: REASON_OPTIONS }
       if (reading.no || reading.intent === "other") {
         if (state.previewSeen) return askOffer(state, "exit", context, ["alright, take your time"])
-        return { state: go(state, { stage: "previewAsk" }), bot: lines("alright, take your time", "want a little peek at what's inside while you decide?") }
+        return {
+          state: go(state, { stage: "previewAsk" }),
+          bot: lines("alright, take your time", "want a little peek at what's inside while you decide?"),
+          options: SHOW_ME_OPTIONS,
+        }
       }
-      return unknownReply(state)
+      return unknownReply(state, context)
     }
 
     case "wrongAsk": {
@@ -534,6 +690,7 @@ function route(state: RecoveryState, input: string, context: RecoveryContext): R
       return {
         state: go(state, { stage: "previewAsk" }),
         bot: lines("got it", "honestly I only have what you saw on the page", "want a peek to see if it's close?"),
+        options: SHOW_ME_OPTIONS,
       }
     }
 
@@ -543,7 +700,7 @@ function route(state: RecoveryState, input: string, context: RecoveryContext): R
       if (reading.no) return declineOffer(state, context, "no worries")
       const branch = routeObjection(state, reading, context)
       if (branch) return branch
-      return unknownReply(state)
+      return unknownReply(state, context)
     }
 
     case "offerShown": {
@@ -552,7 +709,7 @@ function route(state: RecoveryState, input: string, context: RecoveryContext): R
       if (reading.intent === "undecided") return { state: go(state), bot: lines("no rush, it'll be there whenever you want") }
       const branch = routeObjection(state, reading, context)
       if (branch) return branch
-      return unknownReply(state)
+      return unknownReply(state, context)
     }
 
     case "end": {
@@ -564,8 +721,8 @@ function route(state: RecoveryState, input: string, context: RecoveryContext): R
   }
 }
 
-/** Decide a próxima fala da modelo a partir do que o visitante escreveu. */
-export function advanceChat(state: RecoveryState, input: string, context: RecoveryContext): RecoveryTurn {
-  const turn = route(state, input, context)
+/** Decide a próxima fala da modelo a partir do que o visitante escreveu (ou escolheu). */
+export function advanceChat(state: RecoveryState, input: string, context: RecoveryContext, hint?: ReplyHint): RecoveryTurn {
+  const turn = route(state, input, context, hint)
   return { ...turn, state: { ...turn.state, turns: state.turns + 1 } }
 }
