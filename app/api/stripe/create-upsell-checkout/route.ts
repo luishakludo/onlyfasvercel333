@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     const origin = new URL(request.url).origin
     const source = await getSalesPage(grant.pageSlug)
     const backTo = parsed.data.ref.startsWith("cs_")
-      ? `${origin}/entrega?product=${grant.pageSlug}&session_id=${parsed.data.ref}`
+      ? `${origin}/entrega?product=${grant.pageSlug}&session_id=${parsed.data.ref}&upsell=1`
       : `${origin}${source ? pagePath(source) : "/"}`
     const metadata = {
       source: "inpriv",
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
             },
           },
         ],
-        success_url: `${origin}/entrega?product=${offer.targetPage}&session_id={CHECKOUT_SESSION_ID}`,
+        success_url: `${origin}/entrega?product=${offer.targetPage}&session_id={CHECKOUT_SESSION_ID}&upsell=1`,
         cancel_url: backTo,
         metadata,
         payment_intent_data: { metadata },

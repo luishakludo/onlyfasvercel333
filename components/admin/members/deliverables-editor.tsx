@@ -24,6 +24,7 @@ async function patch(body: Record<string, unknown>) {
 function Row({ item, onChanged, onError }: { item: AdminDeliverable; onChanged: () => void; onError: (message: string) => void }) {
   const [collection, setCollection] = useState(item.collection)
   const [title, setTitle] = useState(item.title)
+  const [description, setDescription] = useState(item.description)
 
   async function run(body: Record<string, unknown>) {
     try {
@@ -57,8 +58,10 @@ function Row({ item, onChanged, onError }: { item: AdminDeliverable; onChanged: 
           ))}
       </div>
       <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-3">
-        <input aria-label="Coleção" value={collection} maxLength={60} onChange={(event) => setCollection(event.target.value)} onBlur={() => collection !== item.collection && run({ collection })} className="clay-input" placeholder="Coleção" />
-        <input aria-label="Título" value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} onBlur={() => title !== item.title && run({ title })} className="clay-input" placeholder="Título (opcional)" />
+        <select aria-label="Onde aparece" value={item.section} onChange={(event) => run({ section: event.target.value })} className="clay-input">
+          <option value="media">Mídia (grade)</option>
+          <option value="post">Postagem (feed)</option>
+        </select>
         <select aria-label="Plano" value={item.plan} onChange={(event) => run({ plan: event.target.value })} className="clay-input">
           {PLANS.map((plan) => (
             <option key={plan} value={plan}>
@@ -66,6 +69,11 @@ function Row({ item, onChanged, onError }: { item: AdminDeliverable; onChanged: 
             </option>
           ))}
         </select>
+        <input aria-label="Coleção" value={collection} maxLength={60} onChange={(event) => setCollection(event.target.value)} onBlur={() => collection !== item.collection && run({ collection })} className="clay-input" placeholder="Coleção" />
+        {item.section === "post" && (
+          <input aria-label="Legenda da postagem" value={description} maxLength={500} onChange={(event) => setDescription(event.target.value)} onBlur={() => description !== item.description && run({ description })} className="clay-input sm:col-span-3" placeholder="Legenda da postagem" />
+        )}
+        <input aria-label="Título" value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} onBlur={() => title !== item.title && run({ title })} className="clay-input sm:col-span-3" placeholder="Título (opcional)" />
       </div>
       <div className="flex items-center gap-3">
         <ClaySwitch checked={item.published} onChange={(published) => run({ published })} label="Publicado" />
@@ -81,6 +89,8 @@ export function DeliverablesEditor({ pages }: { pages: PageOption[] }) {
   const [page, setPage] = useState(pages[0]?.slug ?? "")
   const [plan, setPlan] = useState<Plan>("basic")
   const [collection, setCollection] = useState("Geral")
+  const [section, setSection] = useState<"media" | "post">("media")
+  const [caption, setCaption] = useState("")
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState("")
   const [error, setError] = useState("")
@@ -116,7 +126,7 @@ export function DeliverablesEditor({ pages }: { pages: PageOption[] }) {
         const save = await fetch("/api/admin/members/deliverables", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pageSlug: activePage, plan, kind: signed.kind, collection: collection.trim() || "Geral", title: "", description: "", storagePath: signed.path }),
+          body: JSON.stringify({ pageSlug: activePage, plan, kind: signed.kind, section, collection: collection.trim() || "Geral", title: "", description: section === "post" ? caption.trim() : "", storagePath: signed.path }),
         })
         if (!save.ok) throw new Error((await save.json().catch(() => null))?.error ?? "Não foi possível registrar o arquivo.")
         done += 1
@@ -163,6 +173,23 @@ export function DeliverablesEditor({ pages }: { pages: PageOption[] }) {
             )}
           </Field>
           <Field label="Coleção">{(id) => <input id={id} value={collection} maxLength={60} onChange={(event) => setCollection(event.target.value)} className="clay-input" />}</Field>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Onde aparece">
+            {(id) => (
+              <select id={id} value={section} onChange={(event) => setSection(event.target.value as "media" | "post")} className="clay-input">
+                <option value="media">Mídia: grade do perfil (entrega em massa)</option>
+                <option value="post">Postagem: feed e perfil, com legenda</option>
+              </select>
+            )}
+          </Field>
+          {section === "post" && (
+            <div className="sm:col-span-2">
+              <Field label="Legenda das postagens (vale para todos os arquivos deste envio)">
+                {(id) => <input id={id} value={caption} maxLength={500} onChange={(event) => setCaption(event.target.value)} className="clay-input" placeholder="Ex.: Rate me 1-10" />}
+              </Field>
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple hidden onChange={(event) => upload(event.target.files)} />

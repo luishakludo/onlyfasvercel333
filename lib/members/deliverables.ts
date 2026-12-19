@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { CONTENT_BUCKET, getServiceSupabase } from "./db"
-import { PLANS, type ContentKind, type Plan } from "./types"
+import { PLANS, type ContentKind, type ContentSection, type Plan } from "./types"
 
 export const UPLOAD_TYPES: Record<string, { ext: string; kind: ContentKind }> = {
   "image/jpeg": { ext: "jpg", kind: "photo" },
@@ -18,6 +18,7 @@ export const deliverableCreateSchema = z.object({
   pageSlug: slugSchema,
   plan: z.enum(PLANS),
   kind: z.enum(["photo", "video"]),
+  section: z.enum(["post", "media"]).default("media"),
   collection: z.string().trim().max(60).default("Geral"),
   title: z.string().trim().max(120).default(""),
   description: z.string().trim().max(500).default(""),
@@ -27,6 +28,7 @@ export const deliverableCreateSchema = z.object({
 export const deliverableUpdateSchema = z.object({
   id: z.string().uuid(),
   plan: z.enum(PLANS).optional(),
+  section: z.enum(["post", "media"]).optional(),
   collection: z.string().trim().max(60).optional(),
   title: z.string().trim().max(120).optional(),
   description: z.string().trim().max(500).optional(),
@@ -39,6 +41,7 @@ export type AdminDeliverable = {
   pageSlug: string
   plan: Plan
   kind: ContentKind
+  section: ContentSection
   collection: string
   title: string
   description: string
@@ -63,6 +66,7 @@ export async function listDeliverables(pageSlug?: string): Promise<AdminDelivera
     pageSlug: row.page_slug,
     plan: row.plan,
     kind: row.kind,
+    section: row.section === "post" ? "post" : "media",
     collection: row.collection,
     title: row.title,
     description: row.description,
@@ -84,6 +88,7 @@ export async function createDeliverable(input: z.infer<typeof deliverableCreateS
     page_slug: input.pageSlug,
     plan: input.plan,
     kind: input.kind,
+    section: input.section,
     collection: input.collection || "Geral",
     title: input.title,
     description: input.description,

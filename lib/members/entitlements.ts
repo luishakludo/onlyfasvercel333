@@ -5,8 +5,9 @@ import { resolveAssets } from "@/lib/admin/templates"
 import { resolveCreator } from "@/lib/page/profile-copy"
 import { fromMinor } from "@/lib/pricing/currencies"
 import { getStripe } from "@/lib/stripe/server"
+import { getMembersConfig } from "./config"
 import { CONTENT_BUCKET, getServiceSupabase } from "./db"
-import { isPlan, PLANS, planFromOfferId, planRank, plansUpTo, type ContentItem, type MemberStatus, type Plan, type Subscription, type SubscriptionContent } from "./types"
+import { DEFAULT_WELCOME, isPlan, PLANS, planFromOfferId, planRank, plansUpTo, type ContentItem, type FeedPost, type MemberStatus, type Plan, type Subscription, type SubscriptionContent } from "./types"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SIGNED_URL_SECONDS = 60 * 60
@@ -128,11 +129,12 @@ function isLive(row: Pick<EntitlementRow, "status" | "ends_at">, now = Date.now(
 }
 
 async function pageInfo() {
-  const config = await getAdminConfig()
+  const [config, members] = await Promise.all([getAdminConfig(), getMembersConfig()])
   return new Map(
     config.pages.map((page) => {
       const creator = resolveCreator(page.slug, page.creator)
-      return [page.slug, { name: creator.name, handle: creator.handle, avatar: resolveAssets(page).profileImage, path: pagePath(page) }] as const
+      const welcome = members.profiles[page.slug]?.welcome.trim() || DEFAULT_WELCOME
+      return [page.slug, { name: creator.name, handle: creator.handle, avatar: resolveAssets(page).profileImage, path: pagePath(page), welcome }] as const
     }),
   )
 }
@@ -145,7 +147,12 @@ function buildSubscription(slug: string, rows: EntitlementRow[], pages: Awaited<
   const status: MemberStatus = live.length ? (live.every((row) => row.status === "canceling") ? "canceling" : "active") : "canceled"
   const renews = live.map((row) => row.renews_at).filter(Boolean).sort()[0] ?? null
   const ends = live.map((row) => row.ends_at).filter(Boolean).sort().at(-1) ?? null
+  const latest = rows.reduce((top, row) => (row.created_at > top.created_at ? row : top))
   return {
+    lastAmount: latest.amount,
+    lastCurrency: latest.currency,
+    lastPaidAt: latest.created_at,
+    welcome: info?.welcome ?? DEFAULT_WELCOME,
     slug,
     modelName: info?.name ?? slug,
     modelHandle: info?.handle ?? "",
@@ -188,12 +195,11 @@ export async function getSubscriptionContent(accountId: string, slug: string): P
   const allowed = subscription.status === "canceled" ? [] : plansUpTo(subscription.plan)
   const { data, error } = await db
     .from("member_deliverables")
-    .select("id, kind, title, description, collection, plan, storage_path")
+    .select("*")
     .eq("page_slug", slug)
     .eq("published", true)
-    .order("collection", { ascending: true })
+    .order("created_at", { ascending: false })
     .order("position", { ascending: true })
-    .order("created_at", { ascending: true })
   if (error) throw error
 
   const all = data ?? []
@@ -212,7 +218,19 @@ export async function getSubscriptionContent(accountId: string, slug: string): P
   const items: ContentItem[] = visible.flatMap((item) => {
     const url = urlByPath.get(item.storage_path)
     return url
-      ? [{ id: item.id, kind: item.kind === "video" ? "video" : "photo", title: item.title ?? "", description: item.description ?? "", collection: item.collection || "Geral", plan: item.plan as Plan, url }]
+      ? [
+          {
+            id: item.id,
+            kind: item.kind === "video" ? "video" : "photo",
+            section: item.section === "post" ? "post" : "media",
+            title: item.title ?? "",
+            description: item.description ?? "",
+            collection: item.collection || "Geral",
+            plan: item.plan as Plan,
+            url,
+            createdAt: item.created_at,
+          } satisfies ContentItem,
+        ]
       : []
   })
 
@@ -221,6 +239,55 @@ export async function getSubscriptionContent(accountId: string, slug: string): P
     items,
     locked: PLANS.filter((plan) => lockedCounts.has(plan)).map((plan) => ({ plan, count: lockedCounts.get(plan) ?? 0 })),
   }
+}
+
+/** Postagens de todas as modelos que o cliente assina e ainda tem acesso, da mais nova para a mais antiga. */
+export async function getMemberFeed(accountId: string, limit = 40): Promise<FeedPost[]> {
+  const [rows, pages] = await Promise.all([rowsFor(accountId), pageInfo()])
+  const bySlug = new Map<string, EntitlementRow[]>()
+  for (const row of rows) bySlug.set(row.page_slug, [...(bySlug.get(row.page_slug) ?? []), row])
+
+  const allowedPlans = new Map<string, Plan[]>()
+  for (const [slug, group] of bySlug) {
+    const subscription = buildSubscription(slug, group, pages)
+    if (subscription.status !== "canceled") allowedPlans.set(slug, plansUpTo(subscription.plan))
+  }
+  if (!allowedPlans.size) return []
+
+  const db = getServiceSupabase()
+  const { data, error } = await db
+    .from("member_deliverables")
+    .select("*")
+    .in("page_slug", [...allowedPlans.keys()])
+    .eq("section", "post")
+    .eq("published", true)
+    .order("created_at", { ascending: false })
+    .limit(limit * 3)
+  if (error) throw error
+
+  const visible = (data ?? []).filter((item) => allowedPlans.get(item.page_slug)?.includes(item.plan as Plan)).slice(0, limit)
+  if (!visible.length) return []
+  const signed = await db.storage.from(CONTENT_BUCKET).createSignedUrls(visible.map((item) => item.storage_path), SIGNED_URL_SECONDS)
+  const urlByPath = new Map((signed.data ?? []).map((entry) => [entry.path, entry.signedUrl]))
+
+  return visible.flatMap((item) => {
+    const url = urlByPath.get(item.storage_path)
+    const info = pages.get(item.page_slug)
+    if (!url) return []
+    return [
+      {
+        id: item.id,
+        slug: item.page_slug,
+        modelName: info?.name ?? item.page_slug,
+        modelHandle: info?.handle ?? "",
+        modelAvatar: info?.avatar ?? "",
+        kind: item.kind === "video" ? "video" : "photo",
+        caption: item.description ?? "",
+        url,
+        createdAt: item.created_at,
+      } satisfies FeedPost,
+    ]
+  })
 }
 
 export type CancelResult = { ok: true; status: MemberStatus; endsAt: string | null } | { ok: false; reason: "not_found" | "failed" }

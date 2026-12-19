@@ -5,12 +5,13 @@ import { EXIT_CHAT_SLUGS, defaultExitChat } from "@/lib/members/types"
 import { EmptyNote, ErrorNote, Segmented } from "./clay"
 import { SaveBar } from "./save-bar"
 import { DeliverablesEditor } from "./members/deliverables-editor"
+import { DeliveryEditor } from "./members/delivery-editor"
 import { ExitChatEditor } from "./members/exit-chat-editor"
 import { SubscribersList } from "./members/subscribers-list"
 import { UpsellEditor } from "./members/upsell-editor"
 import { useMembersConfig } from "./members/use-members-config"
 
-type Tab = "chat" | "upsell" | "content" | "subscribers"
+type Tab = "chat" | "upsell" | "delivery" | "content" | "subscribers"
 
 export function MembersView() {
   const members = useMembersConfig()
@@ -39,6 +40,7 @@ export function MembersView() {
         options={[
           { value: "chat", label: "Chat de saída" },
           { value: "upsell", label: "Ofertas extras" },
+          { value: "delivery", label: "Entrega" },
           { value: "content", label: "Conteúdos" },
           { value: "subscribers", label: "Assinantes" },
         ]}
@@ -66,10 +68,12 @@ export function MembersView() {
         <UpsellEditor upsell={config.upsell} pages={pages} onChange={(upsell) => members.edit((current) => ({ ...current, upsell }))} />
       )}
 
+      {config && tab === "delivery" && <DeliveryEditor config={config} pages={pages} onChange={(next) => members.edit(() => next)} />}
+
       {config && tab === "content" && <DeliverablesEditor pages={pages} />}
       {tab === "subscribers" && <SubscribersList />}
 
-      {(tab === "chat" || tab === "upsell") && (
+      {(tab === "chat" || tab === "upsell" || tab === "delivery") && (
         <SaveBar dirty={members.dirty} saving={members.saving} error={members.error} justSaved={members.justSaved} onSave={members.save} onDiscard={members.discard} />
       )}
     </div>

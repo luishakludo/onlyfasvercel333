@@ -91,8 +91,18 @@ export const upsellOfferSchema = z.object({
   showOn: z.array(z.string().max(60)).max(50).default([]),
 })
 
+export const modelProfileSchema = z.object({
+  /** Mensagem que a modelo "manda" no chat do cliente assim que a compra é vinculada. */
+  welcome: z.string().max(600).default(""),
+})
+
+export const DEFAULT_WELCOME = "Oi amor, que bom que você chegou! Preparei tudo com carinho pra você. Aproveita e me conta o que achou, tá?"
+
 export const membersConfigSchema = z.object({
   exitChats: z.record(exitChatSchema).default({}),
+  /** Páginas cuja entrega acontece dentro da In Priv (conta + conteúdo), em vez de um link externo. */
+  inAppDelivery: z.array(z.string().max(60)).max(50).default([...EXIT_CHAT_SLUGS]),
+  profiles: z.record(modelProfileSchema).default({}),
   upsell: z
     .object({
       enabled: z.boolean().default(false),
@@ -230,6 +240,8 @@ export function defaultExitChat(): ExitChatConfig {
 export function defaultMembersConfig(): MembersConfig {
   return {
     exitChats: Object.fromEntries(EXIT_CHAT_SLUGS.map((slug) => [slug, { ...defaultExitChat(), enabled: true }])),
+    inAppDelivery: [...EXIT_CHAT_SLUGS],
+    profiles: {},
     upsell: { enabled: false, offers: [] },
   }
 }
@@ -259,18 +271,41 @@ export type Subscription = {
   /** Compra única: acesso sem renovação. */
   oneTime: boolean
   pagePath: string
+  /** Último pagamento aprovado dessa modelo. */
+  lastAmount: number | null
+  lastCurrency: string | null
+  lastPaidAt: string
+  /** Mensagem de boas-vindas da modelo, exibida no chat. */
+  welcome: string
 }
 
 export type ContentKind = "photo" | "video"
 
+/** Postagem aparece no feed e no perfil (com legenda); mídia é o entregável em massa, em grade. */
+export type ContentSection = "post" | "media"
+
 export type ContentItem = {
   id: string
   kind: ContentKind
+  section: ContentSection
   title: string
   description: string
   collection: string
   plan: Plan
   url: string
+  createdAt: string
+}
+
+export type FeedPost = {
+  id: string
+  slug: string
+  modelName: string
+  modelHandle: string
+  modelAvatar: string
+  kind: ContentKind
+  caption: string
+  url: string
+  createdAt: string
 }
 
 export type SubscriptionContent = {
