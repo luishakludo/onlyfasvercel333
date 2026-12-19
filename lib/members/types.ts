@@ -151,7 +151,7 @@ export function defaultExitChat(): ExitChatConfig {
 
 export function defaultMembersConfig(): MembersConfig {
   return {
-    exitChats: Object.fromEntries(EXIT_CHAT_SLUGS.map((slug) => [slug, defaultExitChat()])),
+    exitChats: Object.fromEntries(EXIT_CHAT_SLUGS.map((slug) => [slug, { ...defaultExitChat(), enabled: true }])),
     upsell: { enabled: false, offers: [] },
   }
 }

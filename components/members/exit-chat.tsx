@@ -23,28 +23,31 @@ function safeUrl(url: string) {
 type ExitChatProps = {
   config: ExitChatConfig
   onClose: () => void
+  /** Chamado quando a oferta do chat não tem link próprio. */
+  onOfferWithoutLink?: () => void
 }
 
-export function ExitChat({ config, onClose }: ExitChatProps) {
+export function ExitChat({ config, onClose, onOfferWithoutLink }: ExitChatProps) {
   const [lines, setLines] = useState<Line[]>([])
   const [replies, setReplies] = useState<ChatReply[]>([])
   const [typing, setTyping] = useState(false)
   const [draft, setDraft] = useState("")
   const stateRef = useRef<ChatState | null>(null)
   const counter = useRef(0)
-  const alive = useRef(true)
+  const runId = useRef(0)
   const scroller = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
 
   const nextKey = () => `l${(counter.current += 1)}`
 
   const playBot = useCallback(async (turn: ChatTurn) => {
+    const id = runId.current
     stateRef.current = turn.state
     setReplies([])
     for (const message of turn.bot) {
       setTyping(true)
       await new Promise((resolve) => window.setTimeout(resolve, TYPING_MS))
-      if (!alive.current) return
+      if (runId.current !== id) return
       setTyping(false)
       setLines((current) => [...current, { key: `l${(counter.current += 1)}`, from: "bot", message }])
     }
@@ -52,10 +55,10 @@ export function ExitChat({ config, onClose }: ExitChatProps) {
   }, [])
 
   useEffect(() => {
-    alive.current = true
+    runId.current += 1
     void playBot(startChat(config))
     return () => {
-      alive.current = false
+      runId.current += 1
     }
   }, [config, playBot])
 
@@ -92,6 +95,7 @@ export function ExitChat({ config, onClose }: ExitChatProps) {
   const openOffer = (url: string) => {
     const target = safeUrl(url)
     if (target) window.location.assign(target)
+    else if (onOfferWithoutLink) onOfferWithoutLink()
     else onClose()
   }
 

@@ -109,6 +109,30 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
     return () => document.removeEventListener("mouseout", handleExitIntent)
   }, [selectedOffer, showDownsell, chatOpen, exitChat])
 
+  const exitBlocked = useRef(false)
+  exitBlocked.current = Boolean(selectedOffer) || Boolean(showDownsell) || chatOpen
+
+  // No celular não existe mouse saindo da janela: o botão voltar do navegador abre o chat.
+  useEffect(() => {
+    if (!exitChat) return
+    window.history.pushState({ exitGuard: true }, "")
+    const handlePop = () => {
+      if (exitBlocked.current) {
+        window.history.pushState({ exitGuard: true }, "")
+        return
+      }
+      if (exitOfferShown.current) {
+        window.history.back()
+        return
+      }
+      exitOfferShown.current = true
+      window.history.pushState({ exitGuard: true }, "")
+      setChatOpen(true)
+    }
+    window.addEventListener("popstate", handlePop)
+    return () => window.removeEventListener("popstate", handlePop)
+  }, [exitChat])
+
   const viewTracked = useRef(false)
   useEffect(() => {
     if (viewTracked.current) return
@@ -391,7 +415,14 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
         </div>
       )}
 
-      {chatOpen && exitChat && <ExitChat config={exitChat} onClose={() => setChatOpen(false)} />}
+      {chatOpen && exitChat && <ExitChat
+          config={exitChat}
+          onClose={() => setChatOpen(false)}
+          onOfferWithoutLink={() => {
+            setChatOpen(false)
+            setShowDownsell("exit")
+          }}
+        />}
     </main>
   )
 }
