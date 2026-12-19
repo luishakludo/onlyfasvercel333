@@ -36,6 +36,13 @@ const CREATOR_BY_SLUG: Record<string, Creator> = {
     followers: 32800,
     bio: BIO_PAGE3.trim(),
   },
+  page5: {
+    ...CREATOR,
+    name: "Emar B",
+    handle: "emarbt",
+    followers: 32800,
+    bio: BIO_PAGE3.trim(),
+  },
 }
 
 export function creatorForSlug(slug: string): Creator {

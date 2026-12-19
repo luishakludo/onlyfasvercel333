@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { BadgeDollarSign, CalendarCheck, Landmark, Receipt, RefreshCw, Trophy } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { MetricsRange } from "@/lib/admin/types"
+import type { Period } from "@/lib/admin/types"
 import { EmptyNote, ErrorNote, Segmented } from "./clay"
 import { Flag } from "./flag"
 import { countryName, formatDateTime, formatInt, formatMoney, formatPct, formatUsd } from "./format"
@@ -12,7 +12,7 @@ import {
   CHART_CURSOR,
   ChartTooltip,
   Panel,
-  RangeTabs,
+  PeriodPicker,
   RankBadge,
   RankRow,
   RecentSales,
@@ -22,10 +22,16 @@ import {
 } from "./metric-parts"
 import { useMetrics } from "./use-admin-data"
 
-type Source = "stripe" | "shark"
+type Source = "total" | "stripe" | "shark"
 type Ranking = "paises" | "paginas"
 
 const SOURCE_OPTIONS: { value: Source; label: string }[] = [
+  { value: "total", label: "Total" },
+  { value: "stripe", label: "Stripe" },
+  { value: "shark", label: "Shark" },
+]
+
+const SALES_SOURCE_OPTIONS: { value: "stripe" | "shark"; label: string }[] = [
   { value: "stripe", label: "Stripe" },
   { value: "shark", label: "Shark" },
 ]
@@ -36,6 +42,13 @@ const RANKING_OPTIONS: { value: Ranking; label: string }[] = [
 ]
 
 const SOURCE_CHART = {
+  total: {
+    dataKey: "total",
+    color: "#d9992e",
+    currency: "USD",
+    name: "Total",
+    emptyText: "Ainda não há faturamento neste período.",
+  },
   stripe: {
     dataKey: "faturamento",
     color: "#d9992e",
@@ -52,7 +65,7 @@ const SOURCE_CHART = {
   },
 } as const
 
-type Point = { label: string; faturamento: number; shark: number }
+type Point = { label: string; faturamento: number; shark: number; total: number }
 
 function RevenueChart({ series, source }: { series: Point[]; source: Source }) {
   const { dataKey, color, currency, name, emptyText } = SOURCE_CHART[source]
@@ -128,19 +141,20 @@ function RankList({ rows, total, emptyText }: { rows: Row[]; total: number; empt
 const salesLabel = (count: number) => `${formatInt(count)} ${count === 1 ? "venda" : "vendas"}`
 
 export function RevenueView() {
-  const [range, setRange] = useState<MetricsRange>("30d")
-  const [chartSource, setChartSource] = useState<Source>("stripe")
-  const [salesSource, setSalesSource] = useState<Source>("stripe")
+  const [period, setPeriod] = useState<Period>({ range: "30d" })
+  const [chartSource, setChartSource] = useState<Source>("total")
+  const [salesSource, setSalesSource] = useState<"stripe" | "shark">("stripe")
   const [ranking, setRanking] = useState<Ranking>("paises")
-  const { data, error, isLoading, isValidating, mutate } = useMetrics(range)
+  const { data, error, isLoading, isValidating, mutate } = useMetrics(period)
   const totals = data?.totals
 
-  const average = totals && totals.sales > 0 ? totals.revenueUsd / totals.sales : 0
+  const totalSales = totals ? totals.sales + totals.sharkSales : 0
+  const average = totals && totalSales > 0 ? totals.totalRevenueUsd / totalSales : 0
 
   const bestPeriod = useMemo(() => {
     const series = data?.series ?? []
     return series.reduce<{ label: string; faturamento: number } | null>(
-      (best, point) => (point.faturamento > (best?.faturamento ?? 0) ? point : best),
+      (best, point) => (point.total > (best?.faturamento ?? 0) ? { label: point.label, faturamento: point.total } : best),
       null,
     )
   }, [data])
@@ -193,17 +207,17 @@ export function RevenueView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display hidden text-3xl font-bold lg:block">Faturamento</h2>
-          <p className="text-sm text-ink/60 lg:mt-1">Stripe (dólar, fora do país) e Shark (real, Brasil) separados.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <RangeTabs value={range} onChange={setRange} />
-          <button type="button" onClick={() => mutate()} aria-label="Atualizar números" className="clay-btn-soft clay-btn-icon">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display hidden text-3xl font-bold lg:block">Faturamento</h2>
+            <p className="text-sm text-ink/60 text-pretty lg:mt-1">Tudo somado em dólar. Os reais da Shark são convertidos.</p>
+          </div>
+          <button type="button" onClick={() => mutate()} aria-label="Atualizar números" className="clay-btn-soft clay-btn-icon shrink-0">
             <RefreshCw className={isValidating ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
           </button>
         </div>
+        <PeriodPicker value={period} onChange={setPeriod} />
       </div>
 
       {error ? <ErrorNote>{error.message}</ErrorNote> : null}
@@ -214,16 +228,16 @@ export function RevenueView() {
           {
             icon: BadgeDollarSign,
             tone: "honey",
-            label: "Stripe",
-            value: totals ? formatUsd(totals.revenueUsd) : null,
-            sub: totals ? `${salesLabel(totals.sales)} · dólar` : undefined,
+            label: "Total em dólar",
+            value: totals ? formatUsd(totals.totalRevenueUsd) : null,
+            sub: totals ? `${salesLabel(totalSales)} · Stripe + Shark` : undefined,
           },
           {
             icon: Landmark,
             tone: "jade",
-            label: "Shark",
+            label: "Shark (real)",
             value: totals ? formatMoney(totals.sharkRevenueBrl, "BRL") : null,
-            sub: totals ? `${salesLabel(totals.sharkSales)} · real` : undefined,
+            sub: totals ? `≈ ${formatUsd(totals.sharkRevenueUsd)} · ${salesLabel(totals.sharkSales)}` : undefined,
           },
         ]}
         stats={[
@@ -248,7 +262,13 @@ export function RevenueView() {
 
       <Panel
         title="Evolução"
-        description={chartSource === "stripe" ? "Quanto entrou em dólar." : "Quanto entrou em real, vindo da Shark."}
+        description={
+          chartSource === "total"
+            ? "Stripe e Shark somados em dólar."
+            : chartSource === "stripe"
+              ? "Quanto entrou em dólar na Stripe."
+              : "Quanto entrou em real, vindo da Shark."
+        }
         action={<Segmented label="Origem do gráfico" value={chartSource} options={SOURCE_OPTIONS} onChange={setChartSource} />}
       >
         {isLoading ? <div className="clay-inset h-56 animate-pulse" /> : <RevenueChart series={series} source={chartSource} />}
@@ -275,7 +295,7 @@ export function RevenueView() {
       <Panel
         title="Últimas vendas"
         description={salesSource === "stripe" ? "As compras mais recentes na Stripe." : "Chegam pelo webhook da Shark."}
-        action={<Segmented label="Origem das vendas" value={salesSource} options={SOURCE_OPTIONS} onChange={setSalesSource} />}
+        action={<Segmented label="Origem das vendas" value={salesSource} options={SALES_SOURCE_OPTIONS} onChange={setSalesSource} />}
       >
         {salesSource === "stripe" ? (
           <RecentSales sales={data?.recentSales ?? []} inUsd />

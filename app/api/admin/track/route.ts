@@ -3,9 +3,13 @@ import { z } from "zod"
 import { getAdminConfig, recordEvent } from "@/lib/admin/store"
 
 const bodySchema = z.object({
-  type: z.enum(["view", "click", "checkout", "back", "popup_close", "downsell_view", "downsell_close"]),
+  type: z.enum(["view", "click", "checkout", "back", "popup_close", "downsell_view", "downsell_close", "payment_failed"]),
   target: z.string().max(60),
   offer: z.string().max(40).optional(),
+  reason: z
+    .string()
+    .regex(/^[a-z0-9_]{1,40}$/i)
+    .optional(),
   vid: z
     .string()
     .regex(/^[a-z0-9-]{8,40}$/i)
@@ -35,6 +39,7 @@ export async function POST(request: Request) {
     type: parsed.data.type,
     target: parsed.data.target,
     offer: parsed.data.offer,
+    reason: parsed.data.reason,
     vid: parsed.data.vid,
     kind: "page",
     country,

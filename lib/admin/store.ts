@@ -2,13 +2,14 @@ import { cache } from "react"
 import { getServerSupabase } from "@/lib/supabase/server"
 import { BUILTIN_PAGES, BUILTIN_REDIRECTORS, defaultConfig } from "./defaults"
 import { fromMinor } from "@/lib/pricing/currencies"
+import { convertToUsd, getRates } from "@/lib/pricing/rates"
 import type { AdminConfig, AdminEvent } from "./types"
 
 // Everything is stored in the existing `settings` key/value table so no migration is needed.
 const CONFIG_KEY = "painel_config"
 const EVENT_PREFIX = "evt:"
 const PAGE_SIZE = 1000
-const MAX_EVENTS = 50000
+const MAX_EVENTS = 150000
 
 function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T> {
   return Promise.race([
@@ -23,13 +24,16 @@ function mergeWithBuiltins(stored: Partial<AdminConfig> | null): AdminConfig {
 
   const storedPages = Array.isArray(stored.pages) ? stored.pages : []
   const storedRedirectors = Array.isArray(stored.redirectors) ? stored.redirectors : []
+  const page3 = storedPages.find((page) => page.slug === "page3") ?? BUILTIN_PAGES.find((page) => page.slug === "page3")
 
   const pages = [
     ...BUILTIN_PAGES.map((builtin) => {
       const saved = storedPages.find((p) => p.slug === builtin.slug)
-      return saved
-        ? { ...builtin, ...saved, builtin: true, template: builtin.template, design: builtin.design }
-        : structuredClone(builtin)
+      if (saved) return { ...builtin, ...saved, builtin: true, template: builtin.template, design: builtin.design }
+      if (builtin.slug === "page5" && page3) {
+        return { ...builtin, ...structuredClone(page3), slug: builtin.slug, builtin: true, template: builtin.template, design: builtin.design }
+      }
+      return structuredClone(builtin)
     }),
     ...storedPages
       .filter((p) => !BUILTIN_PAGES.some((b) => b.slug === p.slug))
@@ -99,14 +103,27 @@ export async function recordEvent(event: Omit<AdminEvent, "t"> & { t?: string },
 const SAFE_FILTER_VALUE = /^[a-z0-9_-]{1,60}$/i
 const PARALLEL_PAGES = 8
 
-// Filtra no banco por kind/target para que o teto de leitura não esconda eventos
-// de páginas com menos tráfego (os eventos são lidos do mais antigo ao mais novo).
-export async function listEvents(fromIso?: string, filter?: { kind?: string; target?: string }): Promise<AdminEvent[]> {
+// Os eventos são lidos do mais novo ao mais antigo: se o teto de leitura for atingido,
+// o que fica de fora é o mais velho, nunca os dias mais recentes do período.
+export async function listEvents(
+  fromIso?: string,
+  filter?: { kind?: string; target?: string },
+  toIso?: string,
+): Promise<AdminEvent[]> {
   const supabase = getServerSupabase()
 
-  const build = <T extends { like: (column: string, pattern: string) => T; gte: (column: string, value: string) => T }>(query: T) => {
+  const build = <
+    T extends {
+      like: (column: string, pattern: string) => T
+      gte: (column: string, value: string) => T
+      lt: (column: string, value: string) => T
+    },
+  >(
+    query: T,
+  ) => {
     let q = query.like("key", `${EVENT_PREFIX}%`)
     if (fromIso) q = q.gte("key", `${EVENT_PREFIX}${fromIso}`)
+    if (toIso) q = q.lt("key", `${EVENT_PREFIX}${toIso}`)
     if (filter?.kind && SAFE_FILTER_VALUE.test(filter.kind)) q = q.like("value", `%"kind":"${filter.kind}"%`)
     if (filter?.target && SAFE_FILTER_VALUE.test(filter.target)) q = q.like("value", `%"target":"${filter.target}"%`)
     return q
@@ -124,7 +141,7 @@ export async function listEvents(fromIso?: string, filter?: { kind?: string; tar
     const batch = await Promise.all(
       offsets.slice(i, i + PARALLEL_PAGES).map(async (offset) => {
         const { data, error } = await build(supabase.from("settings").select("value"))
-          .order("key", { ascending: true })
+          .order("key", { ascending: false })
           .range(offset, offset + PAGE_SIZE - 1)
         if (error) throw error
         return data ?? []
@@ -154,15 +171,14 @@ type StripeLikeSession = {
   customer_details?: { address?: { country?: string | null } | null } | null
 }
 
-const ZERO_DECIMAL = new Set(["clp", "jpy", "krw"])
-
 export async function recordSaleFromSession(session: StripeLikeSession, fallbackCountry = "") {
   const deliveryProduct = session.metadata?.deliveryProduct
   const offerId = session.metadata?.offerId
   if (!deliveryProduct || !offerId || session.payment_status !== "paid") return
 
-  const currency = (session.currency ?? "usd").toLowerCase()
-  const amount = (session.amount_total ?? 0) / (ZERO_DECIMAL.has(currency) ? 1 : 100)
+  const currency = (session.currency ?? "usd").toUpperCase()
+  const amount = fromMinor(session.amount_total ?? 0, currency)
+  const usd = convertToUsd(amount, currency, await getRates())
 
   await recordEvent(
     {
@@ -172,7 +188,8 @@ export async function recordSaleFromSession(session: StripeLikeSession, fallback
       target: deliveryProduct,
       offer: offerId,
       amount,
-      currency: currency.toUpperCase(),
+      currency,
+      usd: usd > 0 ? usd : undefined,
       country: (session.metadata?.country || session.customer_details?.address?.country || fallbackCountry || "").toUpperCase(),
     },
     session.id,
@@ -195,7 +212,9 @@ export async function recordSaleFromIntent(intent: StripeLikeIntent) {
   if (source !== "inpriv" || !deliveryProduct || !offerId || intent.status !== "succeeded") return
 
   const currency = intent.currency.toUpperCase()
-  const usd = Number(amountUsd)
+  const amount = fromMinor(intent.amount_received || intent.amount, currency)
+  const declaredUsd = Number(amountUsd)
+  const usd = Number.isFinite(declaredUsd) && declaredUsd > 0 ? declaredUsd : convertToUsd(amount, currency, await getRates())
 
   await recordEvent(
     {
@@ -204,9 +223,9 @@ export async function recordSaleFromIntent(intent: StripeLikeIntent) {
       kind: "page",
       target: deliveryProduct,
       offer: offerId,
-      amount: fromMinor(intent.amount_received || intent.amount, currency),
+      amount,
       currency,
-      usd: Number.isFinite(usd) && usd > 0 ? usd : undefined,
+      usd: usd > 0 ? usd : undefined,
       country: (country ?? "").toUpperCase(),
     },
     intent.id,

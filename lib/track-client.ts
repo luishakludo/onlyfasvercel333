@@ -1,4 +1,12 @@
-export type TrackType = "view" | "click" | "checkout" | "back" | "popup_close" | "downsell_view" | "downsell_close"
+export type TrackType =
+  | "view"
+  | "click"
+  | "checkout"
+  | "back"
+  | "popup_close"
+  | "downsell_view"
+  | "downsell_close"
+  | "payment_failed"
 
 const VISITOR_KEY = "vid"
 
@@ -15,9 +23,9 @@ function visitorId() {
   }
 }
 
-export function trackEvent(type: TrackType, target: string, offer?: string) {
+export function trackEvent(type: TrackType, target: string, offer?: string, reason?: string) {
   try {
-    const body = JSON.stringify({ type, target, offer, vid: visitorId() })
+    const body = JSON.stringify({ type, target, offer, reason, vid: visitorId() })
     if (navigator.sendBeacon?.("/api/admin/track", new Blob([body], { type: "application/json" }))) return
     void fetch("/api/admin/track", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {})
   } catch {

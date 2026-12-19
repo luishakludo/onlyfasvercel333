@@ -1,7 +1,8 @@
 "use client"
 
+import { useState } from "react"
 import type { Count, PageDetail as PageDetailData } from "@/lib/admin/types"
-import { EmptyNote } from "./clay"
+import { EmptyNote, Segmented } from "./clay"
 import { Flag } from "./flag"
 import { countryName, formatInt, formatPct } from "./format"
 import { Panel } from "./metric-parts"
@@ -36,13 +37,16 @@ function NumberValue({ label, value, tone }: { label: string; value: number; ton
   )
 }
 
+type DetailTab = "plans" | "downsells" | "countries"
+
 export function PageDetail({ detail }: { detail: PageDetailData }) {
   const hasCountries = detail.countries.length > 0
+  const [tab, setTab] = useState<DetailTab>("plans")
 
   return (
     <div className="flex flex-col gap-4">
       <Panel
-        title={`Detalhes de ${detail.name}`}
+        title="Resumo"
         description="Pessoas únicas contam cada visitante uma vez só, mesmo que ele clique várias vezes."
       >
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
@@ -53,8 +57,20 @@ export function PageDetail({ detail }: { detail: PageDetailData }) {
         </dl>
       </Panel>
 
+      <Segmented
+        label="Ver detalhes de"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "plans", label: "Planos" },
+          { value: "downsells", label: "Ofertas de saída" },
+          { value: "countries", label: "Países" },
+        ]}
+      />
+
+      {tab === "plans" ? (
       <Panel title="Por plano" description="Quem abriu o pop-up de cada plano e o que fez depois.">
-        <ul className="grid gap-3 md:grid-cols-3">
+        <ul className="grid gap-3">
           {detail.plans.map((plan) => (
             <li key={plan.id} className="clay-inset flex min-w-0 flex-col gap-3 p-4">
               <h3 className="font-display text-base font-bold">{plan.label}</h3>
@@ -69,9 +85,11 @@ export function PageDetail({ detail }: { detail: PageDetailData }) {
           ))}
         </ul>
       </Panel>
+      ) : null}
 
-      <Panel title="Downsells e back redirect" description="Ofertas mostradas ao tentar sair e como as pessoas reagiram.">
-        <ul className="grid gap-3 md:grid-cols-2">
+      {tab === "downsells" ? (
+      <Panel title="Ofertas de saída" description="Ofertas mostradas ao tentar sair e como as pessoas reagiram.">
+        <ul className="grid gap-3">
           {detail.downsells.map((item) => (
             <li key={item.id} className="clay-inset flex min-w-0 flex-col gap-3 p-4">
               <h3 className="font-display text-base font-bold">{item.label}</h3>
@@ -86,7 +104,9 @@ export function PageDetail({ detail }: { detail: PageDetailData }) {
           ))}
         </ul>
       </Panel>
+      ) : null}
 
+      {tab === "countries" ? (
       <Panel title="Por país" description="Visualizações, cliques e vendas de cada país.">
         {!hasCountries ? (
           <EmptyNote>Sem dados de localização neste período.</EmptyNote>
@@ -126,6 +146,7 @@ export function PageDetail({ detail }: { detail: PageDetailData }) {
           </div>
         )}
       </Panel>
+      ) : null}
     </div>
   )
 }

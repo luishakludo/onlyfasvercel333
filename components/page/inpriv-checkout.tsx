@@ -5,6 +5,7 @@ import { loadStripe, type Appearance, type Stripe, type StripeElementLocale } fr
 import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { Lock, X } from "lucide-react"
 import { STRIPE_CURRENCIES, currencyLabel, formatMinor } from "@/lib/pricing/currencies"
+import { trackEvent } from "@/lib/track-client"
 import { MediaView } from "./media-view"
 
 export type CheckoutLabels = {
@@ -235,6 +236,7 @@ function CheckoutForm({ offer, slug, currency, minor, loadingPrice, labels, uiLo
       })
 
       if (result.error) {
+        trackEvent("payment_failed", slug, offer.id, (result.error.decline_code || result.error.code || result.error.type || "unknown").replace(/[^a-z0-9_]/gi, "_").slice(0, 40))
         const friendly = result.error.type === "card_error" || result.error.type === "validation_error"
         setError(friendly ? result.error.message || labels.paymentFailed : labels.paymentFailed)
         return
