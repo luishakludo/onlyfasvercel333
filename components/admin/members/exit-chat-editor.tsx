@@ -181,6 +181,18 @@ export function ExitChatEditor({ chat, onChange }: { chat: ExitChatConfig; onCha
           <Field label="Foto do atendente (URL)">{(id) => <input id={id} value={chat.botAvatar} onChange={(event) => set({ botAvatar: event.target.value })} className="clay-input" placeholder="https://" />}</Field>
           <Field label="Texto do campo de digitar">{(id) => <input id={id} value={chat.placeholder} maxLength={80} onChange={(event) => set({ placeholder: event.target.value })} className="clay-input" />}</Field>
           <Field label="Passo inicial">{(id) => <StepSelect id={id} value={chat.startStep} steps={chat.steps} onChange={(startStep) => set({ startStep })} />}</Field>
+          <Field label="Convite: título" hint="Pop-up que aparece antes do chat, quando o visitante tenta sair.">
+            {(id) => <input id={id} value={chat.inviteTitle} maxLength={120} onChange={(event) => set({ inviteTitle: event.target.value })} className="clay-input" />}
+          </Field>
+          <Field label="Convite: texto">
+            {(id) => <input id={id} value={chat.inviteText} maxLength={300} onChange={(event) => set({ inviteText: event.target.value })} className="clay-input" />}
+          </Field>
+          <Field label="Convite: botão de aceitar">
+            {(id) => <input id={id} value={chat.inviteAccept} maxLength={60} onChange={(event) => set({ inviteAccept: event.target.value })} className="clay-input" />}
+          </Field>
+          <Field label="Convite: botão de recusar">
+            {(id) => <input id={id} value={chat.inviteDecline} maxLength={60} onChange={(event) => set({ inviteDecline: event.target.value })} className="clay-input" />}
+          </Field>
           <Field label="Resposta quando não entendo" className="sm:col-span-2">
             {(id) => <input id={id} value={chat.fallbackText} maxLength={300} onChange={(event) => set({ fallbackText: event.target.value })} className="clay-input" />}
           </Field>

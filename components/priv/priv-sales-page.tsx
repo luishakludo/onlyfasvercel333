@@ -4,6 +4,7 @@ import useSWR from "swr"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { MediaView } from "@/components/page/media-view"
 import { ExitChat } from "@/components/members/exit-chat"
+import { ExitInvite } from "@/components/members/exit-invite"
 import type { ExitChatConfig } from "@/lib/members/types"
 import { chineseTranslation, currencyConfig, hindiTranslation, localizedUi, resolvePrivLocalization, type DisplayCurrency, type PrivLocale } from "@/lib/priv-localization"
 import type { PrivAssets } from "@/lib/admin/templates"
@@ -96,23 +97,24 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
   const ui = localizedUi[locale]
   const exitOfferShown = useRef(false)
   const [chatOpen, setChatOpen] = useState(false)
+  const [inviteOpen, setInviteOpen] = useState(false)
 
   useEffect(() => {
     const handleExitIntent = (event: MouseEvent) => {
-      if (event.clientY <= 0 && !exitOfferShown.current && !selectedOffer && !showDownsell && !chatOpen) {
+      if (event.clientY <= 0 && !exitOfferShown.current && !selectedOffer && !showDownsell && !chatOpen && !inviteOpen) {
         exitOfferShown.current = true
-        if (exitChat) setChatOpen(true)
+        if (exitChat) setInviteOpen(true)
         else setShowDownsell("exit")
       }
     }
     document.addEventListener("mouseout", handleExitIntent)
     return () => document.removeEventListener("mouseout", handleExitIntent)
-  }, [selectedOffer, showDownsell, chatOpen, exitChat])
+  }, [selectedOffer, showDownsell, chatOpen, inviteOpen, exitChat])
 
   const exitBlocked = useRef(false)
-  exitBlocked.current = Boolean(selectedOffer) || Boolean(showDownsell) || chatOpen
+  exitBlocked.current = Boolean(selectedOffer) || Boolean(showDownsell) || chatOpen || inviteOpen
 
-  // No celular não existe mouse saindo da janela: o botão voltar do navegador abre o chat.
+  // No celular não existe mouse saindo da janela: o botão voltar do navegador abre o convite para o chat.
   useEffect(() => {
     if (!exitChat) return
     window.history.pushState({ exitGuard: true }, "")
@@ -127,7 +129,7 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
       }
       exitOfferShown.current = true
       window.history.pushState({ exitGuard: true }, "")
-      setChatOpen(true)
+      setInviteOpen(true)
     }
     window.addEventListener("popstate", handlePop)
     return () => window.removeEventListener("popstate", handlePop)
@@ -413,6 +415,17 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
             </div>
           </div>
         </div>
+      )}
+
+      {inviteOpen && exitChat && (
+        <ExitInvite
+          config={exitChat}
+          onAccept={() => {
+            setInviteOpen(false)
+            setChatOpen(true)
+          }}
+          onDecline={() => setInviteOpen(false)}
+        />
       )}
 
       {chatOpen && exitChat && <ExitChat
