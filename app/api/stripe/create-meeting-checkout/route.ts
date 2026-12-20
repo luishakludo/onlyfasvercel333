@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { toMinor } from "@/lib/pricing/currencies"
 import { getStripe } from "@/lib/stripe/server"
 import { verifyPaidRef } from "@/lib/members/entitlements"
-import { MEETING_UPSELL, deliveryUrl, meetingEnabledFor } from "@/lib/members/meeting"
+import { MEETING_UPSELL, deliveryUrl, meetingCopy, meetingEnabledFor } from "@/lib/members/meeting"
+import { readMeetingGeo, resolveMeetingOffer } from "@/lib/members/meeting-offer"
 
 export const dynamic = "force-dynamic"
 
@@ -25,11 +25,15 @@ export async function POST(request: Request) {
 
     const origin = new URL(request.url).origin
     const backTo = deliveryUrl(origin, grant.pageSlug, ref)
+    const geo = readMeetingGeo(request.headers)
+    const offer = await resolveMeetingOffer({ paidCurrency: grant.currency, geo })
     const metadata = {
       source: "meeting-upsell",
       meetingProduct: grant.pageSlug,
       parentRef: ref,
-      country: (request.headers.get("x-vercel-ip-country") ?? "").toUpperCase().slice(0, 2),
+      country: geo.country,
+      currency: offer.currency,
+      amountUsd: MEETING_UPSELL.priceUsd.toFixed(2),
     }
 
     const session = await getStripe().checkout.sessions.create(
@@ -39,12 +43,13 @@ export async function POST(request: Request) {
           {
             quantity: 1,
             price_data: {
-              currency: MEETING_UPSELL.currency.toLowerCase(),
-              unit_amount: toMinor(MEETING_UPSELL.priceUsd, MEETING_UPSELL.currency),
-              product_data: { name: MEETING_UPSELL.productName },
+              currency: offer.currency.toLowerCase(),
+              unit_amount: offer.minor,
+              product_data: { name: meetingCopy(offer.locale).productName },
             },
           },
         ],
+        locale: offer.checkoutLocale,
         success_url: `${backTo}&meeting_session={CHECKOUT_SESSION_ID}`,
         cancel_url: backTo,
         metadata,

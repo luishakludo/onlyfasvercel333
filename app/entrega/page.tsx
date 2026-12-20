@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { headers } from "next/headers"
 import { after } from "next/server"
 import { DeliveryExtras } from "@/components/entrega/delivery-extras"
 import { InAppDelivery } from "@/components/entrega/in-app-delivery"
@@ -7,6 +8,7 @@ import { MeetingConfirmed } from "@/components/entrega/meeting-confirmed"
 import { MeetingUpsell } from "@/components/entrega/meeting-upsell"
 import { getMembersConfig } from "@/lib/members/config"
 import { meetingEnabledFor } from "@/lib/members/meeting"
+import { meetingLocale, readMeetingGeo, resolveMeetingOffer } from "@/lib/members/meeting-offer"
 import { resolveAssets } from "@/lib/admin/templates"
 import { resolveCreator } from "@/lib/page/profile-copy"
 import { getStripe } from "@/lib/stripe/server"
@@ -72,6 +74,7 @@ export default async function EntregaPage({
   let accessUrl: string | undefined
   let paid = false
   let failed = false
+  let paidCurrency: string | undefined
   const page = product ? await getSalesPage(product).catch(() => null) : null
   const linkFor = (offerId: string) =>
     page
@@ -86,6 +89,7 @@ export default async function EntregaPage({
         if (intent.status === "succeeded" && intent.metadata?.deliveryProduct === product && offerId) {
           accessUrl = linkFor(offerId)
           paid = true
+          paidCurrency = intent.currency
           after(() => recordSaleFromIntent(intent).catch(() => {}))
         } else if (intent.status === "canceled" || intent.status === "requires_payment_method") {
           failed = true
@@ -97,6 +101,7 @@ export default async function EntregaPage({
         if (session.mode === "payment" && session.payment_status === "paid" && deliveryProduct === product && offerId) {
           accessUrl = linkFor(offerId)
           paid = true
+          paidCurrency = session.currency ?? undefined
           after(() => recordSaleFromSession(session).catch(() => {}))
         } else if (session.status === "expired") {
           failed = true
@@ -106,6 +111,7 @@ export default async function EntregaPage({
         if (sale && sale.deliveryProduct === product) {
           accessUrl = linkFor(sale.offerId)
           paid = true
+          paidCurrency = sale.currency
           after(() => recordSaleFromPaypal(sale).catch(() => {}))
         }
       }
@@ -119,9 +125,21 @@ export default async function EntregaPage({
   const meetingOffer = meetingEligible && !meetingPaid && upsell !== "1"
   const meetingCreator = meetingOffer ? resolveCreator(product as string, page?.creator) : null
   const meetingImage = meetingOffer && page ? resolveAssets(page).profileImage : undefined
+  const meetingGeo = meetingEligible ? readMeetingGeo(await headers()) : null
+  const meetingLocaleId = meetingGeo ? meetingLocale(meetingGeo) : "pt"
+  const meetingPrice = meetingOffer && meetingGeo ? await resolveMeetingOffer({ paidCurrency, geo: meetingGeo }) : null
   const meetingNode = (
     <>
-      {meetingOffer && meetingCreator && <MeetingUpsell refId={refId as string} creatorName={meetingCreator.name} creatorImage={meetingImage} />}
+      {meetingPrice && meetingCreator && (
+        <MeetingUpsell
+          refId={refId as string}
+          creatorName={meetingCreator.name}
+          creatorImage={meetingImage}
+          locale={meetingPrice.locale}
+          currency={meetingPrice.currency}
+          minor={meetingPrice.minor}
+        />
+      )}
     </>
   )
 
@@ -129,7 +147,7 @@ export default async function EntregaPage({
   if (inApp) {
     return (
       <>
-        {meetingPaid && <MeetingConfirmed />}
+        {meetingPaid && <MeetingConfirmed locale={meetingLocaleId} />}
         <InAppDelivery refId={refId as string} product={product as string} fromUpsell={upsell === "1"} />
         {meetingNode}
       </>
@@ -144,7 +162,7 @@ export default async function EntregaPage({
 
   return (
     <>
-    {meetingPaid && <MeetingConfirmed />}
+    {meetingPaid && <MeetingConfirmed locale={meetingLocaleId} />}
     {meetingNode}
     <main className="flex min-h-screen items-center justify-center bg-[#0b0d0f] px-5 py-12 text-white">
       <section className="w-full max-w-lg rounded-[2rem] border border-white/10 bg-[#15181c] p-7 text-center shadow-2xl shadow-black/30 sm:p-10">

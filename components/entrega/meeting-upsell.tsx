@@ -2,24 +2,30 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Check, Clock, Heart, Loader2, ShieldCheck, Video } from "lucide-react"
-import { MEETING_UPSELL, meetingStorageKey } from "@/lib/members/meeting"
+import { MEETING_INTL_LOCALE, MEETING_UPSELL, meetingCopy, meetingStorageKey } from "@/lib/members/meeting"
+import { formatMinor } from "@/lib/pricing/currencies"
+import type { PrivLocale } from "@/lib/priv-localization"
 
 type Props = {
   refId: string
   creatorName: string
   creatorImage?: string
+  /** Idioma, moeda e valor já calculados no servidor para esta pessoa. */
+  locale: PrivLocale
+  currency: string
+  minor: number
   /** Prévia do design: não cria pagamento e não grava nada no navegador. */
   preview?: boolean
 }
-
-const { copy } = MEETING_UPSELL
 
 function newRequestId() {
   return crypto.randomUUID().replace(/-/g, "")
 }
 
 /** Oferta única do encontro virtual, mostrada logo depois da compra. Só fecha pelos botões, nunca por clique fora. */
-export function MeetingUpsell({ refId, creatorName, creatorImage, preview = false }: Props) {
+export function MeetingUpsell({ refId, creatorName, creatorImage, locale, currency, minor, preview = false }: Props) {
+  const copy = meetingCopy(locale)
+  const price = formatMinor(minor, currency, MEETING_INTL_LOCALE[locale])
   const [open, setOpen] = useState(preview)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
@@ -87,19 +93,19 @@ export function MeetingUpsell({ refId, creatorName, creatorImage, preview = fals
         body: JSON.stringify({ ref: refId, requestId: requestId.current }),
       })
       const data = (await response.json().catch(() => ({}))) as { url?: string; error?: string }
-      if (!response.ok || !data.url) throw new Error(data.error || "Não foi possível iniciar o pagamento.")
+      if (!response.ok || !data.url) throw new Error("checkout")
       window.location.assign(data.url)
-    } catch (caught) {
+    } catch {
       setPending(false)
       requestId.current = ""
-      setError(caught instanceof Error ? caught.message : "Não foi possível iniciar o pagamento.")
+      setError(copy.error)
     }
   }
 
   if (!open) {
     return preview ? (
       <button type="button" onClick={() => setOpen(true)} className="rounded-full bg-meet-leaf px-6 py-3 text-sm font-bold text-meet-paper">
-        Abrir a oferta de novo
+        {copy.reopen}
       </button>
     ) : null
   }
@@ -119,7 +125,7 @@ export function MeetingUpsell({ refId, creatorName, creatorImage, preview = fals
         <div className="relative mx-3 mt-3 aspect-[4/3] shrink-0 overflow-hidden rounded-[1.5rem] bg-meet-sage sm:aspect-[5/4]">
           {creatorImage ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={creatorImage} alt={`Foto de ${creatorName}`} className="size-full object-cover object-top" />
+            <img src={creatorImage} alt={copy.photoAlt(creatorName)} className="size-full object-cover object-top" />
           ) : (
             <div className="grid size-full place-items-center text-meet-leaf" aria-hidden="true">
               <Video className="size-12" />
@@ -131,7 +137,7 @@ export function MeetingUpsell({ refId, creatorName, creatorImage, preview = fals
           </span>
           <span className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-full bg-meet-rose px-3 py-1.5 text-xs font-bold text-meet-paper">
             <Clock className="size-3.5" aria-hidden="true" />
-            {MEETING_UPSELL.durationMinutes} min
+            {MEETING_UPSELL.durationMinutes} {copy.minutes}
           </span>
         </div>
 
@@ -158,8 +164,8 @@ export function MeetingUpsell({ refId, creatorName, creatorImage, preview = fals
           </ul>
 
           <p className="flex items-baseline justify-center gap-1.5 text-meet-ink">
-            <span className="font-display text-4xl font-extrabold">US$ {MEETING_UPSELL.priceUsd}</span>
-            <span className="text-sm text-meet-ink/60">pagamento único</span>
+            <span className="font-display text-4xl font-extrabold">{price}</span>
+            <span className="text-sm text-meet-ink/60">{copy.oneTime}</span>
           </p>
 
           {error && (
