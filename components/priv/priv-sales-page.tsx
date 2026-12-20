@@ -205,10 +205,6 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
     if (selectedOffer) await startCheckout(selectedOffer.id)
   }
 
-  const openPaypal = async () => {
-    if (selectedOffer) await startCheckout(selectedOffer.id, "paypal")
-  }
-
   const closeCheckout = () => {
     setSelectedOffer(null)
     setPaymentMethod(null)
@@ -390,14 +386,6 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
 {t.want}
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={openPaypal}
-                aria-label="PayPal"
-                className="flex w-full items-center justify-center rounded-xl bg-[#ffc439] px-5 py-3 text-base font-extrabold italic tracking-tight text-[#003087] transition hover:bg-[#f2ba36]"
-              >
-                Pay<span className="text-[#009cde]">Pal</span>
-              </button>
             </div>
           </div>
         </div>
