@@ -74,7 +74,8 @@ export function DeliveryExtras({ refId }: { refId: string }) {
     }
   }
 
-  const offers = data?.offers ?? []
+  // As ofertas extras cobram com o cartão salvo na Stripe, então não valem para compras feitas no PayPal.
+  const offers = /^(cs|pi)_/.test(refId) ? (data?.offers ?? []) : []
   return (
     <div className="mt-6 flex flex-col gap-4 text-left">
       {account && claim === "done" && (

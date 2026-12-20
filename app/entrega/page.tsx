@@ -5,7 +5,8 @@ import { InAppDelivery } from "@/components/entrega/in-app-delivery"
 import { PaymentStatus } from "@/components/entrega/payment-status"
 import { getMembersConfig } from "@/lib/members/config"
 import { getStripe } from "@/lib/stripe/server"
-import { getSalesPage, recordSaleFromIntent, recordSaleFromSession } from "@/lib/admin/store"
+import { paypalPaidOrder } from "@/lib/paypal/server"
+import { getSalesPage, recordSaleFromIntent, recordSaleFromPaypal, recordSaleFromSession } from "@/lib/admin/store"
 
 export const dynamic = "force-dynamic"
 
@@ -47,9 +48,10 @@ const accessLinks: Record<string, Record<string, string>> = {
 export default async function EntregaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ product?: string; session_id?: string; payment_intent?: string; upsell?: string }>
+  searchParams: Promise<{ product?: string; session_id?: string; payment_intent?: string; paypal_order?: string; upsell?: string }>
 }) {
-  const { product, session_id: sessionId, payment_intent: paymentIntentId, upsell } = await searchParams
+  const { product, session_id: sessionId, payment_intent: paymentIntentId, paypal_order: paypalOrderId, upsell } = await searchParams
+  const refId = paymentIntentId || sessionId || paypalOrderId
   let accessUrl: string | undefined
   let paid = false
   let failed = false
@@ -82,6 +84,13 @@ export default async function EntregaPage({
         } else if (session.status === "expired") {
           failed = true
         }
+      } else if (paypalOrderId) {
+        const sale = await paypalPaidOrder(paypalOrderId)
+        if (sale && sale.deliveryProduct === product) {
+          accessUrl = linkFor(sale.offerId)
+          paid = true
+          after(() => recordSaleFromPaypal(sale).catch(() => {}))
+        }
       }
     } catch (error) {
       console.error("[stripe-delivery] payment verification failed", error instanceof Error ? error.message : "unknown")
@@ -90,11 +99,11 @@ export default async function EntregaPage({
 
   const inApp = Boolean(product) && paid && (await getMembersConfig()).inAppDelivery.includes(product as string)
   if (inApp) {
-    return <InAppDelivery refId={(paymentIntentId || sessionId) as string} product={product as string} fromUpsell={upsell === "1"} />
+    return <InAppDelivery refId={refId as string} product={product as string} fromUpsell={upsell === "1"} />
   }
 
   if (!accessUrl) {
-    const hasPaymentReference = Boolean(paymentIntentId || sessionId)
+    const hasPaymentReference = Boolean(refId)
     const mode = failed ? "failed" : hasPaymentReference ? "waiting" : "missing"
     return <PaymentStatus mode={mode} />
   }
@@ -127,7 +136,7 @@ export default async function EntregaPage({
             <p className="mt-5 text-xs leading-5 text-white/40">
               Se o botão não abrir, toque nele novamente para continuar no Telegram.
             </p>
-            {(paymentIntentId || sessionId) && <DeliveryExtras refId={(paymentIntentId || sessionId) as string} />}
+            {refId && <DeliveryExtras refId={refId} />}
           </>
         )}
       </section>

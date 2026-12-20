@@ -90,7 +90,7 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
   const [locale, setLocale] = useState<Locale>("en")
   const [currency, setCurrency] = useState<DisplayCurrency>("USD")
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
-  const [paymentMethod, setPaymentMethod] = useState<"stripe" | null>(null)
+  const [paymentMethod, setPaymentMethod] = useState<"stripe" | "paypal" | null>(null)
    const [showDownsell, setShowDownsell] = useState<"vip" | "basic" | "exclusive" | "exit" | false>(false)
 
   const t = translations[locale]
@@ -169,12 +169,16 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
     setPaymentMethod(null)
   }
 
-  const startCheckout = async (offerId: string) => {
-    setPaymentMethod("stripe")
+  const startCheckout = async (offerId: string, method: "stripe" | "paypal" = "stripe") => {
+    setPaymentMethod(method)
     track("checkout", slug, offerId)
+    const gateway = method === "paypal" ? "PayPal" : "Stripe"
+    const endpoint = method === "paypal"
+      ? "/api/paypal/create-order"
+      : table ? "/api/stripe/create-page-checkout" : "/api/stripe/create-priv-checkout"
 
     try {
-      const response = await fetch(table ? "/api/stripe/create-page-checkout" : "/api/stripe/create-priv-checkout", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -187,18 +191,22 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
       })
       const result = await response.json()
       if (!response.ok || !result.checkoutUrl) {
-        throw new Error(result.error || "Não foi possível iniciar o checkout Stripe.")
+        throw new Error(result.error || `Não foi possível iniciar o checkout ${gateway}.`)
       }
 
       window.location.assign(result.checkoutUrl)
     } catch (error) {
       setPaymentMethod(null)
-      window.alert(error instanceof Error ? error.message : "Não foi possível iniciar o checkout Stripe.")
+      window.alert(error instanceof Error ? error.message : `Não foi possível iniciar o checkout ${gateway}.`)
     }
   }
 
   const openPayment = async () => {
     if (selectedOffer) await startCheckout(selectedOffer.id)
+  }
+
+  const openPaypal = async () => {
+    if (selectedOffer) await startCheckout(selectedOffer.id, "paypal")
   }
 
   const closeCheckout = () => {
@@ -208,7 +216,7 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
   }
 
   const dismissCheckout = () => {
-    const shouldOfferDownsell = paymentMethod === "stripe"
+    const shouldOfferDownsell = paymentMethod !== null
       ? selectedOffer?.id === "priv-vip" ? "vip" : selectedOffer?.id === "priv-basic" ? "basic" : selectedOffer?.id === "priv-exclusive" ? "exclusive" : false
       : false
     setSelectedOffer(null)
@@ -382,6 +390,14 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
 {t.want}
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={openPaypal}
+                aria-label="PayPal"
+                className="flex w-full items-center justify-center rounded-xl bg-[#ffc439] px-5 py-3 text-base font-extrabold italic tracking-tight text-[#003087] transition hover:bg-[#f2ba36]"
+              >
+                Pay<span className="text-[#009cde]">Pal</span>
+              </button>
             </div>
           </div>
         </div>

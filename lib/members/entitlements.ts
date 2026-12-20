@@ -5,6 +5,7 @@ import { resolveAssets } from "@/lib/admin/templates"
 import { resolveCreator } from "@/lib/page/profile-copy"
 import { fromMinor } from "@/lib/pricing/currencies"
 import { getStripe } from "@/lib/stripe/server"
+import { PAYPAL_ORDER_ID, paypalPaidOrder, type PaypalSale } from "@/lib/paypal/server"
 import { getMembersConfig } from "./config"
 import { CONTENT_BUCKET, getServiceSupabase } from "./db"
 import { DEFAULT_WELCOME, isPlan, PLANS, planFromOfferId, planRank, plansUpTo, type ContentItem, type FeedPost, type MemberStatus, type Plan, type Subscription, type SubscriptionContent } from "./types"
@@ -77,9 +78,25 @@ export function grantFromIntent(intent: Stripe.PaymentIntent): GrantInput | null
   }
 }
 
-/** Confere na Stripe se o pagamento (checkout `cs_` ou intent `pi_`) foi mesmo concluído. */
+export function grantFromPaypal(sale: PaypalSale): GrantInput {
+  return {
+    sourceRef: sale.id,
+    pageSlug: sale.deliveryProduct,
+    plan: planFromOfferId(sale.offerId),
+    amount: sale.amount,
+    currency: sale.currency,
+    createdAt: sale.createdAt,
+    email: sale.email,
+  }
+}
+
+/** Confere no gateway se o pagamento (checkout `cs_`, intent `pi_` ou pedido PayPal) foi mesmo concluído. */
 export async function verifyPaidRef(ref: string): Promise<GrantInput | null> {
   try {
+    if (PAYPAL_ORDER_ID.test(ref)) {
+      const sale = await paypalPaidOrder(ref)
+      return sale ? grantFromPaypal(sale) : null
+    }
     if (/^cs_[A-Za-z0-9_]{10,200}$/.test(ref)) return grantFromSession(await getStripe().checkout.sessions.retrieve(ref))
     if (/^pi_[A-Za-z0-9_]{10,200}$/.test(ref)) return grantFromIntent(await getStripe().paymentIntents.retrieve(ref))
   } catch (error) {
