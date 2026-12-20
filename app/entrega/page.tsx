@@ -1,9 +1,12 @@
 import type { Metadata } from "next"
 import { after } from "next/server"
 import { DeliveryExtras } from "@/components/entrega/delivery-extras"
+import { InAppDelivery } from "@/components/entrega/in-app-delivery"
 import { PaymentStatus } from "@/components/entrega/payment-status"
+import { getMembersConfig } from "@/lib/members/config"
 import { getStripe } from "@/lib/stripe/server"
-import { getSalesPage, recordSaleFromIntent, recordSaleFromSession } from "@/lib/admin/store"
+import { paypalPaidOrder } from "@/lib/paypal/server"
+import { getSalesPage, recordSaleFromIntent, recordSaleFromPaypal, recordSaleFromSession } from "@/lib/admin/store"
 
 export const dynamic = "force-dynamic"
 
@@ -45,10 +48,12 @@ const accessLinks: Record<string, Record<string, string>> = {
 export default async function EntregaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ product?: string; session_id?: string; payment_intent?: string }>
+  searchParams: Promise<{ product?: string; session_id?: string; payment_intent?: string; paypal_order?: string; upsell?: string }>
 }) {
-  const { product, session_id: sessionId, payment_intent: paymentIntentId } = await searchParams
+  const { product, session_id: sessionId, payment_intent: paymentIntentId, paypal_order: paypalOrderId, upsell } = await searchParams
+  const refId = paymentIntentId || sessionId || paypalOrderId
   let accessUrl: string | undefined
+  let paid = false
   let failed = false
   const page = product ? await getSalesPage(product).catch(() => null) : null
   const linkFor = (offerId: string) =>
@@ -63,6 +68,7 @@ export default async function EntregaPage({
         const offerId = intent.metadata?.offerId
         if (intent.status === "succeeded" && intent.metadata?.deliveryProduct === product && offerId) {
           accessUrl = linkFor(offerId)
+          paid = true
           after(() => recordSaleFromIntent(intent).catch(() => {}))
         } else if (intent.status === "canceled" || intent.status === "requires_payment_method") {
           failed = true
@@ -73,9 +79,17 @@ export default async function EntregaPage({
         const deliveryProduct = session.metadata?.deliveryProduct
         if (session.mode === "payment" && session.payment_status === "paid" && deliveryProduct === product && offerId) {
           accessUrl = linkFor(offerId)
+          paid = true
           after(() => recordSaleFromSession(session).catch(() => {}))
         } else if (session.status === "expired") {
           failed = true
+        }
+      } else if (paypalOrderId) {
+        const sale = await paypalPaidOrder(paypalOrderId)
+        if (sale && sale.deliveryProduct === product) {
+          accessUrl = linkFor(sale.offerId)
+          paid = true
+          after(() => recordSaleFromPaypal(sale).catch(() => {}))
         }
       }
     } catch (error) {
@@ -83,8 +97,13 @@ export default async function EntregaPage({
     }
   }
 
+  const inApp = Boolean(product) && paid && (await getMembersConfig()).inAppDelivery.includes(product as string)
+  if (inApp) {
+    return <InAppDelivery refId={refId as string} product={product as string} fromUpsell={upsell === "1"} />
+  }
+
   if (!accessUrl) {
-    const hasPaymentReference = Boolean(paymentIntentId || sessionId)
+    const hasPaymentReference = Boolean(refId)
     const mode = failed ? "failed" : hasPaymentReference ? "waiting" : "missing"
     return <PaymentStatus mode={mode} />
   }
@@ -117,7 +136,7 @@ export default async function EntregaPage({
             <p className="mt-5 text-xs leading-5 text-white/40">
               Se o botão não abrir, toque nele novamente para continuar no Telegram.
             </p>
-            {(paymentIntentId || sessionId) && <DeliveryExtras refId={(paymentIntentId || sessionId) as string} />}
+            {refId && <DeliveryExtras refId={refId} />}
           </>
         )}
       </section>

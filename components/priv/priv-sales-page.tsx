@@ -10,6 +10,7 @@ import { chineseTranslation, currencyConfig, hindiTranslation, localizedUi, reso
 import type { PrivAssets } from "@/lib/admin/templates"
 import type { OfferKey, OfferPrice } from "@/lib/admin/types"
 import { formatMinor } from "@/lib/pricing/currencies"
+import { armHistoryGuard } from "@/lib/landing/history-guard"
 import type { OfferId, PricingTable } from "@/lib/pricing/resolve"
 
 const translations = {
@@ -90,7 +91,7 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
   const [locale, setLocale] = useState<Locale>("en")
   const [currency, setCurrency] = useState<DisplayCurrency>("USD")
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null)
-  const [paymentMethod, setPaymentMethod] = useState<"stripe" | null>(null)
+  const [paymentMethod, setPaymentMethod] = useState<"stripe" | "paypal" | null>(null)
    const [showDownsell, setShowDownsell] = useState<"vip" | "basic" | "exclusive" | "exit" | false>(false)
 
   const t = translations[locale]
@@ -117,7 +118,7 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
   // No celular não existe mouse saindo da janela: o botão voltar do navegador abre o convite para o chat.
   useEffect(() => {
     if (!exitChat) return
-    window.history.pushState({ exitGuard: true }, "")
+    const disarmGuard = armHistoryGuard({ exitGuard: true })
     const handlePop = () => {
       if (exitBlocked.current) {
         window.history.pushState({ exitGuard: true }, "")
@@ -132,7 +133,10 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
       setInviteOpen(true)
     }
     window.addEventListener("popstate", handlePop)
-    return () => window.removeEventListener("popstate", handlePop)
+    return () => {
+      disarmGuard()
+      window.removeEventListener("popstate", handlePop)
+    }
   }, [exitChat])
 
   const viewTracked = useRef(false)
@@ -169,12 +173,16 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
     setPaymentMethod(null)
   }
 
-  const startCheckout = async (offerId: string) => {
-    setPaymentMethod("stripe")
+  const startCheckout = async (offerId: string, method: "stripe" | "paypal" = "stripe") => {
+    setPaymentMethod(method)
     track("checkout", slug, offerId)
+    const gateway = method === "paypal" ? "PayPal" : "Stripe"
+    const endpoint = method === "paypal"
+      ? "/api/paypal/create-order"
+      : table ? "/api/stripe/create-page-checkout" : "/api/stripe/create-priv-checkout"
 
     try {
-      const response = await fetch(table ? "/api/stripe/create-page-checkout" : "/api/stripe/create-priv-checkout", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -187,13 +195,13 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
       })
       const result = await response.json()
       if (!response.ok || !result.checkoutUrl) {
-        throw new Error(result.error || "Não foi possível iniciar o checkout Stripe.")
+        throw new Error(result.error || `Não foi possível iniciar o checkout ${gateway}.`)
       }
 
       window.location.assign(result.checkoutUrl)
     } catch (error) {
       setPaymentMethod(null)
-      window.alert(error instanceof Error ? error.message : "Não foi possível iniciar o checkout Stripe.")
+      window.alert(error instanceof Error ? error.message : `Não foi possível iniciar o checkout ${gateway}.`)
     }
   }
 
@@ -208,7 +216,7 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
   }
 
   const dismissCheckout = () => {
-    const shouldOfferDownsell = paymentMethod === "stripe"
+    const shouldOfferDownsell = paymentMethod !== null
       ? selectedOffer?.id === "priv-vip" ? "vip" : selectedOffer?.id === "priv-basic" ? "basic" : selectedOffer?.id === "priv-exclusive" ? "exclusive" : false
       : false
     setSelectedOffer(null)

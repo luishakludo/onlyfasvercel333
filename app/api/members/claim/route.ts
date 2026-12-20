@@ -6,7 +6,7 @@ import { membersFailure, unauthorized } from "@/lib/members/http"
 
 export const dynamic = "force-dynamic"
 
-const bodySchema = z.object({ ref: z.string().regex(/^(cs|pi)_[A-Za-z0-9_]{10,200}$/) })
+const bodySchema = z.object({ ref: z.string().regex(/^((cs|pi)_[A-Za-z0-9_]{10,200}|[A-Z0-9]{10,40})$/) })
 
 // Vincula uma compra já paga (confirmada na Stripe) à conta que está logada.
 export async function POST(request: Request) {

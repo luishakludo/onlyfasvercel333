@@ -3,6 +3,7 @@ import { getServerSupabase } from "@/lib/supabase/server"
 import { BUILTIN_PAGES, BUILTIN_REDIRECTORS, defaultConfig } from "./defaults"
 import { fromMinor } from "@/lib/pricing/currencies"
 import { convertToUsd, getRates } from "@/lib/pricing/rates"
+import type { PaypalSale } from "@/lib/paypal/server"
 import type { AdminConfig, AdminEvent } from "./types"
 
 // Everything is stored in the existing `settings` key/value table so no migration is needed.
@@ -216,6 +217,25 @@ type StripeLikeIntent = {
   amount_received?: number
   currency: string
   metadata?: Record<string, string> | null
+}
+
+// Vendas pagas pelo PayPal. O id do pedido evita duplicar o registro.
+export async function recordSaleFromPaypal(sale: PaypalSale) {
+  const usd = sale.amountUsd > 0 ? sale.amountUsd : convertToUsd(sale.amount, sale.currency, await getRates())
+  await recordEvent(
+    {
+      t: sale.createdAt,
+      type: "sale",
+      kind: "page",
+      target: sale.deliveryProduct,
+      offer: sale.offerId,
+      amount: sale.amount,
+      currency: sale.currency,
+      usd: usd > 0 ? usd : undefined,
+      country: sale.country.toUpperCase(),
+    },
+    sale.id,
+  )
 }
 
 // Vendas feitas no checkout próprio (PaymentIntent). O id do intent evita duplicar o registro.

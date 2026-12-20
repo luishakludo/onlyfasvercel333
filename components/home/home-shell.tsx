@@ -12,26 +12,16 @@ import { SubscriptionsView } from "@/components/home/subscriptions-view"
 
 export function HomeShell() {
   const { account, token, ready, refresh } = useAccount()
-  const [tab, setTab] = useState<HomeTab>("feed")
-  const [likedIds, setLikedIds] = useState<Set<string>>(new Set())
+  const [tab, setTab] = useState<HomeTab>(() => {
+    if (typeof window === "undefined") return "feed"
+    const requested = new URLSearchParams(window.location.search).get("tab")
+    return requested === "subs" || requested === "chat" || requested === "account" ? requested : "feed"
+  })
   const [authMode, setAuthMode] = useState<AuthMode | null>(null)
 
   function changeTab(next: HomeTab) {
     setTab(next)
     window.scrollTo({ top: 0, behavior: "smooth" })
-  }
-
-  function toggleLike(postId: string) {
-    if (!account) {
-      setAuthMode("signup")
-      return
-    }
-    setLikedIds((current) => {
-      const next = new Set(current)
-      if (next.has(postId)) next.delete(postId)
-      else next.add(postId)
-      return next
-    })
   }
 
   function handleAuthSuccess() {
@@ -51,7 +41,7 @@ export function HomeShell() {
 
       <main className="mx-auto w-full max-w-xl px-4 pt-5 pb-36">
         <div key={tab} className="home-page">
-          {tab === "feed" && <FeedView likedIds={likedIds} onToggleLike={toggleLike} />}
+          {tab === "feed" && <FeedView token={token} />}
           {tab === "subs" && (
             <SubscriptionsView
               loggedIn={Boolean(account)}

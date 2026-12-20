@@ -4,6 +4,9 @@ import { useState } from "react"
 import useSWR from "swr"
 import { ArrowLeft, Lock, Play } from "lucide-react"
 import { DefaultAvatar } from "@/components/home/default-avatar"
+import { MediaViewer } from "@/components/home/media-viewer"
+import { MemberPostCard } from "@/components/home/member-post-card"
+import { formatMinor } from "@/lib/pricing/currencies"
 import { PLAN_LABEL, type ContentItem, type Plan, type Subscription } from "@/lib/members/types"
 
 type SubscriptionsViewProps = {
@@ -106,7 +109,9 @@ function SubscriptionDetail({ slug, token, onBack }: { slug: string; token: stri
   const [confirming, setConfirming] = useState(false)
   const [canceling, setCanceling] = useState(false)
   const [message, setMessage] = useState("")
-  const [viewing, setViewing] = useState<ContentItem | null>(null)
+  const [viewing, setViewing] = useState<{ url: string; kind: "photo" | "video"; label: string } | null>(null)
+  const [tabChoice, setTabChoice] = useState<"posts" | "media" | null>(null)
+  const [managing, setManaging] = useState(false)
 
   async function cancel() {
     setCanceling(true)
@@ -125,8 +130,11 @@ function SubscriptionDetail({ slug, token, onBack }: { slug: string; token: stri
   }
 
   const subscription = data?.subscription
+  const posts = (data?.items ?? []).filter((item) => item.section === "post")
+  const media = (data?.items ?? []).filter((item) => item.section === "media")
+  const tab = tabChoice ?? (posts.length || !media.length ? "posts" : "media")
   const collections = new Map<string, ContentItem[]>()
-  for (const item of data?.items ?? []) collections.set(item.collection, [...(collections.get(item.collection) ?? []), item])
+  for (const item of media) collections.set(item.collection, [...(collections.get(item.collection) ?? []), item])
 
   return (
     <section className="flex flex-col gap-4" aria-label="Detalhes da assinatura">
@@ -155,13 +163,47 @@ function SubscriptionDetail({ slug, token, onBack }: { slug: string; token: stri
             </p>
           )}
 
-          {[...collections.entries()].map(([name, items]) => (
+          {data.items.length > 0 && (
+            <div role="tablist" aria-label="Conteúdo do perfil" className="clay-well grid grid-cols-2 gap-1 rounded-full p-1">
+              {(["posts", "media"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === value}
+                  onClick={() => setTabChoice(value)}
+                  className={`h-11 rounded-full text-sm font-semibold transition-colors ${tab === value ? "clay-key text-home-ink" : "text-home-muted"}`}
+                >
+                  {value === "posts" ? `Postagens (${posts.length})` : `Mídias (${media.length})`}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {tab === "posts" && posts.length === 0 && data.items.length > 0 && (
+            <p className="clay-well px-4 py-6 text-center text-sm text-home-muted">Nenhuma postagem por enquanto. Veja as mídias.</p>
+          )}
+
+          {tab === "posts" && (
+            <div className="flex flex-col gap-4">
+              {posts.map((item) => (
+                <MemberPostCard
+                  key={item.id}
+                  hideHeader
+                  onOpen={(post) => setViewing({ url: post.url, kind: post.kind, label: post.caption || subscription.modelName })}
+                  post={{ id: item.id, modelName: subscription.modelName, modelHandle: subscription.modelHandle, modelAvatar: subscription.modelAvatar, kind: item.kind, caption: item.description, url: item.url, createdAt: item.createdAt }}
+                />
+              ))}
+            </div>
+          )}
+
+          {tab === "media" && [...collections.entries()].map(([name, items]) => (
             <div key={name} className="flex flex-col gap-2">
               <h2 className="px-1 font-display text-base font-bold">{name}</h2>
-              <ul className="grid grid-cols-3 gap-2">
+              <ul className="grid grid-cols-3 gap-1.5">
                 {items.map((item) => (
                   <li key={item.id}>
-                    <button type="button" onClick={() => setViewing(item)} aria-label={item.title || (item.kind === "video" ? "Abrir vídeo" : "Abrir foto")} className="clay-well relative block aspect-square w-full overflow-hidden">
+                    <button type="button" onClick={() => setViewing({ url: item.url, kind: item.kind, label: item.title })} aria-label={item.title || (item.kind === "video" ? "Abrir vídeo" : "Abrir foto")} className="clay-well relative block aspect-square w-full overflow-hidden">
                       {item.kind === "video" ? (
                         <>
                           <video src={item.url} preload="metadata" muted playsInline className="size-full object-cover" />
@@ -191,13 +233,24 @@ function SubscriptionDetail({ slug, token, onBack }: { slug: string; token: stri
 
           {message && <p role="alert" className="px-1 text-sm font-semibold text-home-accent-deep">{message}</p>}
 
+          {subscription.lastPaidAt && (
+            <p className="px-1 pt-2 text-xs text-home-muted">
+              Último pagamento: {subscription.lastAmount !== null ? formatMinor(subscription.lastAmount, (subscription.lastCurrency ?? "usd").toUpperCase() === "BRL" ? "BRL" : "USD") : "—"} em {formatDate(subscription.lastPaidAt)}
+            </p>
+          )}
+
           {subscription.status === "active" && (
-            <div className="flex flex-col gap-2 pt-2">
-              {!confirming ? (
-                <button type="button" onClick={() => setConfirming(true)} className="clay-key h-11 text-sm font-semibold">
-                  {subscription.oneTime ? "Encerrar meu acesso" : "Cancelar assinatura"}
+            <div className="flex flex-col gap-2 pt-6">
+              {!managing && !confirming && (
+                <button type="button" onClick={() => setManaging(true)} className="w-fit px-1 text-xs text-home-muted underline underline-offset-2">
+                  Gerenciar assinatura
                 </button>
-              ) : (
+              )}
+              {managing && !confirming ? (
+                <button type="button" onClick={() => setConfirming(true)} className="w-fit px-1 text-xs text-home-muted underline underline-offset-2">
+                  {subscription.oneTime ? "Quero encerrar meu acesso" : "Quero cancelar a assinatura"}
+                </button>
+              ) : confirming && (
                 <div className="clay-panel flex flex-col gap-3 p-4">
                   <p className="text-sm leading-relaxed text-home-ink">
                     {subscription.oneTime
@@ -217,17 +270,7 @@ function SubscriptionDetail({ slug, token, onBack }: { slug: string; token: stri
         </>
       )}
 
-      {viewing && (
-        <div role="dialog" aria-modal="true" aria-label={viewing.title || "Visualizar conteúdo"} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-3" onClick={() => setViewing(null)}>
-          {viewing.kind === "video" ? (
-            <video src={viewing.url} controls autoPlay playsInline className="max-h-full max-w-full rounded-xl" onClick={(event) => event.stopPropagation()} />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={viewing.url} alt={viewing.title} className="max-h-full max-w-full rounded-xl object-contain" onClick={(event) => event.stopPropagation()} />
-          )}
-          <button type="button" onClick={() => setViewing(null)} className="absolute top-4 right-4 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white">Fechar</button>
-        </div>
-      )}
+      {viewing && <MediaViewer url={viewing.url} kind={viewing.kind} label={viewing.label} onClose={() => setViewing(null)} />}
     </section>
   )
 }
