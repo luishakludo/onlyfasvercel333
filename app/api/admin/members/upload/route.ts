@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { isAdminAuthed } from "@/lib/admin/auth"
-import { CONTENT_BUCKET, getServiceSupabase } from "@/lib/members/db"
+import { CONTENT_BUCKET, CONTENT_PREFIX, getServiceSupabase } from "@/lib/members/db"
 import { UPLOAD_TYPES } from "@/lib/members/deliverables"
 import { membersFailure } from "@/lib/members/http"
 import { PLANS } from "@/lib/members/types"
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const type = parsed.success ? UPLOAD_TYPES[parsed.data.contentType.toLowerCase()] : undefined
   if (!parsed.success || !type) return NextResponse.json({ error: "Formato não suportado (use JPG, PNG, WEBP, GIF, MP4, WEBM ou MOV)." }, { status: 400 })
 
-  const path = `${parsed.data.pageSlug}/${parsed.data.plan}/${randomUUID()}.${type.ext}`
+  const path = `${CONTENT_PREFIX}/${parsed.data.pageSlug}/${parsed.data.plan}/${randomUUID()}.${type.ext}`
   try {
     const { data, error } = await getServiceSupabase().storage.from(CONTENT_BUCKET).createSignedUploadUrl(path)
     if (error || !data) throw error ?? new Error("upload url")

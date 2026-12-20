@@ -10,7 +10,7 @@ import { ClaySwitch, EmptyNote, ErrorNote, Field } from "../clay"
 import { adminFetcher } from "../use-admin-data"
 import type { PageOption } from "./use-members-config"
 
-const BUCKET = "member-content"
+const BUCKET = "page-media"
 
 async function patch(body: Record<string, unknown>) {
   const response = await fetch("/api/admin/members/deliverables", {
@@ -85,8 +85,8 @@ function Row({ item, onChanged, onError }: { item: AdminDeliverable; onChanged: 
   )
 }
 
-export function DeliverablesEditor({ pages }: { pages: PageOption[] }) {
-  const [page, setPage] = useState(pages[0]?.slug ?? "")
+export function DeliverablesEditor({ pages, fixedSlug }: { pages: PageOption[]; fixedSlug?: string }) {
+  const [page, setPage] = useState(fixedSlug ?? pages[0]?.slug ?? "")
   const [plan, setPlan] = useState<Plan>("basic")
   const [collection, setCollection] = useState("Geral")
   const [section, setSection] = useState<"media" | "post">("media")
@@ -96,7 +96,7 @@ export function DeliverablesEditor({ pages }: { pages: PageOption[] }) {
   const [error, setError] = useState("")
   const input = useRef<HTMLInputElement>(null)
 
-  const activePage = page || pages[0]?.slug || ""
+  const activePage = fixedSlug || page || pages[0]?.slug || ""
   const { data, mutate } = useSWR<{ items: AdminDeliverable[] }>(
     activePage ? `/api/admin/members/deliverables?page=${encodeURIComponent(activePage)}` : null,
     adminFetcher,
@@ -150,17 +150,19 @@ export function DeliverablesEditor({ pages }: { pages: PageOption[] }) {
           Fotos e vídeos ficam guardados em um espaço privado. O cliente só vê o que o plano dele libera, e um plano maior inclui os menores.
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Modelo (página)">
-            {(id) => (
-              <select id={id} value={activePage} onChange={(event) => setPage(event.target.value)} className="clay-input">
-                {pages.map((option) => (
-                  <option key={option.slug} value={option.slug}>
-                    {option.name} ({option.slug})
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+          {!fixedSlug && (
+            <Field label="Modelo (página)">
+              {(id) => (
+                <select id={id} value={activePage} onChange={(event) => setPage(event.target.value)} className="clay-input">
+                  {pages.map((option) => (
+                    <option key={option.slug} value={option.slug}>
+                      {option.name} ({option.slug})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
           <Field label="Plano dos novos arquivos">
             {(id) => (
               <select id={id} value={plan} onChange={(event) => setPlan(event.target.value as Plan)} className="clay-input">

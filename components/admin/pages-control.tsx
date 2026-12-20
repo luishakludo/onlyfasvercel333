@@ -10,6 +10,8 @@ import { OFFER_KEYS, pagePath, type DownsellKey, type OfferKey, type OfferPrice,
 import { STRIPE_CURRENCIES, currencyLabel } from "@/lib/pricing/currencies"
 import { ClaySwitch, ErrorNote, Field, NumberInput, Segmented } from "./clay"
 import { PageMediaEditor } from "./page-media-editor"
+import { DeliverablesEditor } from "./members/deliverables-editor"
+import { SubscribersList } from "./members/subscribers-list"
 
 const OFFER_NAMES: Record<OfferKey, string> = { vip: "VIP", basic: "Básico", exclusive: "Exclusivo" }
 const DOWNSELL_NAMES: Record<DownsellKey, string> = {
@@ -166,7 +168,30 @@ export function PageTile({
   )
 }
 
-type EditorTab = "general" | "prices" | "visual"
+type EditorTab = "general" | "prices" | "visual" | "members"
+type MembersTab = "content" | "subscribers"
+
+function PageMembers({ page }: { page: SalesPage }) {
+  const [tab, setTab] = useState<MembersTab>("content")
+  return (
+    <div className="flex flex-col gap-4">
+      <Segmented
+        label="Área de membros"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "content", label: "Conteúdos" },
+          { value: "subscribers", label: "Quem comprou" },
+        ]}
+      />
+      {tab === "content" ? (
+        <DeliverablesEditor key={page.slug} pages={[{ slug: page.slug, name: page.name }]} fixedSlug={page.slug} />
+      ) : (
+        <SubscribersList pageSlug={page.slug} />
+      )}
+    </div>
+  )
+}
 
 export function PageEditor({
   page,
@@ -203,6 +228,7 @@ export function PageEditor({
           { value: "general", label: "Geral" },
           { value: "prices", label: "Preços" },
           { value: "visual", label: "Fotos e vídeos" },
+          { value: "members", label: "Membros" },
         ]}
       />
 
@@ -291,6 +317,8 @@ export function PageEditor({
       ) : null}
 
       {tab === "visual" ? <PageMediaEditor page={page} onChange={onChange} /> : null}
+
+      {tab === "members" ? <PageMembers page={page} /> : null}
     </>
   )
 }

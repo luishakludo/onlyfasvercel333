@@ -1,13 +1,12 @@
 import { cache } from "react"
-import { getServiceSupabase, membersConfigured } from "./db"
+import { membersConfigured } from "./db"
+import { kvGet, kvSet } from "./kv"
 import { defaultMembersConfig, parseMembersConfig, type ExitChatConfig, type MembersConfig } from "./types"
 
-const CONFIG_KEY = "config"
+const CONFIG_KEY = "members:config"
 
 async function load(): Promise<MembersConfig> {
-  const { data, error } = await getServiceSupabase().from("member_settings").select("value").eq("key", CONFIG_KEY).maybeSingle()
-  if (error) throw error
-  return parseMembersConfig(data?.value)
+  return parseMembersConfig(await kvGet<unknown>(CONFIG_KEY))
 }
 
 /** Nunca lança: se a área de membros não estiver ativa, as páginas seguem com tudo desligado. */
@@ -27,10 +26,7 @@ export async function getMembersConfigStrict() {
 
 export async function saveMembersConfig(input: unknown) {
   const config = parseMembersConfig(input)
-  const { error } = await getServiceSupabase()
-    .from("member_settings")
-    .upsert({ key: CONFIG_KEY, value: config, updated_at: new Date().toISOString() }, { onConflict: "key" })
-  if (error) throw error
+  await kvSet(CONFIG_KEY, config)
   return config
 }
 
