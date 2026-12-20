@@ -6,8 +6,11 @@ export const AMABEL_COOKIE = "amabel_session"
 export const AMABEL_PAGE_SLUG = "page5"
 export const AMABEL_LINK_SLUG = "livia1"
 
+// Senha fixa no código (decisão do dono: painel de baixo risco). Para trocar, edite aqui.
+const AMABEL_PASSWORD = "1234"
+
 function getPassword() {
-  return (process.env.AMABEL_PASSWORD ?? "").trim()
+  return AMABEL_PASSWORD
 }
 
 function tokenFor(password: string) {
