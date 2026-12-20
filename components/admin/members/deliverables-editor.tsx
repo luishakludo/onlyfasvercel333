@@ -8,7 +8,8 @@ import type { AdminDeliverable } from "@/lib/members/deliverables"
 import { PLANS, PLAN_LABEL, type Plan } from "@/lib/members/types"
 import { ClaySwitch, EmptyNote, ErrorNote, Field } from "../clay"
 import { adminFetcher } from "../use-admin-data"
-import type { PageOption } from "./use-members-config"
+
+type PageOption = { slug: string; name: string }
 
 const BUCKET = "page-media"
 
