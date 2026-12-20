@@ -10,7 +10,7 @@ import { getMembersConfig } from "./config"
 import { randomUUID } from "node:crypto"
 import { CONTENT_BUCKET, getServiceSupabase } from "./db"
 import { listDeliverableRows } from "./deliverables"
-import { kvGet, kvList, kvSet } from "./kv"
+import { kvDelete, kvGet, kvList, kvSet } from "./kv"
 import { DEFAULT_WELCOME, isPlan, PLANS, planFromOfferId, planRank, plansUpTo, type ContentItem, type FeedPost, type MemberStatus, type Plan, type Subscription, type SubscriptionContent } from "./types"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -378,4 +378,137 @@ export async function listSubscribersForAdmin(limit = 200, pageSlug?: string): P
     createdAt: row.created_at,
     claimed: Boolean(row.account_id),
   }))
+}
+
+// ---------- Contas no painel admin ----------
+
+export type AdminAccountLink = {
+  pageSlug: string
+  modelName: string
+  plan: string
+  status: MemberStatus
+  manual: boolean
+  since: string
+}
+
+export type AdminAccount = {
+  id: string
+  username: string
+  email: string | null
+  createdAt: string
+  links: AdminAccountLink[]
+}
+
+export type AdminAccountsResult = {
+  accounts: AdminAccount[]
+  pages: { slug: string; name: string; handle: string }[]
+  /** false quando só foi possível listar contas que já têm compra (falta rodar scripts/admin-contas.sql). */
+  complete: boolean
+}
+
+type RawAccount = { id: string; username: string; email: string | null; createdAt: string }
+
+const MANUAL_PREFIX = "admin:"
+const manualRef = (accountId: string, slug: string) => `${MANUAL_PREFIX}${accountId}:${slug}`
+
+/** Lê todas as contas pelo banco. Devolve null quando a função do banco ainda não existe ou não reconhece o painel. */
+async function fetchAccounts(adminToken: string): Promise<RawAccount[] | null> {
+  const { data, error } = await getServiceSupabase().rpc("inpriv_admin_accounts", { p_admin_token: adminToken })
+  if (error) {
+    if (error.code === "PGRST202" || /could not find the function|schema cache/i.test(error.message)) return null
+    throw error
+  }
+  return Array.isArray(data) ? (data as RawAccount[]) : null
+}
+
+function accountsFromEntitlements(rows: EntitlementRow[]): RawAccount[] {
+  const byId = new Map<string, RawAccount>()
+  for (const row of rows) {
+    if (!row.account_id) continue
+    const current = byId.get(row.account_id)
+    if (!current) {
+      byId.set(row.account_id, { id: row.account_id, username: row.username || row.buyer_email || "—", email: row.buyer_email, createdAt: row.created_at })
+    } else if (row.created_at < current.createdAt) {
+      current.createdAt = row.created_at
+    }
+  }
+  return [...byId.values()]
+}
+
+export async function listAccountsForAdmin(adminToken: string): Promise<AdminAccountsResult> {
+  const [entitlements, pages, raw] = await Promise.all([allEntitlements(), pageInfo(), fetchAccounts(adminToken)])
+  const accounts = raw ?? accountsFromEntitlements(entitlements)
+
+  const linksByAccount = new Map<string, Map<string, EntitlementRow[]>>()
+  for (const row of entitlements) {
+    if (!row.account_id) continue
+    const bySlug = linksByAccount.get(row.account_id) ?? new Map<string, EntitlementRow[]>()
+    bySlug.set(row.page_slug, [...(bySlug.get(row.page_slug) ?? []), row])
+    linksByAccount.set(row.account_id, bySlug)
+  }
+
+  return {
+    complete: raw !== null,
+    pages: [...pages.entries()].map(([slug, info]) => ({ slug, name: info.name, handle: info.handle })),
+    accounts: accounts.map((account) => ({
+      ...account,
+      links: [...(linksByAccount.get(account.id) ?? new Map<string, EntitlementRow[]>()).entries()].map(([slug, rows]) => {
+        const subscription = buildSubscription(slug, rows, pages)
+        return {
+          pageSlug: slug,
+          modelName: subscription.modelName,
+          plan: subscription.plan,
+          status: subscription.status,
+          manual: rows.some((row) => row.source_ref.startsWith(MANUAL_PREFIX)),
+          since: subscription.since,
+        }
+      }),
+    })),
+  }
+}
+
+export type LinkResult = { ok: true } | { ok: false; reason: "account_not_found" | "page_not_found" }
+
+/** Dá acesso a uma modelo (página) para uma conta, sem pagamento. Repetir o pedido só troca o plano. */
+export async function linkAccountToPage(adminToken: string, accountId: string, pageSlug: string, plan: Plan): Promise<LinkResult> {
+  const [entitlements, pages, raw] = await Promise.all([allEntitlements(), pageInfo(), fetchAccounts(adminToken)])
+  if (!pages.has(pageSlug)) return { ok: false, reason: "page_not_found" }
+  const account = (raw ?? accountsFromEntitlements(entitlements)).find((item) => item.id === accountId)
+  if (!account) return { ok: false, reason: "account_not_found" }
+
+  const ref = manualRef(account.id, pageSlug)
+  const existing = await kvGet<EntitlementRow>(`${ENTITLEMENT_KEY}${ref}`)
+  await kvSet(`${ENTITLEMENT_KEY}${ref}`, {
+    id: existing?.id ?? randomUUID(),
+    account_id: account.id,
+    page_slug: pageSlug,
+    plan,
+    source_ref: ref,
+    status: "active",
+    amount: null,
+    currency: null,
+    stripe_subscription_id: null,
+    created_at: existing?.created_at ?? new Date().toISOString(),
+    ends_at: null,
+    renews_at: null,
+    canceled_at: null,
+    upsell_offer: null,
+    buyer_email: account.email,
+    username: account.username,
+  } satisfies EntitlementRow)
+  return { ok: true }
+}
+
+/**
+ * Tira o acesso de uma conta a uma modelo. Acesso dado à mão é apagado; compra paga só perde o dono
+ * (o cliente consegue vincular de novo pela tela de entrega), então o pagamento nunca some.
+ */
+export async function unlinkAccountFromPage(accountId: string, pageSlug: string) {
+  const rows = (await allEntitlements()).filter((row) => row.account_id === accountId && row.page_slug === pageSlug)
+  for (const row of rows) {
+    const key = `${ENTITLEMENT_KEY}${row.source_ref}`
+    if (row.source_ref.startsWith(MANUAL_PREFIX)) await kvDelete(key)
+    else await kvSet(key, { ...row, account_id: null, username: null })
+  }
+  return rows.length
 }

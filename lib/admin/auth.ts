@@ -27,6 +27,18 @@ export async function checkPasswordAndGetToken(password: string) {
   return safeEqual(password.trim(), real) ? tokenFor(real) : null
 }
 
+/** Token da sessão do painel (o mesmo do cookie), só se ele for válido. Usado para provar ao banco que é o admin. */
+export async function adminSessionToken() {
+  const store = await cookies()
+  const token = store.get(ADMIN_COOKIE)?.value
+  if (!token) return null
+  try {
+    return safeEqual(token, tokenFor(await getAdminPassword())) ? token : null
+  } catch {
+    return null
+  }
+}
+
 export async function isAdminAuthed() {
   const store = await cookies()
   const token = store.get(ADMIN_COOKIE)?.value
