@@ -4,35 +4,20 @@ import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Check, LoaderCircle, RefreshCw } from "lucide-react"
+import { deliveryCopy } from "@/lib/i18n/delivery-copy"
+import { textDirection, type UiLocale } from "@/lib/i18n/ui-locale"
 
 export type PaymentStatusMode = "waiting" | "failed" | "missing"
-
-const COPY: Record<PaymentStatusMode, { eyebrow: string; title: string; text: string }> = {
-  waiting: {
-    eyebrow: "Quase lá",
-    title: "Estamos confirmando seu pagamento",
-    text: "Assim que o banco confirmar, seu acesso é liberado aqui mesmo. Pode deixar esta página aberta, ela atualiza sozinha.",
-  },
-  failed: {
-    eyebrow: "Pagamento não concluído",
-    title: "Não conseguimos concluir o pagamento",
-    text: "Nenhum valor foi cobrado. Volte para a página da oferta e tente novamente com outro cartão ou forma de pagamento.",
-  },
-  missing: {
-    eyebrow: "Link incompleto",
-    title: "Não encontramos o seu pagamento",
-    text: "Abra esta página pelo link que você recebe logo após pagar. Se já pagou e o problema continuar, fale com o suporte.",
-  },
-}
 
 const POLL_INTERVAL_MS = 4000
 const MAX_POLLS = 45
 
-export function PaymentStatus({ mode }: { mode: PaymentStatusMode }) {
+export function PaymentStatus({ mode, locale }: { mode: PaymentStatusMode; locale: UiLocale }) {
   const router = useRouter()
   const [refreshing, setRefreshing] = useState(false)
   const [gaveUp, setGaveUp] = useState(false)
-  const copy = COPY[mode]
+  const all = deliveryCopy(locale)
+  const copy = all[mode]
 
   useEffect(() => {
     if (mode !== "waiting") return
@@ -56,7 +41,7 @@ export function PaymentStatus({ mode }: { mode: PaymentStatusMode }) {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col items-center px-4 pt-6 pb-10">
+    <main className="flex min-h-dvh flex-col items-center px-4 pt-6 pb-10" dir={textDirection(locale)} lang={locale}>
       <p className="font-display text-2xl font-extrabold tracking-tight">
         In <span className="text-home-accent">Priv</span>
       </p>
@@ -83,15 +68,15 @@ export function PaymentStatus({ mode }: { mode: PaymentStatusMode }) {
 
           {mode === "waiting" && (
             <ol className="clay-well mt-6 flex w-full flex-col gap-3 p-4 text-left text-sm font-semibold">
-              <Step state="done" label="Pagamento enviado" />
-              <Step state={gaveUp ? "idle" : "active"} label="Confirmando com o banco" />
-              <Step state="idle" label="Acesso liberado" />
+              <Step state="done" label={all.stepSent} />
+              <Step state={gaveUp ? "idle" : "active"} label={all.stepConfirming} />
+              <Step state="idle" label={all.stepReleased} />
             </ol>
           )}
 
           {mode === "waiting" && gaveUp && (
             <p className="mt-4 text-sm text-home-muted">
-              Está demorando mais que o normal. Toque em atualizar em alguns instantes.
+              {all.slow}
             </p>
           )}
 
@@ -103,7 +88,7 @@ export function PaymentStatus({ mode }: { mode: PaymentStatusMode }) {
               className="clay-orange home-pill mt-6 flex min-h-12 w-full items-center justify-center gap-2 px-6 text-base font-bold disabled:opacity-70"
             >
               <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
-              Atualizar agora
+              {all.refresh}
             </button>
           )}
 
@@ -113,14 +98,14 @@ export function PaymentStatus({ mode }: { mode: PaymentStatusMode }) {
               onClick={() => window.history.back()}
               className="clay-orange home-pill mt-6 flex min-h-12 w-full items-center justify-center px-6 text-base font-bold"
             >
-              Voltar e tentar de novo
+              {all.retry}
             </button>
           )}
         </div>
       </section>
 
       <p className="mt-6 max-w-xs text-center text-xs leading-relaxed text-home-muted">
-        Pagamento processado com segurança pela Stripe.
+        {all.secure}
       </p>
     </main>
   )

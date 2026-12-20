@@ -1,7 +1,7 @@
 import "server-only"
 import { currencyForCountry, isSupportedCurrency, niceRound, toMinor, type CurrencyCode } from "@/lib/pricing/currencies"
 import { getRates } from "@/lib/pricing/rates"
-import { resolvePrivLocalization, type PrivLocale } from "@/lib/priv-localization"
+import { resolveUiLocale, stripeCheckoutLocale, type UiLocale } from "@/lib/i18n/ui-locale"
 import { MEETING_UPSELL } from "./meeting"
 
 export type MeetingGeo = { country: string; acceptLanguage: string }
@@ -9,9 +9,9 @@ export type MeetingGeo = { country: string; acceptLanguage: string }
 export type MeetingOffer = {
   currency: CurrencyCode
   minor: number
-  locale: PrivLocale
-  /** Idioma da página de pagamento da Stripe (ela não oferece hindi). */
-  checkoutLocale: "en" | "es" | "pt" | "zh" | "auto"
+  locale: UiLocale
+  /** Idioma da página de pagamento da Stripe (ela não oferece árabe nem hindi: nesses fica no automático). */
+  checkoutLocale: ReturnType<typeof stripeCheckoutLocale>
 }
 
 export function readMeetingGeo(headers: Headers): MeetingGeo {
@@ -21,10 +21,9 @@ export function readMeetingGeo(headers: Headers): MeetingGeo {
   }
 }
 
-/** Mesmo idioma que o checkout normal usa: segue o país e, sem país, o idioma do navegador. */
-export function meetingLocale(geo: MeetingGeo): PrivLocale {
-  const browserLanguage = geo.acceptLanguage.split(",")[0]?.split(";")[0]?.trim() || "en"
-  return resolvePrivLocalization(geo.country, browserLanguage).locale
+/** O idioma segue o país da pessoa e, onde o país não define um, o idioma do navegador. */
+export function meetingLocale(geo: MeetingGeo): UiLocale {
+  return resolveUiLocale(geo.country, geo.acceptLanguage)
 }
 
 /**
@@ -43,5 +42,5 @@ export async function resolveMeetingOffer(input: { paidCurrency?: string | null;
   }
 
   const locale = meetingLocale(input.geo)
-  return { currency, minor: toMinor(major, currency), locale, checkoutLocale: locale === "hi" ? "auto" : locale }
+  return { currency, minor: toMinor(major, currency), locale, checkoutLocale: stripeCheckoutLocale(locale) }
 }

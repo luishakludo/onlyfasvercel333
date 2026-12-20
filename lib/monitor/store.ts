@@ -200,6 +200,17 @@ export async function saveDevice(device: StoredDevice) {
   await kvSet(`${DEVICE_PREFIX}${deviceIdFor(device.endpoint)}`, JSON.stringify(device))
 }
 
+// Aparelhos de clientes ficam em outro prefixo para nunca receberem os alertas internos do painel.
+const CUSTOMER_DEVICE_PREFIX = "push:customer:"
+
+export async function saveCustomerDevice(device: StoredDevice & { locale: string }) {
+  await kvSet(`${CUSTOMER_DEVICE_PREFIX}${deviceIdFor(device.endpoint)}`, JSON.stringify(device))
+}
+
+export async function deleteCustomerDevice(endpoint: string) {
+  await kvDelete(`${CUSTOMER_DEVICE_PREFIX}${deviceIdFor(endpoint)}`)
+}
+
 export async function deleteDevice(endpointOrId: string) {
   const id = endpointOrId.startsWith("http") ? deviceIdFor(endpointOrId) : endpointOrId
   await kvDelete(`${DEVICE_PREFIX}${id}`)

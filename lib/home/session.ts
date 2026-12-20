@@ -31,7 +31,8 @@ export type Purchase = {
   creatorAvatar: string | null
 }
 
-export type AuthResult = { ok: true } | { ok: false; error: string }
+/** `code` é o motivo vindo do servidor (ex.: username_taken); quem mostra o erro pode traduzi-lo. */
+export type AuthResult = { ok: true } | { ok: false; error: string; code?: string }
 
 const ERRORS: Record<string, string> = {
   username_taken: "Esse @ já está em uso. Escolha outro.",
@@ -80,7 +81,11 @@ async function authenticate(fn: string, args: Record<string, unknown>): Promise<
   const { data, failure } = await callRpc<AuthPayload>(fn, args)
   if (failure) return { ok: false, error: failure }
   if (!data || data.error || !data.token) {
-    return { ok: false, error: ERRORS[data?.error ?? ""] ?? "Não foi possível concluir agora. Tente novamente." }
+    return {
+      ok: false,
+      error: ERRORS[data?.error ?? ""] ?? "Não foi possível concluir agora. Tente novamente.",
+      code: data?.error,
+    }
   }
   setStoredToken(data.token)
   return { ok: true }

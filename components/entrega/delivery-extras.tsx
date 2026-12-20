@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import useSWR from "swr"
 import { Check } from "lucide-react"
 import { useAccount } from "@/lib/home/session"
+import { deliveryCopy } from "@/lib/i18n/delivery-copy"
+import { INTL_LOCALE, type UiLocale } from "@/lib/i18n/ui-locale"
 import { formatMinor, toMinor } from "@/lib/pricing/currencies"
 
 type Offer = {
@@ -18,14 +20,13 @@ type Offer = {
   modelName: string
 }
 
-const fetcher = (url: string) => fetch(url, { cache: "no-store" }).then((response) => (response.ok ? response.json() : { offers: [] }))
-
-function money(value: number, currency: "USD" | "BRL") {
-  return formatMinor(toMinor(value, currency), currency)
+function money(value: number, currency: "USD" | "BRL", locale: UiLocale) {
+  return formatMinor(toMinor(value, currency), currency, INTL_LOCALE[locale])
 }
 
 /** Depois do pagamento: vincula a compra à conta e mostra as ofertas extras. A confirmação do pagamento é sempre refeita no servidor. */
-export function DeliveryExtras({ refId }: { refId: string }) {
+export function DeliveryExtras({ refId, locale }: { refId: string; locale: UiLocale }) {
+  const copy = deliveryCopy(locale)
   const { account, token } = useAccount()
   const [claim, setClaim] = useState<"idle" | "saving" | "done" | "error">("idle")
   const [claimError, setClaimError] = useState("")
@@ -46,13 +47,14 @@ export function DeliveryExtras({ refId }: { refId: string }) {
       .then(async (response) => {
         if (response.ok) return setClaim("done")
         const body = (await response.json().catch(() => ({}))) as { error?: string }
-        setClaimError(body.error ?? "Não foi possível vincular a compra.")
+        setClaimError(response.status === 402 || response.status === 409 ? (body.error ?? copy.claimError) : copy.claimError)
         setClaim("error")
       })
       .catch(() => {
-        setClaimError("Sem conexão. Tente novamente.")
+        setClaimError(copy.offline)
         setClaim("error")
       })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, refId])
 
   async function buy(offerId: string) {
@@ -66,10 +68,10 @@ export function DeliveryExtras({ refId }: { refId: string }) {
         body: JSON.stringify({ ref: refId, offerId, requestId: `${requestId.current}${offerId}`.slice(0, 100).padEnd(16, "0") }),
       })
       const body = (await response.json().catch(() => ({}))) as { url?: string; error?: string }
-      if (!response.ok || !body.url) throw new Error(body.error ?? "Não foi possível abrir o pagamento.")
+      if (!response.ok || !body.url) throw new Error(body.error ?? copy.checkoutError)
       window.location.assign(body.url)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Não foi possível abrir o pagamento.")
+      setError(caught instanceof Error ? caught.message : copy.checkoutError)
       setBuying(null)
     }
   }
@@ -81,14 +83,14 @@ export function DeliveryExtras({ refId }: { refId: string }) {
       {account && claim === "done" && (
         <p className="clay-well flex items-center gap-2 px-4 py-3 text-sm font-semibold text-home-ink">
           <Check className="size-4 shrink-0 text-home-accent" aria-hidden="true" />
-          Compra salva na conta @{account.username}. Ela aparece na aba Assinaturas.
+          {copy.saved(account.username)}
         </p>
       )}
       {account && claim === "error" && <p role="alert" className="text-sm text-home-muted">{claimError}</p>}
       {!account && (
         <p className="text-center text-xs leading-relaxed text-home-muted">
-          Para guardar este acesso na sua conta, entre na{" "}
-          <a href="/home" className="font-bold text-home-accent-deep underline">área de membros</a> e abra esta página de novo.
+          {copy.hintPre}{" "}
+          <a href="/home" className="font-bold text-home-accent-deep underline">{copy.memberArea}</a> {copy.hintPost}
         </p>
       )}
 
@@ -100,17 +102,17 @@ export function DeliveryExtras({ refId }: { refId: string }) {
               <img src={offer.image} alt="" className="size-16 shrink-0 rounded-2xl object-cover" />
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold tracking-[0.14em] text-home-accent-deep uppercase">Oferta exclusiva</p>
+              <p className="text-xs font-bold tracking-[0.14em] text-home-accent-deep uppercase">{copy.exclusive}</p>
               <h2 className="font-display text-lg leading-tight font-extrabold">{offer.title}</h2>
             </div>
           </div>
           {offer.description && <p className="text-sm leading-relaxed text-home-muted">{offer.description}</p>}
           <div className="flex items-baseline gap-2">
-            <span className="font-display text-2xl font-extrabold">{money(offer.price, offer.currency)}</span>
-            {offer.oldPrice > 0 && <span className="text-sm text-home-muted line-through">{money(offer.oldPrice, offer.currency)}</span>}
+            <span className="font-display text-2xl font-extrabold">{money(offer.price, offer.currency, locale)}</span>
+            {offer.oldPrice > 0 && <span className="text-sm text-home-muted line-through">{money(offer.oldPrice, offer.currency, locale)}</span>}
           </div>
           <button type="button" onClick={() => buy(offer.id)} disabled={buying !== null} className="clay-orange home-pill min-h-12 px-5 text-base font-bold disabled:opacity-70">
-            {buying === offer.id ? "Abrindo pagamento…" : offer.buttonLabel}
+            {buying === offer.id ? copy.opening : offer.buttonLabel}
           </button>
         </div>
       ))}

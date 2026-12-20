@@ -3,6 +3,9 @@ import { headers } from "next/headers"
 import { after } from "next/server"
 import { DeliveryExtras } from "@/components/entrega/delivery-extras"
 import { InAppDelivery } from "@/components/entrega/in-app-delivery"
+import { NotificationPrompt } from "@/components/entrega/notification-prompt"
+import { deliveryCopy } from "@/lib/i18n/delivery-copy"
+import { textDirection } from "@/lib/i18n/ui-locale"
 import { PaymentStatus } from "@/components/entrega/payment-status"
 import { MeetingConfirmed } from "@/components/entrega/meeting-confirmed"
 import { MeetingUpsell } from "@/components/entrega/meeting-upsell"
@@ -71,6 +74,9 @@ export default async function EntregaPage({
 }) {
   const { product, session_id: sessionId, payment_intent: paymentIntentId, paypal_order: paypalOrderId, upsell, meeting_session: meetingSession } = await searchParams
   const refId = paymentIntentId || sessionId || paypalOrderId
+  const geo = readMeetingGeo(await headers())
+  const uiLocale = meetingLocale(geo)
+  const copy = deliveryCopy(uiLocale)
   let accessUrl: string | undefined
   let paid = false
   let failed = false
@@ -125,9 +131,7 @@ export default async function EntregaPage({
   const meetingOffer = meetingEligible && !meetingPaid && upsell !== "1"
   const meetingCreator = meetingOffer ? resolveCreator(product as string, page?.creator) : null
   const meetingImage = meetingOffer && page ? resolveAssets(page).profileImage : undefined
-  const meetingGeo = meetingEligible ? readMeetingGeo(await headers()) : null
-  const meetingLocaleId = meetingGeo ? meetingLocale(meetingGeo) : "pt"
-  const meetingPrice = meetingOffer && meetingGeo ? await resolveMeetingOffer({ paidCurrency, geo: meetingGeo }) : null
+  const meetingPrice = meetingOffer ? await resolveMeetingOffer({ paidCurrency, geo }) : null
   const meetingNode = (
     <>
       {meetingPrice && meetingCreator && (
@@ -147,8 +151,8 @@ export default async function EntregaPage({
   if (inApp) {
     return (
       <>
-        {meetingPaid && <MeetingConfirmed locale={meetingLocaleId} />}
-        <InAppDelivery refId={refId as string} product={product as string} fromUpsell={upsell === "1"} />
+        {meetingPaid && <MeetingConfirmed locale={uiLocale} />}
+        <InAppDelivery refId={refId as string} product={product as string} fromUpsell={upsell === "1"} locale={uiLocale} />
         {meetingNode}
       </>
     )
@@ -157,14 +161,14 @@ export default async function EntregaPage({
   if (!accessUrl) {
     const hasPaymentReference = Boolean(refId)
     const mode = failed ? "failed" : hasPaymentReference ? "waiting" : "missing"
-    return <PaymentStatus mode={mode} />
+    return <PaymentStatus mode={mode} locale={uiLocale} />
   }
 
   return (
     <>
-    {meetingPaid && <MeetingConfirmed locale={meetingLocaleId} />}
+    {meetingPaid && <MeetingConfirmed locale={uiLocale} />}
     {meetingNode}
-    <main className="flex min-h-screen items-center justify-center bg-[#0b0d0f] px-5 py-12 text-white">
+    <main className="flex min-h-screen items-center justify-center bg-[#0b0d0f] px-5 py-12 text-white" dir={textDirection(uiLocale)} lang={uiLocale}>
       <section className="w-full max-w-lg rounded-[2rem] border border-white/10 bg-[#15181c] p-7 text-center shadow-2xl shadow-black/30 sm:p-10">
         {accessUrl && (
           <>
@@ -172,13 +176,13 @@ export default async function EntregaPage({
               ✓
             </div>
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.24em] text-emerald-300">
-              Pagamento confirmado
+              {copy.confirmed}
             </p>
             <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Tudo certo com a sua compra
+              {copy.pageTitle}
             </h1>
             <p className="mx-auto mt-4 max-w-md text-base leading-7 text-white/65">
-              Seu pagamento foi aprovado. O link de acesso ao conteúdo está disponível abaixo.
+              {copy.pageBody}
             </p>
             <a
               href={accessUrl}
@@ -186,16 +190,17 @@ export default async function EntregaPage({
               rel="noreferrer"
               className="mt-8 inline-flex w-full items-center justify-center rounded-xl bg-emerald-400 px-6 py-4 text-sm font-bold text-[#07110c] transition hover:bg-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#15181c]"
             >
-              Acessar meu produto
+              {copy.access}
             </a>
             <p className="mt-5 text-xs leading-5 text-white/40">
-              Se o botão não abrir, toque nele novamente para continuar no Telegram.
+              {copy.telegramHint}
             </p>
-            {refId && <DeliveryExtras refId={refId} />}
+            {refId && <DeliveryExtras refId={refId} locale={uiLocale} />}
           </>
         )}
       </section>
     </main>
+    <NotificationPrompt locale={uiLocale} />
     </>
   )
 }

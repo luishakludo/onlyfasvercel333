@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from "react"
 import { Check, Clock, Heart, Loader2, ShieldCheck, Video } from "lucide-react"
 import { MEETING_INTL_LOCALE, MEETING_UPSELL, meetingCopy, meetingStorageKey } from "@/lib/members/meeting"
 import { formatMinor } from "@/lib/pricing/currencies"
-import type { PrivLocale } from "@/lib/priv-localization"
+import { textDirection, type UiLocale } from "@/lib/i18n/ui-locale"
 
 type Props = {
   refId: string
   creatorName: string
   creatorImage?: string
   /** Idioma, moeda e valor já calculados no servidor para esta pessoa. */
-  locale: PrivLocale
+  locale: UiLocale
   currency: string
   minor: number
   /** Prévia do design: não cria pagamento e não grava nada no navegador. */
