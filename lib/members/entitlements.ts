@@ -7,7 +7,10 @@ import { fromMinor } from "@/lib/pricing/currencies"
 import { getStripe } from "@/lib/stripe/server"
 import { PAYPAL_ORDER_ID, paypalPaidOrder, type PaypalSale } from "@/lib/paypal/server"
 import { getMembersConfig } from "./config"
+import { randomUUID } from "node:crypto"
 import { CONTENT_BUCKET, getServiceSupabase } from "./db"
+import { listDeliverableRows } from "./deliverables"
+import { kvGet, kvList, kvSet } from "./kv"
 import { DEFAULT_WELCOME, isPlan, PLANS, planFromOfferId, planRank, plansUpTo, type ContentItem, type FeedPost, type MemberStatus, type Plan, type Subscription, type SubscriptionContent } from "./types"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -26,6 +29,16 @@ type EntitlementRow = {
   created_at: string
   ends_at: string | null
   renews_at: string | null
+  canceled_at: string | null
+  upsell_offer: string | null
+  buyer_email: string | null
+  username: string | null
+}
+
+const ENTITLEMENT_KEY = "members:ent:"
+
+async function allEntitlements() {
+  return kvList<EntitlementRow>(ENTITLEMENT_KEY, 5000)
 }
 
 export type GrantInput = {
@@ -106,38 +119,45 @@ export async function verifyPaidRef(ref: string): Promise<GrantInput | null> {
 }
 
 /** Cria o direito de acesso uma única vez por pagamento; se a compra ainda não tem dono, vincula à conta. */
-export async function saveGrant(grant: GrantInput) {
-  const db = getServiceSupabase()
-  const { error } = await db.from("member_entitlements").upsert(
-    {
-      source_ref: grant.sourceRef,
+export async function saveGrant(grant: GrantInput & { username?: string | null }) {
+  const key = `${ENTITLEMENT_KEY}${grant.sourceRef}`
+  const existing = await kvGet<EntitlementRow>(key)
+  if (!existing) {
+    await kvSet(key, {
+      id: randomUUID(),
+      account_id: grant.accountId ?? null,
       page_slug: grant.pageSlug,
       plan: grant.plan,
-      account_id: grant.accountId ?? null,
+      source_ref: grant.sourceRef,
+      status: "active",
       amount: grant.amount ?? null,
       currency: grant.currency ?? null,
+      stripe_subscription_id: null,
+      created_at: grant.createdAt ?? new Date().toISOString(),
+      ends_at: null,
+      renews_at: null,
+      canceled_at: null,
       upsell_offer: grant.upsellOffer ?? null,
       buyer_email: grant.email ?? null,
-      created_at: grant.createdAt ?? new Date().toISOString(),
-    },
-    { onConflict: "source_ref", ignoreDuplicates: true },
-  )
-  if (error) throw error
-  if (grant.accountId) {
-    await db.from("member_entitlements").update({ account_id: grant.accountId }).eq("source_ref", grant.sourceRef).is("account_id", null)
+      username: grant.username ?? null,
+    } satisfies EntitlementRow)
+    return
+  }
+  if (grant.accountId && !existing.account_id) {
+    await kvSet(key, { ...existing, account_id: grant.accountId, username: grant.username ?? existing.username ?? null })
   }
 }
 
 export type ClaimResult = { ok: true; slug: string } | { ok: false; reason: "not_paid" | "taken" | "forbidden" }
 
 /** Vincula uma compra paga à conta logada (usado na tela de entrega, logo após o pagamento). */
-export async function claimRef(ref: string, accountId: string): Promise<ClaimResult> {
+export async function claimRef(ref: string, accountId: string, username?: string | null): Promise<ClaimResult> {
   const grant = await verifyPaidRef(ref)
   if (!grant) return { ok: false, reason: "not_paid" }
   if (grant.accountId && grant.accountId !== accountId) return { ok: false, reason: "forbidden" }
-  await saveGrant({ ...grant, accountId })
-  const { data } = await getServiceSupabase().from("member_entitlements").select("account_id").eq("source_ref", ref).maybeSingle()
-  return data?.account_id === accountId ? { ok: true, slug: grant.pageSlug } : { ok: false, reason: "taken" }
+  await saveGrant({ ...grant, accountId, username })
+  const saved = await kvGet<EntitlementRow>(`${ENTITLEMENT_KEY}${ref}`)
+  return saved?.account_id === accountId ? { ok: true, slug: grant.pageSlug } : { ok: false, reason: "taken" }
 }
 
 function isLive(row: Pick<EntitlementRow, "status" | "ends_at">, now = Date.now()) {
@@ -187,11 +207,10 @@ function buildSubscription(slug: string, rows: EntitlementRow[], pages: Awaited<
 }
 
 async function rowsFor(accountId: string, slug?: string) {
-  let query = getServiceSupabase().from("member_entitlements").select("*").eq("account_id", accountId).order("created_at", { ascending: false })
-  if (slug) query = query.eq("page_slug", slug)
-  const { data, error } = await query
-  if (error) throw error
-  return (data ?? []) as EntitlementRow[]
+  const rows = await allEntitlements()
+  return rows
+    .filter((row) => row.account_id === accountId && (!slug || row.page_slug === slug))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
 }
 
 export async function listSubscriptions(accountId: string): Promise<Subscription[]> {
@@ -210,16 +229,9 @@ export async function getSubscriptionContent(accountId: string, slug: string): P
   const db = getServiceSupabase()
 
   const allowed = subscription.status === "canceled" ? [] : plansUpTo(subscription.plan)
-  const { data, error } = await db
-    .from("member_deliverables")
-    .select("*")
-    .eq("page_slug", slug)
-    .eq("published", true)
-    .order("created_at", { ascending: false })
-    .order("position", { ascending: true })
-  if (error) throw error
-
-  const all = data ?? []
+  const all = (await listDeliverableRows(slug))
+    .filter((item) => item.published)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || a.position - b.position)
   const visible = all.filter((item) => allowed.includes(item.plan as Plan))
   const lockedCounts = new Map<Plan, number>()
   for (const item of all) {
@@ -272,17 +284,12 @@ export async function getMemberFeed(accountId: string, limit = 40): Promise<Feed
   if (!allowedPlans.size) return []
 
   const db = getServiceSupabase()
-  const { data, error } = await db
-    .from("member_deliverables")
-    .select("*")
-    .in("page_slug", [...allowedPlans.keys()])
-    .eq("section", "post")
-    .eq("published", true)
-    .order("created_at", { ascending: false })
-    .limit(limit * 3)
-  if (error) throw error
+  const posts = (await listDeliverableRows())
+    .filter((item) => allowedPlans.has(item.page_slug) && item.section === "post" && item.published)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, limit * 3)
 
-  const visible = (data ?? []).filter((item) => allowedPlans.get(item.page_slug)?.includes(item.plan as Plan)).slice(0, limit)
+  const visible = posts.filter((item) => allowedPlans.get(item.page_slug)?.includes(item.plan as Plan)).slice(0, limit)
   if (!visible.length) return []
   const signed = await db.storage.from(CONTENT_BUCKET).createSignedUrls(visible.map((item) => item.storage_path), SIGNED_URL_SECONDS)
   const urlByPath = new Map((signed.data ?? []).map((entry) => [entry.path, entry.signedUrl]))
@@ -313,24 +320,24 @@ export type CancelResult = { ok: true; status: MemberStatus; endsAt: string | nu
 export async function cancelSubscription(accountId: string, slug: string): Promise<CancelResult> {
   const rows = (await rowsFor(accountId, slug)).filter((row) => isLive(row))
   if (!rows.length) return { ok: false, reason: "not_found" }
-  const db = getServiceSupabase()
   const now = new Date().toISOString()
   let latestEnd: string | null = null
 
   for (const row of rows) {
+    const key = `${ENTITLEMENT_KEY}${row.source_ref}`
     if (row.stripe_subscription_id) {
       try {
         const subscription = await getStripe().subscriptions.update(row.stripe_subscription_id, { cancel_at_period_end: true })
         const periodEnd = subscription.items.data[0]?.current_period_end
         const endsAt = periodEnd ? new Date(periodEnd * 1000).toISOString() : now
-        await db.from("member_entitlements").update({ status: "canceling", canceled_at: now, ends_at: endsAt }).eq("id", row.id)
+        await kvSet(key, { ...row, status: "canceling", canceled_at: now, ends_at: endsAt })
         if (!latestEnd || endsAt > latestEnd) latestEnd = endsAt
       } catch (error) {
         console.error("[members] stripe cancel failed", error instanceof Error ? error.message : "unknown")
         return { ok: false, reason: "failed" }
       }
     } else {
-      await db.from("member_entitlements").update({ status: "canceled", canceled_at: now, ends_at: now }).eq("id", row.id)
+      await kvSet(key, { ...row, status: "canceled", canceled_at: now, ends_at: now })
     }
   }
   return { ok: true, status: latestEnd ? "canceling" : "canceled", endsAt: latestEnd }
@@ -355,20 +362,14 @@ export type AdminSubscriber = {
   claimed: boolean
 }
 
-export async function listSubscribersForAdmin(limit = 200): Promise<AdminSubscriber[]> {
-  const db = getServiceSupabase()
-  const { data, error } = await db.from("member_entitlements").select("*").order("created_at", { ascending: false }).limit(limit)
-  if (error) throw error
-  const rows = (data ?? []) as EntitlementRow[]
-  const ids = [...new Set(rows.map((row) => row.account_id).filter((id): id is string => Boolean(id)))]
-  const names = new Map<string, string>()
-  if (ids.length) {
-    const { data: accounts } = await db.from("accounts").select("id, username").in("id", ids)
-    for (const account of accounts ?? []) names.set(account.id, account.username)
-  }
+export async function listSubscribersForAdmin(limit = 200, pageSlug?: string): Promise<AdminSubscriber[]> {
+  const rows = (await allEntitlements())
+    .filter((row) => !pageSlug || row.page_slug === pageSlug)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, limit)
   return rows.map((row) => ({
     id: row.id,
-    username: row.account_id ? (names.get(row.account_id) ?? "—") : "",
+    username: row.account_id ? (row.username || row.buyer_email || "—") : "",
     pageSlug: row.page_slug,
     plan: row.plan,
     status: isLive(row) ? row.status : "canceled",

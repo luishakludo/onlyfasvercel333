@@ -21,8 +21,12 @@ function amount(item: AdminSubscriber) {
   }
 }
 
-export function SubscribersList() {
-  const { data, error } = useSWR<{ subscribers: AdminSubscriber[] }>("/api/admin/members/subscribers", adminFetcher, { revalidateOnFocus: false })
+export function SubscribersList({ pageSlug }: { pageSlug?: string }) {
+  const { data, error } = useSWR<{ subscribers: AdminSubscriber[] }>(
+    pageSlug ? `/api/admin/members/subscribers?page=${encodeURIComponent(pageSlug)}` : "/api/admin/members/subscribers",
+    adminFetcher,
+    { revalidateOnFocus: false },
+  )
 
   if (error) return <ErrorNote>{error instanceof Error ? error.message : "Não foi possível carregar."}</ErrorNote>
   const items = data?.subscribers ?? []

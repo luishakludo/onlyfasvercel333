@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (!(await isAdminAuthed())) return denied()
   const parsed = deliverableCreateSchema.safeParse(await request.json().catch(() => null))
   // O caminho do arquivo precisa pertencer à mesma página e plano informados.
-  if (!parsed.success || !parsed.data.storagePath.startsWith(`${parsed.data.pageSlug}/${parsed.data.plan}/`)) return invalid()
+  if (!parsed.success || !parsed.data.storagePath.startsWith(`members/${parsed.data.pageSlug}/${parsed.data.plan}/`)) return invalid()
   try {
     await createDeliverable(parsed.data)
     return NextResponse.json({ ok: true })

@@ -8,9 +8,10 @@ import type { AdminDeliverable } from "@/lib/members/deliverables"
 import { PLANS, PLAN_LABEL, type Plan } from "@/lib/members/types"
 import { ClaySwitch, EmptyNote, ErrorNote, Field } from "../clay"
 import { adminFetcher } from "../use-admin-data"
-import type { PageOption } from "./use-members-config"
 
-const BUCKET = "member-content"
+type PageOption = { slug: string; name: string }
+
+const BUCKET = "page-media"
 
 async function patch(body: Record<string, unknown>) {
   const response = await fetch("/api/admin/members/deliverables", {
@@ -85,18 +86,19 @@ function Row({ item, onChanged, onError }: { item: AdminDeliverable; onChanged: 
   )
 }
 
-export function DeliverablesEditor({ pages }: { pages: PageOption[] }) {
-  const [page, setPage] = useState(pages[0]?.slug ?? "")
+export function DeliverablesEditor({ pages, fixedSlug, onlySection }: { pages: PageOption[]; fixedSlug?: string; onlySection?: "media" | "post" }) {
+  const [page, setPage] = useState(fixedSlug ?? pages[0]?.slug ?? "")
   const [plan, setPlan] = useState<Plan>("basic")
   const [collection, setCollection] = useState("Geral")
-  const [section, setSection] = useState<"media" | "post">("media")
+  const [pickedSection, setSection] = useState<"media" | "post">("media")
+  const section = onlySection ?? pickedSection
   const [caption, setCaption] = useState("")
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState("")
   const [error, setError] = useState("")
   const input = useRef<HTMLInputElement>(null)
 
-  const activePage = page || pages[0]?.slug || ""
+  const activePage = fixedSlug || page || pages[0]?.slug || ""
   const { data, mutate } = useSWR<{ items: AdminDeliverable[] }>(
     activePage ? `/api/admin/members/deliverables?page=${encodeURIComponent(activePage)}` : null,
     adminFetcher,
@@ -141,7 +143,7 @@ export function DeliverablesEditor({ pages }: { pages: PageOption[] }) {
     }
   }
 
-  const items = data?.items ?? []
+  const items = (data?.items ?? []).filter((item) => !onlySection || item.section === onlySection)
 
   return (
     <div className="flex flex-col gap-4">
@@ -150,17 +152,19 @@ export function DeliverablesEditor({ pages }: { pages: PageOption[] }) {
           Fotos e vídeos ficam guardados em um espaço privado. O cliente só vê o que o plano dele libera, e um plano maior inclui os menores.
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Modelo (página)">
-            {(id) => (
-              <select id={id} value={activePage} onChange={(event) => setPage(event.target.value)} className="clay-input">
-                {pages.map((option) => (
-                  <option key={option.slug} value={option.slug}>
-                    {option.name} ({option.slug})
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+          {!fixedSlug && (
+            <Field label="Modelo (página)">
+              {(id) => (
+                <select id={id} value={activePage} onChange={(event) => setPage(event.target.value)} className="clay-input">
+                  {pages.map((option) => (
+                    <option key={option.slug} value={option.slug}>
+                      {option.name} ({option.slug})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
           <Field label="Plano dos novos arquivos">
             {(id) => (
               <select id={id} value={plan} onChange={(event) => setPlan(event.target.value as Plan)} className="clay-input">
@@ -175,16 +179,18 @@ export function DeliverablesEditor({ pages }: { pages: PageOption[] }) {
           <Field label="Coleção">{(id) => <input id={id} value={collection} maxLength={60} onChange={(event) => setCollection(event.target.value)} className="clay-input" />}</Field>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Onde aparece">
-            {(id) => (
-              <select id={id} value={section} onChange={(event) => setSection(event.target.value as "media" | "post")} className="clay-input">
-                <option value="media">Mídia: grade do perfil (entrega em massa)</option>
-                <option value="post">Postagem: feed e perfil, com legenda</option>
-              </select>
-            )}
-          </Field>
+          {!onlySection && (
+            <Field label="Onde aparece">
+              {(id) => (
+                <select id={id} value={section} onChange={(event) => setSection(event.target.value as "media" | "post")} className="clay-input">
+                  <option value="media">Mídia: grade do perfil (entrega em massa)</option>
+                  <option value="post">Postagem: feed e perfil, com legenda</option>
+                </select>
+              )}
+            </Field>
+          )}
           {section === "post" && (
-            <div className="sm:col-span-2">
+            <div className={onlySection ? "sm:col-span-3" : "sm:col-span-2"}>
               <Field label="Legenda das postagens (vale para todos os arquivos deste envio)">
                 {(id) => <input id={id} value={caption} maxLength={500} onChange={(event) => setCaption(event.target.value)} className="clay-input" placeholder="Ex.: Rate me 1-10" />}
               </Field>
@@ -202,7 +208,7 @@ export function DeliverablesEditor({ pages }: { pages: PageOption[] }) {
       </section>
 
       {items.length === 0 ? (
-        <EmptyNote>Nenhum conteúdo enviado para esta página ainda.</EmptyNote>
+        <EmptyNote>{onlySection === "post" ? "Nenhuma postagem enviada para esta página ainda." : "Nenhum conteúdo enviado para esta página ainda."}</EmptyNote>
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((item) => (

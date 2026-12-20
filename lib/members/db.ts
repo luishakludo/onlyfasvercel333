@@ -1,7 +1,9 @@
 import { createClient } from "@supabase/supabase-js"
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/client"
 
-export const CONTENT_BUCKET = "member-content"
+// Bucket que o painel já usa para fotos e vídeos (scripts/page-media-storage.sql). Os arquivos de membros ficam em `members/`.
+export const CONTENT_BUCKET = "page-media"
+export const CONTENT_PREFIX = "members"
 
 export class MembersUnavailableError extends Error {
   constructor() {
