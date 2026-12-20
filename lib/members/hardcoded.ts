@@ -1,40 +1,16 @@
-import { EXIT_CHAT_SLUGS, defaultExitChat, upsellOfferSchema, type MembersConfig } from "./types"
+import { EXIT_CHAT_SLUGS, defaultExitChat, type MembersConfig, type UpsellOffer } from "./types"
 
 /**
  * Tudo da área de membros que antes era configurado no painel agora vive aqui, no código.
  * Para mudar o chat de saída, edite `defaultExitChat()` em ./types.ts.
- * Para mudar as ofertas extras, edite a lista `UPSELL_OFFERS` abaixo.
+ * Ofertas de upgrade (ex.: VIP) ficam nesta lista; vazia = nenhuma oferta extra é mostrada.
+ * O upsell do encontro virtual (US$ 40) é separado e fica em ./meeting.ts.
  */
-export const UPSELL_OFFERS = [
-  upsellOfferSchema.parse({
-    id: "vip-priv-en5",
-    title: "Desbloqueie o acesso VIP",
-    description: "Tudo liberado: fotos e vídeos exclusivos, o conteúdo mais completo e novidades toda semana.",
-    targetPage: "priv-en5",
-    plan: "vip",
-    priceUsd: 9.9,
-    oldPriceUsd: 19.9,
-    priceBrl: 49.9,
-    buttonLabel: "Quero o acesso VIP",
-    showOn: ["priv-en5"],
-  }),
-  upsellOfferSchema.parse({
-    id: "vip-priv-en6",
-    title: "Desbloqueie o acesso VIP",
-    description: "Tudo liberado: fotos e vídeos exclusivos, o conteúdo mais completo e novidades toda semana.",
-    targetPage: "priv-en6",
-    plan: "vip",
-    priceUsd: 9.9,
-    oldPriceUsd: 19.9,
-    priceBrl: 49.9,
-    buttonLabel: "Quero o acesso VIP",
-    showOn: ["priv-en6"],
-  }),
-]
+export const UPSELL_OFFERS: UpsellOffer[] = []
 
 export const MEMBERS_CONFIG: MembersConfig = {
   exitChats: Object.fromEntries(EXIT_CHAT_SLUGS.map((slug) => [slug, { ...defaultExitChat(), enabled: true }])),
   inAppDelivery: [...EXIT_CHAT_SLUGS],
   profiles: {},
-  upsell: { enabled: true, offers: UPSELL_OFFERS },
+  upsell: { enabled: false, offers: UPSELL_OFFERS },
 }
