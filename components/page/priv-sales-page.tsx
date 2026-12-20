@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { chineseTranslation, hindiTranslation, localizedUi, resolvePrivLocalization, type PrivLocale } from "@/lib/page/localization"
 import { formatMinor } from "@/lib/pricing/currencies"
 import { trackEvent } from "@/lib/track-client"
+import { armHistoryGuard } from "@/lib/landing/history-guard"
 import type { OfferId, PricingTable } from "@/lib/pricing/resolve"
 import type { PrivAssets } from "@/lib/admin/templates"
 import { PROFILE_COPY, creatorForSlug, type Creator } from "@/lib/page/profile-copy"
@@ -133,7 +134,7 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
   // Mobile has no mouse leaving the window: catch the browser back button instead.
   useEffect(() => {
     if (!redesign || isPage2Style) return
-    window.history.pushState({ exitGuard: true }, "")
+    const disarmGuard = armHistoryGuard({ exitGuard: true })
     const handlePop = () => {
       if (exitOfferShown.current) return
       exitOfferShown.current = true
@@ -141,7 +142,10 @@ export default function PrivSalesPage({ slug, assets, publishableKey, initialTab
       setShowDownsell("exit")
     }
     window.addEventListener("popstate", handlePop)
-    return () => window.removeEventListener("popstate", handlePop)
+    return () => {
+      disarmGuard()
+      window.removeEventListener("popstate", handlePop)
+    }
   }, [redesign])
 
   const viewTracked = useRef(false)

@@ -10,6 +10,7 @@ import { chineseTranslation, currencyConfig, hindiTranslation, localizedUi, reso
 import type { PrivAssets } from "@/lib/admin/templates"
 import type { OfferKey, OfferPrice } from "@/lib/admin/types"
 import { formatMinor } from "@/lib/pricing/currencies"
+import { armHistoryGuard } from "@/lib/landing/history-guard"
 import type { OfferId, PricingTable } from "@/lib/pricing/resolve"
 
 const translations = {
@@ -117,7 +118,7 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
   // No celular não existe mouse saindo da janela: o botão voltar do navegador abre o convite para o chat.
   useEffect(() => {
     if (!exitChat) return
-    window.history.pushState({ exitGuard: true }, "")
+    const disarmGuard = armHistoryGuard({ exitGuard: true })
     const handlePop = () => {
       if (exitBlocked.current) {
         window.history.pushState({ exitGuard: true }, "")
@@ -132,7 +133,10 @@ export default function PrivSalesPage({ slug, assets, prices, initialTable, exit
       setInviteOpen(true)
     }
     window.addEventListener("popstate", handlePop)
-    return () => window.removeEventListener("popstate", handlePop)
+    return () => {
+      disarmGuard()
+      window.removeEventListener("popstate", handlePop)
+    }
   }, [exitChat])
 
   const viewTracked = useRef(false)

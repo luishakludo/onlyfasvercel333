@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { trackEvent } from "@/lib/track-client"
+import { armHistoryGuard } from "@/lib/landing/history-guard"
 
 /**
  * Redireciona para uma oferta somente quando o visitante demonstra intenção real de sair.
@@ -19,11 +20,7 @@ export function useExitRedirect(target?: string | null, enabled = true) {
       armed = true
     }, 1200)
 
-    try {
-      window.history.pushState({ exitTrap: true }, "", window.location.href)
-    } catch {
-      // O navegador pode bloquear alterações no histórico.
-    }
+    const disarmGuard = armHistoryGuard({ exitTrap: true })
 
     const reportBack = () => {
       const path = window.location.pathname.replace(/^\/+|\/+$/g, "") || "home"
@@ -56,6 +53,7 @@ export function useExitRedirect(target?: string | null, enabled = true) {
 
     return () => {
       window.clearTimeout(armTimer)
+      disarmGuard()
       window.removeEventListener("popstate", onPopState)
       document.removeEventListener("mouseout", onMouseOut)
     }
