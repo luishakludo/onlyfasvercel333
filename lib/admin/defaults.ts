@@ -65,6 +65,11 @@ const PAGE_DOWNSELLS: Record<DownsellKey, DownsellPrice> = {
   exit: { usd: 12.9, oldUsd: 20, brl: 12.9 },
 }
 
+// Preços fixos em euro: vip 20, exclusive 18, basic 13,90.
+const EUR_PRICES: NonNullable<SalesPage["currencyPrices"]> = {
+  EUR: { vip: 20, basic: 13.9, exclusive: 18 },
+}
+
 const builtinPage = (
   slug: string,
   template: SalesPage["template"],
@@ -99,8 +104,8 @@ export const BUILTIN_PAGES: SalesPage[] = [
     ...builtinPage("page5", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux", "inpriv", PAGE3_PRICES, PAGE_DOWNSELLS),
     name: "Livia",
   },
-  builtinPage("priv-en5", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
-  builtinPage("priv-en6", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
+  { ...builtinPage("priv-en5", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"), currencyPrices: structuredClone(EUR_PRICES) },
+  { ...builtinPage("priv-en6", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"), currencyPrices: structuredClone(EUR_PRICES) },
   builtinPage("priv-en8", "priv-en8", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
   builtinPage("priv-en9", "priv-en9", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
 ]

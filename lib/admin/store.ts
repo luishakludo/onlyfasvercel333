@@ -33,9 +33,11 @@ function mergeWithBuiltins(stored: Partial<AdminConfig> | null): AdminConfig {
       if (saved) {
         // A page5 já foi salva com o nome "page3" (cópia antiga): volta para o nome próprio.
         const name = builtin.slug === "page5" && saved.name === "page3" ? builtin.name : saved.name
-        return { ...builtin, ...saved, name, builtin: true, template: builtin.template, design: builtin.design }
-      }
-      if (builtin.slug === "page5" && page3) {
+  // Preços fixos por moeda do código valem quando o painel ainda não definiu aquela moeda.
+  const currencyPrices = { ...builtin.currencyPrices, ...saved.currencyPrices }
+  return { ...builtin, ...saved, name, currencyPrices, builtin: true, template: builtin.template, design: builtin.design }
+  }
+  if (builtin.slug === "page5" && page3) {
         return { ...builtin, ...structuredClone(page3), slug: builtin.slug, name: builtin.name, builtin: true, template: builtin.template, design: builtin.design }
       }
       return structuredClone(builtin)
