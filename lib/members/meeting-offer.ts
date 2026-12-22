@@ -28,7 +28,7 @@ export function meetingLocale(geo: MeetingGeo): UiLocale {
 
 /**
  * Cobra na moeda em que a pessoa acabou de pagar; sem ela, na moeda do país.
- * Converte os US$ 40 com a mesma regra do checkout normal (EUR e GBP mantêm o número, as demais seguem o câmbio).
+ * Converte o preço-base em dólar com a mesma regra do checkout normal (EUR e GBP mantêm o número, as demais seguem o câmbio).
  */
 export async function resolveMeetingOffer(input: { paidCurrency?: string | null; geo: MeetingGeo }): Promise<MeetingOffer> {
   const paid = (input.paidCurrency ?? "").toUpperCase()

@@ -7,7 +7,7 @@ import { INTL_LOCALE, type UiLocale } from "@/lib/i18n/ui-locale"
  */
 export const MEETING_UPSELL = {
   slugs: ["priv-en5", "priv-en6"] as readonly string[],
-  priceUsd: 40,
+  priceUsd: 25,
   durationMinutes: 15,
 }
 
