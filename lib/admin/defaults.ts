@@ -65,9 +65,9 @@ const PAGE_DOWNSELLS: Record<DownsellKey, DownsellPrice> = {
   exit: { usd: 12.9, oldUsd: 20, brl: 12.9 },
 }
 
-// Preços fixos em euro: vip 20, exclusive 18, basic 13,90.
+// Preços fixos em euro: vip 15, basic 9,60, exclusive 13,90.
 const EUR_PRICES: NonNullable<SalesPage["currencyPrices"]> = {
-  EUR: { vip: 20, basic: 13.9, exclusive: 18 },
+  EUR: { vip: 15, basic: 9.6, exclusive: 13.9 },
 }
 
 const builtinPage = (
