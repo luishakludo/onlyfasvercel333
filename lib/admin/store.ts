@@ -50,7 +50,10 @@ function mergeWithBuiltins(stored: Partial<AdminConfig> | null): AdminConfig {
   const redirectors = [
     ...BUILTIN_REDIRECTORS.map((builtin) => {
       const saved = storedRedirectors.find((r) => r.slug === builtin.slug)
-      return saved ? { ...builtin, ...saved, builtin: true } : structuredClone(builtin)
+      if (!saved) return structuredClone(builtin)
+      // natally2 passou a ter página própria (priv-en10): destino antigo salvo no painel migra para o novo.
+      const intlUrl = builtin.slug === "natally2" && saved.intlUrl === "/priv-en5" ? builtin.intlUrl : saved.intlUrl
+      return { ...builtin, ...saved, intlUrl, builtin: true }
     }),
     ...storedRedirectors
       .filter((r) => !BUILTIN_REDIRECTORS.some((b) => b.slug === r.slug))

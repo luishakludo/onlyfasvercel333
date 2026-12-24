@@ -11,7 +11,7 @@ import { buildPricingTable } from "@/lib/pricing/resolve"
 import PrivSalesPage from "./priv-sales-page"
 
 // Páginas que usam a tabela de preços por país/moeda da /page (todas as moedas da Stripe) em vez da conversão fixa do priv.
-const LOCALIZED_PRICING_SLUGS = ["page4", "priv-en5", "priv-en6"]
+const LOCALIZED_PRICING_SLUGS = ["page4", "priv-en5", "priv-en6", "priv-en10"]
 
 export async function SalesPageRoute({ slug }: { slug: string }) {
   const page = await getSalesPage(slug)

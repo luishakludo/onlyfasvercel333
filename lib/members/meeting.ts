@@ -6,7 +6,7 @@ import { INTL_LOCALE, type UiLocale } from "@/lib/i18n/ui-locale"
  * (lib/members/meeting-offer.ts) e nunca vem do navegador.
  */
 export const MEETING_UPSELL = {
-  slugs: ["priv-en5", "priv-en6"] as readonly string[],
+  slugs: ["priv-en5", "priv-en6", "priv-en10"] as readonly string[],
   priceUsd: 25,
   durationMinutes: 15,
 }
