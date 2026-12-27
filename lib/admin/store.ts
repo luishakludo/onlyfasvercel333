@@ -52,7 +52,11 @@ function mergeWithBuiltins(stored: Partial<AdminConfig> | null): AdminConfig {
       const saved = storedRedirectors.find((r) => r.slug === builtin.slug)
       if (!saved) return structuredClone(builtin)
       // natally2 passou a ter página própria (priv-en10): destino antigo salvo no painel migra para o novo.
-      const intlUrl = builtin.slug === "natally2" && saved.intlUrl === "/priv-en5" ? builtin.intlUrl : saved.intlUrl
+      // chat4 também passou a ter página própria (priv-en11), cópia da priv-en6.
+      const legacyTarget =
+        (builtin.slug === "natally2" && saved.intlUrl === "/priv-en5") ||
+        (builtin.slug === "chat4" && (saved.intlUrl === "/priv-en6" || saved.intlUrl === "/priv-en8"))
+      const intlUrl = legacyTarget ? builtin.intlUrl : saved.intlUrl
       return { ...builtin, ...saved, intlUrl, builtin: true }
     }),
     ...storedRedirectors
