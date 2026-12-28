@@ -107,6 +107,7 @@ export const BUILTIN_PAGES: SalesPage[] = [
   { ...builtinPage("priv-en5", "priv-en5", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"), currencyPrices: structuredClone(EUR_PRICES) },
   { ...builtinPage("priv-en6", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"), currencyPrices: structuredClone(EUR_PRICES) },
   builtinPage("priv-en8", "priv-en8", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"),
+  { ...builtinPage("priv-en12", "priv-en6", "https://t.me/+r1wJP767rDA0Mjcx", "https://t.me/+7UKq9MZYma5iN2Ux"), currencyPrices: structuredClone(EUR_PRICES) },
   builtinPage("priv-en9", "priv-en9", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
 ]
 
@@ -125,6 +126,7 @@ export const BUILTIN_REDIRECTORS: Redirector[] = [
   builtinRedirector("chat2", "https://t.me/beatrizalbinabot", "/priv-en6"),
   builtinRedirector("chat3", "https://t.me/isabelaalbinabot", "/priv-en6"),
   builtinRedirector("chat4", "https://t.me/isabelaalbinabot", "/priv-en8"),
+  builtinRedirector("chat5", "https://t.me/nadiazedabot", "/priv-en12"),
   builtinRedirector("natally", "https://t.me/albinaruivabot", "/priv-en5"),
   builtinRedirector("natally2", "https://t.me/natallyazedabot", "/priv-en5"),
   builtinRedirector("natally3", "https://t.me/natallysunbot", "/priv-en9"),
