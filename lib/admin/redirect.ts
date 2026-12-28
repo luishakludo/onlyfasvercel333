@@ -1,6 +1,7 @@
 import { after } from "next/server"
 import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
+import { REF_PARAM } from "./ref"
 import { getAdminConfig, recordEvent } from "./store"
 
 async function getCountry() {
@@ -21,5 +22,14 @@ export async function runRedirector(slug: string): Promise<never> {
     recordEvent({ type: "visit", kind: "redirect", target: slug, country, dest: isBrazil ? "br" : "intl" }),
   )
 
-  redirect(destination)
+  redirect(withRef(destination, slug))
+}
+
+// Só links internos recebem a origem; links externos (Telegram etc.) ficam intactos.
+function withRef(destination: string, slug: string) {
+  if (!destination.startsWith("/") || destination.startsWith("//")) return destination
+  const [path, hash = ""] = destination.split("#")
+  const url = new URL(path, "http://local")
+  url.searchParams.set(REF_PARAM, slug)
+  return `${url.pathname}${url.search}${hash ? `#${hash}` : ""}`
 }

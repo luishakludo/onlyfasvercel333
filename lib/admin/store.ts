@@ -4,6 +4,7 @@ import { BUILTIN_PAGES, BUILTIN_REDIRECTORS, defaultConfig } from "./defaults"
 import { fromMinor } from "@/lib/pricing/currencies"
 import { convertToUsd, getRates } from "@/lib/pricing/rates"
 import type { PaypalSale } from "@/lib/paypal/server"
+import { cleanRef } from "./ref"
 import type { AdminConfig, AdminEvent } from "./types"
 
 // Everything is stored in the existing `settings` key/value table so no migration is needed.
@@ -206,6 +207,7 @@ export async function recordSaleFromSession(session: StripeLikeSession, fallback
       currency,
       usd: usd > 0 ? usd : undefined,
       country: (session.metadata?.country || session.customer_details?.address?.country || fallbackCountry || "").toUpperCase(),
+      ref: cleanRef(session.metadata?.ref),
     },
     session.id,
   )
@@ -235,6 +237,7 @@ export async function recordSaleFromPaypal(sale: PaypalSale) {
       currency: sale.currency,
       usd: usd > 0 ? usd : undefined,
       country: sale.country.toUpperCase(),
+      ref: cleanRef(sale.ref),
     },
     sale.id,
   )
@@ -261,6 +264,7 @@ export async function recordSaleFromIntent(intent: StripeLikeIntent) {
       currency,
       usd: usd > 0 ? usd : undefined,
       country: (country ?? "").toUpperCase(),
+      ref: cleanRef(intent.metadata?.ref),
     },
     intent.id,
   )

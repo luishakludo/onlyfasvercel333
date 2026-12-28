@@ -111,9 +111,9 @@ export const BUILTIN_PAGES: SalesPage[] = [
   builtinPage("priv-en9", "priv-en9", "https://t.me/+ZPkv-9wuams2OWMx", "https://t.me/+ZPkv-9wuams2OWMx"),
 ]
 
-const builtinRedirector = (slug: string, brUrl: string, intlUrl: string): Redirector => ({
+const builtinRedirector = (slug: string, brUrl: string, intlUrl: string, name = slug): Redirector => ({
   slug,
-  name: slug,
+  name,
   active: true,
   builtin: true,
   brUrl,
@@ -126,7 +126,7 @@ export const BUILTIN_REDIRECTORS: Redirector[] = [
   builtinRedirector("chat2", "https://t.me/beatrizalbinabot", "/priv-en6"),
   builtinRedirector("chat3", "https://t.me/isabelaalbinabot", "/priv-en6"),
   builtinRedirector("chat4", "https://t.me/isabelaalbinabot", "/priv-en8"),
-  builtinRedirector("chat5", "https://t.me/nadiazedabot", "/priv-en12"),
+  builtinRedirector("chat5", "https://t.me/nadiazedabot", "/priv-en12", "Nadia"),
   builtinRedirector("natally", "https://t.me/albinaruivabot", "/priv-en5"),
   builtinRedirector("natally2", "https://t.me/natallyazedabot", "/priv-en5"),
   builtinRedirector("natally3", "https://t.me/natallysunbot", "/priv-en9"),

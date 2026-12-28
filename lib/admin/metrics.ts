@@ -224,9 +224,18 @@ export function aggregate(
   const redirMap = new Map(
     config.redirectors.map((r) => [
       r.slug,
-      { slug: r.slug, name: r.name, path: redirectorPath(r), visits: 0, br: 0, intl: 0, countries: new Map<string, number>() },
+      { slug: r.slug, name: r.name, path: redirectorPath(r), visits: 0, br: 0, intl: 0, sales: 0, revenueUsd: 0, countries: new Map<string, number>() },
     ]),
   )
+  type OriginAcc = { views: number; checkouts: number; sales: number; revenueUsd: number; pages: Map<string, { views: number; sales: number; revenueUsd: number }> }
+  const originMap = new Map<string, OriginAcc>()
+  const originFor = (ref: string, pageSlug: string) => {
+    const origin = originMap.get(ref) ?? { views: 0, checkouts: 0, sales: 0, revenueUsd: 0, pages: new Map() }
+    originMap.set(ref, origin)
+    const pageStat = origin.pages.get(pageSlug) ?? { views: 0, sales: 0, revenueUsd: 0 }
+    origin.pages.set(pageSlug, pageStat)
+    return { origin, pageStat }
+  }
   const countries = new Map<string, { acessos: number; vendas: number; faturamento: number }>()
   const countryBuckets = new Map<string, Map<string, { acessos: number; vendas: number }>>()
   const series = new Map<string, ReturnType<typeof emptyBucket>>()
@@ -311,6 +320,11 @@ export function aggregate(
         c.acessos++
         cPoint.acessos++
         if (page) page.views++
+        if (page && e.ref) {
+          const { origin, pageStat } = originFor(e.ref, e.target)
+          origin.views++
+          pageStat.views++
+        }
         if (e.vid) {
           viewVids.add(e.vid)
           const days = vidDays.get(e.vid) ?? new Set<string>()
@@ -331,6 +345,7 @@ export function aggregate(
       case "checkout":
         totals.checkouts++
         if (page) page.checkouts++
+        if (page && e.ref) originFor(e.ref, e.target).origin.checkouts++
         if (e.vid) checkoutVids.add(e.vid)
         if (e.offer) offerStat(e.offer).checkouts++
         break
@@ -365,6 +380,20 @@ export function aggregate(
           const offer = e.offer ?? "?"
           page.offers[offer] = (page.offers[offer] ?? 0) + 1
         }
+        if (e.ref) {
+          const redirector = redirMap.get(e.ref)
+          if (redirector) {
+            redirector.sales++
+            redirector.revenueUsd += usd
+          }
+          if (page) {
+            const { origin, pageStat } = originFor(e.ref, e.target)
+            origin.sales++
+            origin.revenueUsd += usd
+            pageStat.sales++
+            pageStat.revenueUsd += usd
+          }
+        }
         recentSales.push({
           t: e.t,
           target: e.target,
@@ -373,6 +402,7 @@ export function aggregate(
           amountUsd: usd,
           currency: e.currency ?? "USD",
           country: e.country,
+          ref: e.ref,
         })
         break
       }
@@ -436,6 +466,19 @@ export function aggregate(
         topCountries: [...cs.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([country, count]) => ({ country, count })),
       }))
       .sort((a, b) => b.visits - a.visits),
+    origins: [...originMap.entries()]
+      .map(([ref, o]) => ({
+        ref,
+        name: redirMap.get(ref)?.name ?? ref,
+        views: o.views,
+        checkouts: o.checkouts,
+        sales: o.sales,
+        revenueUsd: o.revenueUsd,
+        pages: [...o.pages.entries()]
+          .map(([slug, p]) => ({ slug, name: pageMap.get(slug)?.name ?? slug, ...p }))
+          .sort((a, b) => b.revenueUsd - a.revenueUsd || b.views - a.views),
+      }))
+      .sort((a, b) => b.revenueUsd - a.revenueUsd || b.views - a.views),
     countries: topCountries,
     recentSales: recentSales.sort((a, b) => b.t.localeCompare(a.t)).slice(0, 12),
     recentShark: recentShark.sort((a, b) => b.t.localeCompare(a.t)).slice(0, 12),

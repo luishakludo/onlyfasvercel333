@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
+import { refFromRequest } from "@/lib/admin/ref"
 import { getAdminConfig, recordEvent } from "@/lib/admin/store"
 
 const bodySchema = z.object({
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
     offer: parsed.data.offer,
     reason: parsed.data.reason,
     vid: parsed.data.vid,
+    ref: refFromRequest(request),
     kind: "page",
     country,
   })

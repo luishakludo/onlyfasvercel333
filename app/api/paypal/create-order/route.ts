@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
+import { refFromRequest } from "@/lib/admin/ref"
 import { getSalesPage } from "@/lib/admin/store"
 import { pagePath } from "@/lib/admin/types"
 import { isSupportedCurrency } from "@/lib/pricing/currencies"
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
     const order = await createPaypalOrder({
       minor,
       currency,
-      customId: [offerId, deliveryProduct, country, amountUsd].join("|"),
+      customId: [offerId, deliveryProduct, country, amountUsd, refFromRequest(request) ?? ""].join("|"),
       returnUrl: `${origin}/api/paypal/return?product=${encodeURIComponent(deliveryProduct)}`,
       cancelUrl: `${origin}${pagePath(page)}?checkout=cancelled`,
       requestId: `inpriv-${requestId}`,

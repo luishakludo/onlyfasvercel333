@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
+import { refFromRequest } from "@/lib/admin/ref"
 import { getSalesPage } from "@/lib/admin/store"
 import { pagePath } from "@/lib/admin/types"
 import { isSupportedCurrency } from "@/lib/pricing/currencies"
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
     deliveryProduct,
     country,
     amountUsd: minorToUsd(minor, currency, rates).toFixed(2),
+    ref: refFromRequest(request) ?? "",
   }
 
   try {

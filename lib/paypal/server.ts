@@ -154,6 +154,7 @@ export type PaypalSale = {
   currency: string
   createdAt: string
   email?: string
+  ref?: string
 }
 
 /** Pedido só conta como pago se o PayPal confirma a captura. Os dados da oferta vêm do custom_id gravado pelo servidor. */
@@ -164,7 +165,7 @@ export async function paypalPaidOrder(orderId: string): Promise<PaypalSale | nul
     if (!order || order.status !== "COMPLETED") return null
     const unit = order.purchase_units?.[0]
     const capture = unit?.payments?.captures?.find((item) => item.status === "COMPLETED")
-    const [offerId, deliveryProduct, country = "", amountUsd = ""] = (unit?.custom_id ?? "").split("|")
+    const [offerId, deliveryProduct, country = "", amountUsd = "", ref = ""] = (unit?.custom_id ?? "").split("|")
     if (!capture?.amount || !offerId || !deliveryProduct) return null
     return {
       id: order.id,
@@ -176,6 +177,7 @@ export async function paypalPaidOrder(orderId: string): Promise<PaypalSale | nul
       currency: capture.amount.currency_code.toUpperCase(),
       createdAt: capture.create_time ?? order.create_time ?? new Date().toISOString(),
       email: order.payer?.email_address,
+      ref: ref || undefined,
     }
   } catch (error) {
     console.error("[paypal] verificação falhou", error instanceof Error ? error.message : "unknown")
