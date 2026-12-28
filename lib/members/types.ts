@@ -6,7 +6,7 @@ export type Plan = (typeof PLANS)[number]
 
 export const PLAN_LABEL: Record<Plan, string> = { basic: "Básico", exclusive: "Exclusivo", vip: "VIP" }
 
-export const EXIT_CHAT_SLUGS = ["priv-en5", "priv-en6", "priv-en12"] as const
+export const EXIT_CHAT_SLUGS = ["priv-en5", "priv-en6", "priv-en12", "priv-en13", "priv-en14"] as const
 
 export function planRank(plan: Plan) {
   return PLANS.indexOf(plan)
