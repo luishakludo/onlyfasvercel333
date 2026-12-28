@@ -471,7 +471,7 @@ export function RecentSales({ sales, inUsd = false }: { sales: MetricsResponse["
       emptyText="Nenhuma venda registrada neste período."
       sales={sales.map((sale, index) => ({
         key: `${sale.t}-${index}`,
-        title: sale.target,
+        title: sale.ref ? `${sale.target} · via ${sale.ref}` : sale.target,
         date: formatDateTime(sale.t),
         country: sale.country,
         amount: inUsd ? formatMoney(sale.amountUsd, "USD") : formatMoney(sale.amount, sale.currency),

@@ -14,7 +14,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { resolveAssets } from "@/lib/admin/templates"
-import type { MetricsResponse, PageMetrics, Period, RedirectorMetrics } from "@/lib/admin/types"
+import type { MetricsResponse, OriginMetrics, PageMetrics, Period, RedirectorMetrics } from "@/lib/admin/types"
 import { EmptyNote, ErrorNote } from "./clay"
 import { Flag } from "./flag"
 import { countryName, formatInt, formatMoney, formatPct, formatUsd } from "./format"
@@ -171,7 +171,7 @@ export function MetricsView() {
             {topic === "acessos" ? <VisitsTopic data={data} /> : null}
             {topic === "site" ? <SiteTopic data={data} /> : null}
             {topic === "paginas" ? <PagesTopic pages={pages} covers={covers} onOpen={setSelectedPage} /> : null}
-            {topic === "links" ? <LinksTopic items={data.redirectors} /> : null}
+            {topic === "links" ? <LinksTopic items={data.redirectors} origins={data.origins} /> : null}
           </>
         )}
       </Overlay>
@@ -466,16 +466,54 @@ function PagesTopic({ pages, covers, onOpen }: { pages: PageMetrics[]; covers: M
   )
 }
 
-function LinksTopic({ items }: { items: RedirectorMetrics[] }) {
+function LinksTopic({ items, origins }: { items: RedirectorMetrics[]; origins: OriginMetrics[] }) {
   if (items.length === 0) return <EmptyNote>Nenhum link cadastrado.</EmptyNote>
   return (
-    <ul className="flex flex-col gap-3">
-      {[...items].sort((a, b) => b.visits - a.visits).map((item) => (
-        <li key={item.slug}>
-          <LinkTile item={item} />
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-5">
+      <section className="flex flex-col gap-3" aria-label="De onde vieram as vendas">
+        <h3 className="font-display text-lg font-bold">De onde vieram as vendas</h3>
+        {origins.length === 0 ? (
+          <EmptyNote>Ainda sem acessos vindos dos links neste período.</EmptyNote>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {origins.map((origin) => (
+              <li key={origin.ref} className="clay admin-rise flex flex-col gap-2 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-display truncate text-lg leading-tight font-bold">{origin.name}</p>
+                    <p className="text-sm text-ink/60">
+                      {formatInt(origin.views)} acessos · {formatInt(origin.checkouts)} checkouts · {formatInt(origin.sales)} vendas
+                    </p>
+                  </div>
+                  <p className="font-display shrink-0 text-xl leading-tight font-bold tabular-nums text-jade">
+                    {formatUsd(origin.revenueUsd)}
+                  </p>
+                </div>
+                <ul className="flex flex-col divide-y divide-ink/10">
+                  {origin.pages.map((page) => (
+                    <li key={page.slug} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                      <span className="min-w-0 truncate text-ink/75">
+                        {page.name} · {formatInt(page.views)} acessos
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums">
+                        {formatInt(page.sales)} vendas · {formatUsd(page.revenueUsd)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <ul className="flex flex-col gap-3">
+        {[...items].sort((a, b) => b.visits - a.visits).map((item) => (
+          <li key={item.slug}>
+            <LinkTile item={item} />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -535,6 +573,10 @@ function LinkTile({ item }: { item: RedirectorMetrics }) {
           <span style={{ width: `${brShare}%` }} />
         </div>
       </div>
+      <p className="flex items-center justify-between gap-3 text-sm text-ink/70">
+        <span>{formatInt(item.sales)} vendas</span>
+        <strong className="font-bold tabular-nums text-jade">{formatUsd(item.revenueUsd)}</strong>
+      </p>
       {item.topCountries.length === 0 ? (
         <p className="text-sm text-ink/55">Sem acessos neste período.</p>
       ) : (

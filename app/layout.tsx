@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import Script from 'next/script'
 import { NoContextMenu } from '@/components/no-context-menu'
+import { RefCapture } from '@/components/ref-capture'
 import './globals.css'
 
 const _geist = Geist({ subsets: ["latin"] });
@@ -72,6 +73,7 @@ export default function RootLayout({
       </head>
       <body className="font-sans antialiased">
         <NoContextMenu />
+        <RefCapture />
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

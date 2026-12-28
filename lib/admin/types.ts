@@ -89,6 +89,8 @@ export type AdminEvent = {
   currency?: string
   usd?: number
   dest?: "br" | "intl"
+  /** Redirecionador (chat2, chat4, natally...) de onde a pessoa veio. */
+  ref?: string
   source?: "shark"
   /** Motivo da falha de pagamento (código curto da Stripe). */
   reason?: string
@@ -119,7 +121,22 @@ export type RedirectorMetrics = {
   visits: number
   br: number
   intl: number
+  /** Vendas atribuídas a este redirecionador. */
+  sales: number
+  revenueUsd: number
   topCountries: { country: string; count: number }[]
+}
+
+/** Para onde cada redirecionador levou as pessoas e quanto isso vendeu. */
+export type OriginMetrics = {
+  ref: string
+  name: string
+  views: number
+  checkouts: number
+  sales: number
+  revenueUsd: number
+  /** Páginas de venda que receberam esse tráfego. */
+  pages: { slug: string; name: string; views: number; sales: number; revenueUsd: number }[]
 }
 
 /** `total` conta todos os eventos; `unique` conta pessoas diferentes (visitantes únicos). */
@@ -223,8 +240,9 @@ export type MetricsResponse = {
   backRedirects: { target: string; count: number }[]
   pages: PageMetrics[]
   redirectors: RedirectorMetrics[]
+  origins: OriginMetrics[]
   countries: { country: string; acessos: number; vendas: number; faturamento: number }[]
-  recentSales: { t: string; target: string; offer: string; amount: number; amountUsd: number; currency: string; country: string }[]
+  recentSales: { t: string; target: string; offer: string; amount: number; amountUsd: number; currency: string; country: string; ref?: string }[]
 }
 
 export const OFFER_KEYS: OfferKey[] = ["vip", "basic", "exclusive"]

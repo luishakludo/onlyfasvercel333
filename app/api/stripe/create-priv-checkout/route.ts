@@ -3,6 +3,7 @@ import { z } from "zod"
 import { getStripe } from "@/lib/stripe/server"
 import { currencyConfig, type DisplayCurrency } from "@/lib/priv-localization"
 import { DISCOUNT_PRICES_USD } from "@/lib/admin/defaults"
+import { refFromRequest } from "@/lib/admin/ref"
 import { getSalesPage } from "@/lib/admin/store"
 import { pagePath, type OfferKey } from "@/lib/admin/types"
 
@@ -71,6 +72,7 @@ export async function POST(request: Request) {
     const checkoutLocale = locale && locale !== "hi" ? locale : "auto"
     const origin = new URL(request.url).origin
     const country = (request.headers.get("x-vercel-ip-country") ?? "").toUpperCase().slice(0, 2)
+    const metadata = { offerId, deliveryProduct, country, ref: refFromRequest(request) ?? "" }
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       line_items: [{
@@ -84,8 +86,8 @@ export async function POST(request: Request) {
       success_url: `${origin}/entrega?product=${deliveryProduct}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}${pagePath(page)}?checkout=cancelled`,
       locale: checkoutLocale,
-      metadata: { offerId, deliveryProduct, country },
-      payment_intent_data: { metadata: { offerId, deliveryProduct, country } },
+      metadata,
+      payment_intent_data: { metadata },
     }, { idempotencyKey: `priv-checkout-${requestId}` })
 
     if (!session.url) {
