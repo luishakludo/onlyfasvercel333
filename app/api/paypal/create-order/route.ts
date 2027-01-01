@@ -36,13 +36,13 @@ export async function POST(request: Request) {
 
   const currency = PAYPAL_CURRENCIES.has(requested) ? requested : "USD"
   const rates = await getRates()
-  const { minor } = resolveOffer(page, offerId, currency, rates)
+  const country = (request.headers.get("x-vercel-ip-country") ?? "").toUpperCase().slice(0, 2)
+  const { minor } = resolveOffer(page, offerId, currency, rates, country)
   if (!Number.isFinite(minor) || minor <= 0) {
     return NextResponse.json({ error: "Preço inválido." }, { status: 400 })
   }
 
   const origin = new URL(request.url).origin
-  const country = (request.headers.get("x-vercel-ip-country") ?? "").toUpperCase().slice(0, 2)
   const amountUsd = minorToUsd(minor, currency, rates).toFixed(2)
 
   try {
