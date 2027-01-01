@@ -9,6 +9,13 @@ export const REGIONAL_FACTORS: Record<string, number> = {
   IR: 0.3, // Irã (cobrado em USD)
 }
 
+// Nos países com ajuste regional, o Exclusivo custa este percentual do VIP (um pouco abaixo). Edite para calibrar.
+export const EXCLUSIVE_VS_VIP = 0.92
+
+export function isRegionalCountry(country: string | null | undefined): boolean {
+  return regionalFactor(country) !== 1
+}
+
 export function regionalFactor(country: string | null | undefined): number {
   const factor = REGIONAL_FACTORS[(country ?? "").trim().toUpperCase()]
   return factor && factor > 0 ? factor : 1

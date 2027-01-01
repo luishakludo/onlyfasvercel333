@@ -1,7 +1,7 @@
 import { DEFAULT_DOWNSELLS } from "@/lib/admin/defaults"
 import type { DownsellKey, OfferKey, SalesPage } from "@/lib/admin/types"
 import { niceRound, toMinor, type CurrencyCode } from "./currencies"
-import { regionalFactor } from "./regional"
+import { EXCLUSIVE_VS_VIP, regionalFactor } from "./regional"
 import type { Rates } from "./rates"
 
 export const OFFER_IDS = [
@@ -48,11 +48,21 @@ function convert(usd: number, currency: string, rates: Rates, factor: number) {
   return niceRound(adjusted * (rates[currency] ?? 1), currency)
 }
 
-function amountFor(page: SalesPage, offerId: OfferId, currency: string, rates: Rates, factor: number) {
+function amountFor(
+  page: SalesPage,
+  offerId: OfferId,
+  currency: string,
+  rates: Rates,
+  factor: number,
+): { major: number; old: number | undefined } {
   const mainKey = MAIN_KEYS[offerId]
   if (mainKey) {
     const fixed = page.currencyPrices?.[currency]?.[mainKey]
     if (fixed && fixed > 0) return { major: fixed, old: undefined as number | undefined }
+    if (mainKey === "exclusive" && factor !== 1) {
+      const vip = amountFor(page, "priv-vip", currency, rates, factor).major
+      return { major: niceRound(vip * EXCLUSIVE_VS_VIP, currency), old: undefined as number | undefined }
+    }
     const price = page.prices[mainKey]
     const old = price.oldUsd ? convert(price.oldUsd, currency, rates, factor) : undefined
     if (currency === "BRL" && price.brl > 0) return { major: price.brl, old }
