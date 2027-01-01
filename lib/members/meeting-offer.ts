@@ -1,6 +1,7 @@
 import "server-only"
 import { currencyForCountry, isSupportedCurrency, niceRound, toMinor, type CurrencyCode } from "@/lib/pricing/currencies"
 import { getRates } from "@/lib/pricing/rates"
+import { regionalFactor } from "@/lib/pricing/regional"
 import { resolveUiLocale, stripeCheckoutLocale, type UiLocale } from "@/lib/i18n/ui-locale"
 import { MEETING_UPSELL } from "./meeting"
 
@@ -33,9 +34,10 @@ export function meetingLocale(geo: MeetingGeo): UiLocale {
 export async function resolveMeetingOffer(input: { paidCurrency?: string | null; geo: MeetingGeo }): Promise<MeetingOffer> {
   const paid = (input.paidCurrency ?? "").toUpperCase()
   const currency: CurrencyCode = isSupportedCurrency(paid) ? paid : currencyForCountry(input.geo.country)
-  const usd = MEETING_UPSELL.priceUsd
+  const factor = regionalFactor(input.geo.country)
+  const usd = MEETING_UPSELL.priceUsd * factor
 
-  let major = usd
+  let major = factor === 1 ? usd : niceRound(usd, currency)
   if (currency !== "USD" && currency !== "EUR" && currency !== "GBP") {
     const rates = await getRates()
     major = niceRound(usd * (rates[currency] ?? 1), currency)

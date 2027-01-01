@@ -33,8 +33,8 @@ export async function POST(request: Request) {
 
   // O valor é sempre recalculado aqui a partir do banco: o navegador nunca define o preço.
   const rates = await getRates()
-  const { minor } = resolveOffer(page, offerId, currency, rates)
   const country = (request.headers.get("x-vercel-ip-country") ?? "").toUpperCase()
+  const { minor } = resolveOffer(page, offerId, currency, rates, country)
 
   try {
     const intent = await getStripe().paymentIntents.create(
